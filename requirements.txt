@@ -42,7 +42,14 @@
 # línea como `imageio-ffmpeg==0.7.0` (en este contenedor fallará otra vez
 # por el corte de la descarga).
 # ---------------------------------------------------------------------------
+#
+# EN ESTE REPOSITORIO PÚBLICO se usa la rueda de PyPI: la ruta absoluta del
+# contenedor solo existe en el servidor de producción, y hacía falta una versión
+# que instale en cualquier máquina (y en la integración continua).
+# En el servidor se sigue instalando desde la rueda que viaja en skateds/bin/:
+#   python3 -m pip install ./bin/imageio_ffmpeg-0.7.0-py3-none-manylinux2014_x86_64.whl
+# ---------------------------------------------------------------------------
 
-/home/container/skateds/bin/imageio_ffmpeg-0.7.0-py3-none-manylinux2014_x86_64.whl
+imageio-ffmpeg==0.7.0
 yt-dlp==2026.10.26
 certifi==2026.10.23
