@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  comprobar:
+    name: Compilar, estructura y arranque
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Dependencias
+        run: pip install -r requirements.txt
+
+      - name: Compilar todo el código
+        run: python3 -m compileall -q servidor.py flm_admin.py flm_arranque.py backup.py nucleo_ia motor
+
+      # Guardián de estructura: si un método se cae fuera de la clase
+      # Manejador, el fichero sigue compilando pero la API deja de responder
+      # (pasó en v15.15.1). Se comprueba sin importar nada.
+      - name: Estructura del servidor
+        run: |
+          python3 - <<'PY'
+          import ast, sys
+          arbol = ast.parse(open("servidor.py", encoding="utf-8").read())
+          for nodo in ast.walk(arbol):
+              if isinstance(nodo, ast.ClassDef) and nodo.name == "Manejador":
+                  metodos = {m.name for m in nodo.body if isinstance(m, ast.FunctionDef)}
+                  falta = {"do_GET", "do_POST", "end_headers"} - metodos
+                  if falta:
+                      print("ESTRUCTURA ROTA: falta", ", ".join(sorted(falta)))
+                      sys.exit(1)
+                  print("Manejador OK:", len(metodos), "métodos")
+                  sys.exit(0)
+          print("No se encontró la clase Manejador")
+          sys.exit(1)
+          PY
+
+      - name: El servidor importa sin errores
+        run: python3 -c "import servidor; print('import OK')"
+
+      - name: Arranque de humo
+        run: |
+          python3 servidor.py 8099 > servidor-ci.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8099/ -o index-ci.html && break
+            sleep 2
+          done
+          head -c 200 index-ci.html
+          curl -sf http://127.0.0.1:8099/manifest.webmanifest -o /dev/null
+          echo "Servidor responde en / y en /manifest.webmanifest"
+        env:
+          PYTHONUNBUFFERED: "1"
+
+      - name: Log del arranque (solo si falla algo)
+        if: failure()
+        run: cat servidor-ci.log

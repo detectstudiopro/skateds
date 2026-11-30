@@ -1,10 +1,18 @@
 # SkateDS
 
+[![CI](https://github.com/detectstudiopro/skateds/actions/workflows/ci.yml/badge.svg)](https://github.com/detectstudiopro/skateds/actions/workflows/ci.yml)
+[![Licencia](https://img.shields.io/badge/licencia-MIT-green)](LICENSE)
+[![Manual](https://img.shields.io/badge/manual-en%20línea-38bdf8)](https://detectstudiopro.github.io/skateds/)
+
 Aplicación web **autoalojada** para la gestión y el análisis de patinaje:
 vídeo, música e inteligencia artificial, con panel de administración, manual de
 usuario y copias de seguridad cifradas.
 
 Versión actual: **15.20.38**
+
+- 📖 **[Manual de usuario en línea](https://detectstudiopro.github.io/skateds/)**
+- 🧾 [Registro de cambios](CHANGELOG.md)
+- 🔒 [Política de seguridad](SECURITY.md)
 
 ## Qué hace
 
