@@ -40,6 +40,15 @@ Versión actual: **15.20.38**
 
 Las capturas completas están en [`capturas/`](capturas/).
 
+## Nota sobre el yt-dlp vendorizado
+
+`motor/` contiene una copia de **yt-dlp** con un cambio respecto al original: se ha
+retirado el extractor de **Shahid** (`shahid.py`) porque llevaba incrustadas
+credenciales de un servicio de terceros. Se han actualizado sus tres índices
+(`_extractors.py`, `lazy_extractors.py`, `extractors.py`) y se ha comprobado que
+los 1749 extractores restantes cargan correctamente. Una URL de ese servicio la
+recoge ahora el extractor genérico, que falla con un mensaje claro.
+
 ## Estructura
 
 ```
