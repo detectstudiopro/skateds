@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Manual de SkateDS · música, reglamento y coreografía para patinaje artístico</title>
+<meta name="description" content="El manual de SkateDS explica lo que la aplicación sabe hacer hoy: proyecto, reglamento, música, editor musical, multipista, análisis, validación y resultado, con los pasos en orden.">
+<style>
+/* ===========================================================================
+   Manual de SkateDS — página única, sin dependencias.
+   Identidad «Aurora» de la app: Día (lila→blanco, violeta) y Noche (cristal
+   oscuro). El Modo usa la MISMA regla por hora que la aplicación (7:00–19:59
+   claro) y la misma clave (mds_tema): lo que se elige aquí vale en la app.
+   =========================================================================== */
+:root{
+  /* Etiquetas de los recuadros. Viven aquí, y no escritas en la regla, porque
+     el traductor no alcanza el `content:` de CSS: el JS las cambia con el
+     idioma (mismo criterio que data-mk). */
+  --etiqueta-consejo:"💡 Consejo · "; --etiqueta-aviso:"⚠️ Aviso · ";
+  --fondo:#f7f4fd; --tarjeta:#ffffff; --tarjeta2:#efeaf9; --borde:#ddd3f0;
+  --texto:#1e1b33; --suave:#5c5478; --acento:#7c3aed; --acento-txt:#ffffff;
+  --frio:#0e7490; --marca:linear-gradient(115deg,#7c3aed,#0e7490);
+  --aviso-bg:#fdf3e3; --aviso-borde:#c99a3c; --aviso-txt:#6b4a00;
+  --sombra:0 1px 2px rgba(30,27,51,.06),0 2px 10px rgba(30,27,51,.05);
+  color-scheme:light;
+}
+:root[data-tema="noche"]{
+  --fondo:#0e0b1a; --tarjeta:#171230; --tarjeta2:#1f1942; --borde:#332a5c;
+  --texto:#f4f1fb; --suave:#b3aad0; --acento:#a78bfa; --acento-txt:#1a1230;
+  --frio:#22d3ee; --marca:linear-gradient(115deg,#7c3aed,#0e7490);
+  --aviso-bg:#2b2113; --aviso-borde:#b59244; --aviso-txt:#f3d9a4;
+  --sombra:0 1px 2px rgba(0,0,0,.35),0 2px 12px rgba(0,0,0,.28);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--texto);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:15px;line-height:1.6;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(900px 420px at 10% -6%,rgba(124,58,237,.13),transparent 62%),
+    radial-gradient(760px 380px at 96% 104%,rgba(14,116,144,.11),transparent 60%)}
+a{color:var(--acento)}
+:focus-visible{outline:2px solid var(--acento);outline-offset:2px;border-radius:6px}
+
+/* ---------- cabecera ---------- */
+header.man-cab{background:var(--marca);color:#fff;padding:14px 18px;
+  position:sticky;top:0;z-index:70;box-shadow:0 1px 8px rgba(20,16,50,.18)}
+.man-caja{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px;
+  align-items:center;justify-content:space-between}
+.man-cab h1{margin:0;font-size:19px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
+.man-cab .sub{margin:1px 0 0;font-size:12.5px;opacity:.9}
+.man-herra{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.man-herra input[type=search],.man-herra select{padding:7px 9px;border:1px solid rgba(255,255,255,.35);
+  border-radius:9px;font-size:13px;background:rgba(255,255,255,.14);color:#fff;min-width:0}
+.man-herra input[type=search]{min-width:180px}
+.man-herra input[type=search]::placeholder{color:rgba(255,255,255,.75)}
+.man-herra select option{color:#1e1b33;background:#fff}
+.man-btn{border:0;border-radius:9px;padding:7px 11px;font-size:13px;font-weight:600;
+  background:#fff;color:#4c2bb8;cursor:pointer;text-decoration:none;white-space:nowrap}
+.man-btn2{border:1px solid rgba(255,255,255,.55);border-radius:9px;padding:6px 11px;
+  font-size:13px;font-weight:600;background:transparent;color:#fff;cursor:pointer;white-space:nowrap}
+#btn-menu{display:none;border:0;border-radius:9px;padding:7px 11px;font-size:14px;
+  font-weight:700;background:#fff;color:#4c2bb8;cursor:pointer}
+
+/* ---------- layout ---------- */
+.man-layout{max-width:1180px;margin:0 auto;display:grid;
+  grid-template-columns:268px minmax(0,1fr);gap:22px;padding:22px 18px 40px}
+aside.indice{position:sticky;top:74px;align-self:start;background:var(--tarjeta);
+  border:1px solid var(--borde);border-radius:14px;padding:12px 12px 14px;
+  max-height:calc(100dvh - 96px);overflow:auto;box-shadow:var(--sombra)}
+.indice-cab{display:flex;align-items:center;justify-content:space-between;gap:8px}
+aside.indice h2{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;
+  color:var(--suave);margin:0 0 8px}
+#btn-cierre{display:none;border:1px solid var(--borde);background:transparent;color:var(--texto);
+  border-radius:8px;width:32px;height:32px;font-size:15px;cursor:pointer}
+aside.indice ol{list-style:none;margin:0;padding:0;scroll-target-group:auto}
+aside.indice li{margin:1px 0}
+aside.indice a{display:block;padding:7px 9px;border-radius:8px;color:var(--texto);
+  text-decoration:none;font-size:13.5px;line-height:1.35}
+aside.indice a:hover{background:var(--tarjeta2)}
+aside.indice a.activo,aside.indice a:target-current{background:var(--acento);color:var(--acento-txt);font-weight:600}
+main{min-width:0}
+
+/* ---------- capítulos ---------- */
+section.cap{background:var(--tarjeta);border:1px solid var(--borde);border-radius:16px;
+  padding:20px 20px 18px;margin:0 0 16px;box-shadow:var(--sombra);scroll-margin-top:88px}
+section.cap:focus{outline:none}
+section.cap h2{margin:0 0 6px;font-size:20px;color:var(--texto);letter-spacing:.1px}
+section.cap h3{margin:18px 0 6px;font-size:14px;color:var(--acento);
+  border-bottom:2px solid var(--tarjeta2);padding-bottom:3px;display:inline-block}
+section.cap p{margin:8px 0}
+section.cap p.intro{font-size:15.5px}
+section.cap ol,section.cap ul{margin:8px 0 8px 20px;padding:0}
+section.cap li{margin:5px 0}
+.consejo,.aviso{border-radius:12px;padding:11px 13px;margin:12px 0;font-size:13.5px}
+.consejo{background:var(--tarjeta2);border:1px solid var(--borde)}
+.consejo::before{content:var(--etiqueta-consejo);font-weight:700;color:var(--acento)}
+.aviso{background:var(--aviso-bg);border:1px solid var(--aviso-borde);color:var(--aviso-txt)}
+.aviso::before{content:var(--etiqueta-aviso);font-weight:700}
+figure{margin:16px 0 6px;text-align:center}
+figure svg{max-width:100%;height:auto;color:var(--texto)}
+figcaption{font-size:12.5px;color:var(--suave);margin-top:6px}
+.busqueda{background:var(--tarjeta);border:1px solid var(--borde);border-radius:14px;
+  padding:12px 14px;margin:0 0 16px;display:none;box-shadow:var(--sombra)}
+.busqueda.on{display:block}
+.busqueda ul{margin:8px 0 0;padding-left:18px}
+.pie{text-align:center;color:var(--suave);font-size:12.5px;padding:6px 0 26px}
+mark{background:#ffe9a8;color:#3a2c00;padding:0 2px;border-radius:3px}
+.nota-admin{display:none;background:var(--tarjeta2);border:1px dashed var(--borde);
+  border-radius:12px;padding:12px 14px;margin:0 0 16px;font-size:13.5px;color:var(--suave)}
+body.no-admin .nota-admin{display:block}
+body.no-admin [data-solo-admin]{display:none}
+
+/* ---------- móvil: el índice es un cajón ---------- */
+.cortina{position:fixed;inset:0;background:rgba(12,9,30,.5);z-index:78}
+.cortina[hidden]{display:none}
+@media (max-width:900px){
+  .man-layout{grid-template-columns:1fr;padding:14px 12px 34px}
+  #btn-menu{display:inline-flex;align-items:center;gap:7px}
+  .man-cab .sub{display:none}
+  .man-herra input[type=search]{min-width:132px;flex:1}
+  aside.indice{position:fixed;inset:0 auto 0 0;width:min(19em,84dvw);z-index:80;
+    border-radius:0 16px 16px 0;max-height:none;transform:translateX(-102%);
+    transition:transform .22s ease;border-right:1px solid var(--borde)}
+  aside.indice.abierto{transform:none}
+  #btn-cierre{display:block}
+  section.cap{padding:16px 14px 14px;border-radius:14px}
+  section.cap h2{font-size:18px}
+}
+@media (prefers-reduced-motion:reduce){
+  aside.indice{transition:none}
+}
+/* ---------- impresión ---------- */
+@media print{
+  header.man-cab,.man-herra,#btn-menu,#btn-cierre,.cortina,aside.indice,.busqueda{display:none!important}
+  .man-layout{grid-template-columns:1fr;padding:0;max-width:none}
+  body{background:#fff}
+  body::before{display:none}
+  section.cap{border:0;box-shadow:none;border-radius:0;padding:0 0 8px;page-break-inside:avoid;margin:0 0 18px}
+  .nota-admin{display:none!important}
+}
+</style>
+<script>
+/* El tema, ANTES de pintar: la misma regla por hora que la app (7:00–19:59
+   claro) y la misma clave (mds_tema), así el manual y la aplicación se
+   comportan igual. Si se cambia aquí, se cambia en js/motores/tema.js. */
+(function () {
+  var CLAVE = "mds_tema", t = "auto";
+  try { t = localStorage.getItem(CLAVE) || "auto"; } catch (e) {}
+  if (t !== "dia" && t !== "noche") {
+    var h = new Date().getHours();
+    t = (h >= 7 && h < 20) ? "dia" : "noche";
+  }
+  document.documentElement.setAttribute("data-tema", t);
+})();
+</script>
+</head>
+<body class="no-admin">
+
+<header class="man-cab">
+  <div class="man-caja">
+    <div style="display:flex;align-items:center;gap:10px;min-width:0">
+      <button id="btn-menu" aria-controls="indice" aria-expanded="false" aria-label="Abrir el índice" data-mk-aria="man_abrir_indice">☰ <span data-mk="man_indice">Índice</span></button>
+      <div style="min-width:0">
+        <h1>🎵 <span data-mk="man_titulo">Manual de SkateDS</span></h1>
+        <p class="sub"><span data-mk="man_subtitulo">Música, reglamento y coreografía para patinaje artístico sobre ruedas</span> · <span id="man-version" data-mk="man_version">Versión</span></p>
+      </div>
+    </div>
+    <div class="man-herra">
+      <input type="search" id="buscar-input" data-mk-ph="man_buscar_ph" placeholder="Buscar (p. ej. exportar, .aup3, fundido)…" aria-label="Buscar en el manual" data-mk-aria="man_buscar_aria">
+      <select id="sel-idioma" aria-label="Idioma del manual" data-mk-aria="man_idioma_aria">
+        <option value="es">ES</option><option value="ca">CA</option>
+        <option value="eu">EU</option><option value="gl">GL</option>
+      </select>
+      <select id="sel-tema" aria-label="Modo de color" data-mk-aria="man_modo_aria">
+        <option value="auto" data-mk="man_auto">Auto</option>
+        <option value="dia" data-mk="man_dia">Día</option>
+        <option value="noche" data-mk="man_noche">Noche</option>
+      </select>
+      <button class="man-btn2" id="btn-imprimir" data-mk="man_imprimir">Imprimir</button>
+      <a class="man-btn" id="btn-ref" href="referencia.html" data-mk="ref_enlace">🎛️ Referencia elemento por elemento</a>
+      <a class="man-btn" id="btn-volver" href="https://github.com/detectstudiopro/skateds" data-mk="man_volver">← Volver a SkateDS</a>
+    </div>
+  </div>
+</header>
+
+<div class="cortina" id="cortina" hidden></div>
+
+<div class="man-layout">
+  <aside class="indice" id="indice" aria-label="Índice del manual" data-mk-aria="man_indice_aria">
+    <div class="indice-cab">
+      <h2 data-mk="man_indice">Índice</h2>
+      <button id="btn-cierre" aria-label="Cerrar el índice" data-mk-aria="man_cerrar_indice">✕</button>
+    </div>
+    <ol id="indice-lista"></ol>
+    <p class="pie" style="text-align:left;padding:10px 4px 0" data-mk="man_nota_admin">Si entras como administrador y abres el manual desde la aplicación, verás también el capítulo de Administración.</p>
+  </aside>
+
+  <main>
+    <div class="nota-admin" data-mk="man_nota_admin">Si entras como administrador y abres el manual desde la aplicación, verás también el capítulo de Administración.</div>
+    <div class="busqueda" id="busqueda">
+      <strong data-mk="man_resultados">Capítulos que lo tratan</strong>
+      <ul id="busqueda-lista"></ul>
+    </div>
+
+    <section class="cap" id="cap-bienvenida" tabindex="-1">
+      <h2 data-mk="cap_bienvenida_titulo">1 · Bienvenida</h2>
+      <p class="intro" data-mk="cap_bienvenida_intro">SkateDS es el taller de música para el patinaje artístico sobre ruedas: organizas tu proyecto, cargas la música, la mides, la editas, la validas contra el reglamento y sacas el resultado listo para entregar.</p>
+      <p data-mk="cap_bienvenida_para">Para quién es: entrenadores, coreógrafos, patinadores y jueces que necesitan que la música cumpla los tiempos y las normas sin discutir datos.</p>
+      <p data-mk="cap_bienvenida_no">Para quién no es: no es un secuenciador completo ni un editor de partituras. El editor musical sirve para ajustar la pista que vas a patinar.</p>
+      <h3 data-mk="cap_bienvenida_pasos">Tres pasos para empezar</h3>
+      <ol>
+        <li data-mk="cap_bienvenida_p1">Entra con tu cuenta (o como invitado) desde la pantalla de acceso.</li>
+        <li data-mk="cap_bienvenida_p2">Crea un proyecto y elige la temporada en la sección 📁 Proyecto.</li>
+        <li data-mk="cap_bienvenida_p3">Importa tu música en 🎵 Música y pulsa «Analizar».</li>
+      </ol>
+      <figure><svg viewBox="0 0 720 92" role="img" aria-label="Recorrido habitual: entrar, proyecto, música, editar y validar, resultado" data-mk-aria="esquema_flujo_alt">
+        <g fill="var(--tarjeta2)" stroke="var(--borde)">
+          <rect x="6" y="20" width="112" height="48" rx="10"/><rect x="146" y="20" width="112" height="48" rx="10"/>
+          <rect x="286" y="20" width="112" height="48" rx="10"/><rect x="426" y="20" width="112" height="48" rx="10"/>
+          <rect x="566" y="20" width="112" height="48" rx="10" fill="var(--acento)"/>
+        </g>
+        <g stroke="var(--acento)" stroke-width="2"><path d="M118 44h28"/><path d="M258 44h28"/><path d="M398 44h28"/><path d="M538 44h28"/></g>
+        <g fill="var(--texto)" font-size="13" text-anchor="middle" font-family="system-ui,sans-serif">
+          <text x="62" y="42" data-mk="esq_flujo_entrar">Entrar</text><text x="202" y="42" data-mk="esq_flujo_proyecto">Proyecto</text><text x="342" y="42" data-mk="esq_flujo_musica">Música</text>
+          <text x="482" y="42" data-mk="esq_flujo_editar">Editar y validar</text><text x="622" y="42" fill="var(--acento-txt)" data-mk="esq_flujo_resultado">Resultado</text>
+        </g>
+      </svg><figcaption data-mk="cap_flujo_fig">Figura 1: el recorrido habitual, de la entrada al resultado.</figcaption></figure>
+      <div class="consejo" data-mk="cap_bienvenida_consejo">La primera vez trabaja con una música de prueba. Nada de lo que hace SkateDS destruye el archivo original: se trabaja sobre copias.</div>
+    </section>
+
+    <section class="cap" id="cap-interfaz" tabindex="-1">
+      <h2 data-mk="cap_interfaz_titulo">2 · La interfaz de un vistazo</h2>
+      <p class="intro" data-mk="cap_interfaz_intro">La pantalla tiene tres zonas: la barra lateral de secciones, el área de trabajo y, en el móvil, la barra superior con el botón ☰.</p>
+      <ul>
+        <li data-mk="cap_interfaz_lateral">Barra lateral: las secciones (Proyecto, Reglamento, Música, Análisis, Multipista, Compositor, Composición, Coreografía, Mapa energía, Resultado, Biblioteca, Editor musical) y, abajo, IA, Admin, Manual y Novedades.</li>
+        <li data-mk="cap_interfaz_movil">En el móvil: la barra superior lleva el botón ☰, que abre la misma barra lateral como un cajón. Nada se pierde.</li>
+        <li data-mk="cap_interfaz_pie">Idioma y Modo (Auto/Día/Noche) se eligen en la propia barra y se recuerdan: la próxima visita arranca como la dejaste.</li>
+      </ul>
+      <figure><svg viewBox="0 0 720 150" role="img" aria-label="Esquema de la interfaz: barra lateral, barra superior del móvil y área de trabajo" data-mk-aria="esquema_interfaz_alt">
+        <g fill="none" stroke="var(--borde)">
+          <rect x="8" y="10" width="150" height="130" rx="12" fill="var(--tarjeta2)"/>
+          <rect x="170" y="10" width="542" height="34" rx="12" fill="var(--tarjeta2)"/>
+          <rect x="170" y="54" width="542" height="86" rx="12" fill="var(--tarjeta)"/>
+        </g>
+        <g font-size="11" font-family="system-ui,sans-serif">
+          <text x="22" y="30" fill="var(--suave)" data-mk="esq_intro_secciones">Secciones</text>
+          <text x="22" y="52" fill="var(--acento)" data-mk="esq_intro_proy_regl">Proyecto · Reglamento</text>
+          <text x="22" y="70" fill="var(--acento)" data-mk="esq_intro_mus_analisis">Música · Análisis</text>
+          <text x="22" y="88" fill="var(--acento)" data-mk="esq_intro_editor">Editor musical · · ·</text>
+          <text x="22" y="126" fill="var(--suave)" data-mk="esq_intro_idioma_modo">Idioma · Modo · Salir</text>
+          <text x="184" y="31" fill="var(--suave)" data-mk="esq_intro_barra">Barra superior (móvil): ☰ · Modo · Idioma</text>
+          <text x="184" y="72" fill="var(--texto)" data-mk="esq_intro_area">Área de trabajo: botones, ondas, tablas y</text>
+          <text x="184" y="90" fill="var(--texto)" data-mk="esq_intro_area2">resultados. Se adapta a la pantalla sin</text>
+          <text x="184" y="108" fill="var(--texto)" data-mk="esq_intro_area3">desplazamiento horizontal.</text>
+        </g>
+      </svg><figcaption data-mk="cap_interfaz_fig">Figura 2: las tres zonas de la pantalla.</figcaption></figure>
+      <div class="consejo" data-mk="cap_interfaz_consejo">Si una sección no aparece en el móvil, no está rota: abre el cajón ☰ y la verás. La barra lateral y el cajón son la misma lista.</div>
+    </section>
+
+    <section class="cap" id="cap-acceso" tabindex="-1">
+      <h2 data-mk="cap_acceso_titulo">3 · Entrar en la aplicación</h2>
+      <p class="intro" data-mk="cap_acceso_intro">La pantalla de acceso es independiente: hasta que no entras, la aplicación no se muestra detrás. Tiene dos caminos.</p>
+      <ul>
+        <li data-mk="cap_acceso_cuenta">Con cuenta: usuario y contraseña, y pulsa «Entrar». Es el camino de los perfiles Free, Pro y Administrador.</li>
+        <li data-mk="cap_acceso_pro">Con clave Pro: si tienes una clave Pro, escríbela junto a tu usuario y contraseña; se activa al entrar y queda asociada a tu cuenta.</li>
+        <li data-mk="cap_acceso_invitado">Como invitado: la entrada de prueba, sin cuenta. Sirve para mirar y probar la aplicación antes de decidir.</li>
+      </ul>
+      <h3 data-mk="cap_acceso_perfiles_titulo">Los perfiles</h3>
+      <ul>
+        <li data-mk="cap_acceso_perfiles_admin"><strong>Administrador:</strong> además de todo, administra usuarios, roles, claves Pro y el correo. Esas funciones se explican en el capítulo 19, que solo ve el administrador.</li>
+        <li data-mk="cap_acceso_perfiles_pro"><strong>Pro:</strong> todas las funciones del taller. Se activa con una clave Pro generada por el administrador.</li>
+        <li data-mk="cap_acceso_perfiles_free"><strong>Free:</strong> el perfil habitual. Las mismas funciones de proyecto, música y resultado que Pro.</li>
+        <li data-mk="cap_acceso_perfiles_invitado"><strong>Invitado:</strong> entrada de prueba sin cuenta, con las funciones básicas para evaluar la aplicación.</li>
+      </ul>
+      <div class="aviso" data-mk="cap_acceso_aviso">Tras varios intentos fallidos, el acceso se bloquea unos minutos por seguridad. Si has olvidado la contraseña, pide al administrador que la restaure.</div>
+    </section>
+
+    <section class="cap" id="cap-proyecto" tabindex="-1">
+      <h2 data-mk="cap_proyecto_titulo">4 · Proyecto</h2>
+      <p class="intro" data-mk="cap_proyecto_intro">El proyecto es tu temporada de trabajo: agrupa la música, los análisis y los resultados. Cada proyecto queda asociado a la temporada (reglamento) que elijas, y esa asociación se conserva aunque más adelante exista una temporada nueva.</p>
+      <h3 data-mk="cap_proyecto_lista">Para trabajar con un proyecto</h3>
+      <ul>
+        <li data-mk="cap_proyecto_l1">«Nuevo proyecto» crea el espacio de trabajo y te pide el nombre del programa.</li>
+        <li data-mk="cap_proyecto_l2">«Abrir…» recupera un proyecto que ya tengas guardado.</li>
+        <li data-mk="cap_proyecto_l3">«Guardar» conserva tu trabajo; «Guardar copia en el servidor» deja una copia a salvo en el servidor.</li>
+        <li data-mk="cap_proyecto_l4">«Exportar proyecto» baja un fichero con todo tu trabajo; «Importar proyecto» lo abre en cualquier instalación.</li>
+        <li data-mk="cap_proyecto_l5">«Borrar proyecto» pide confirmación y limpia el proyecto (no toca tus ficheros de música).</li>
+      </ul>
+      <div class="aviso" data-mk="cap_proyecto_aviso">«Borrar proyecto» no se puede deshacer. Si el trabajo importa, exporta una copia antes de borrar.</div>
+    </section>
+
+    <section class="cap" id="cap-reglamento" tabindex="-1">
+      <h2 data-mk="cap_reglamento_titulo">5 · Reglamento y temporada</h2>
+      <p class="intro" data-mk="cap_reglamento_intro">Cada proyecto se asocia a una temporada. De esa asociación salen las modalidades, los rangos de duración y los límites que después usa Validación para decirte si tu música cumple.</p>
+      <ul>
+        <li data-mk="cap_reglamento_l1">Elige la temporada en la sección 📖 Reglamento: modalidades, categorías y rangos se cargan solos.</li>
+        <li data-mk="cap_reglamento_l2">La temporada elegida viaja con el proyecto: al exportarlo, sigue asociada.</li>
+        <li data-mk="cap_reglamento_l3">Si cambias de temporada, los datos antiguos no se borran: se conservan por si vuelves.</li>
+      </ul>
+      <div class="consejo" data-mk="cap_reglamento_consejo">Elige la temporada antes de validar la música: los límites dependen de ella, y Validación te dirá exactamente qué rango se está usando.</div>
+    </section>
+
+    <section class="cap" id="cap-musica" tabindex="-1">
+      <h2 data-mk="cap_musica_titulo">6 · Música</h2>
+      <p class="intro" data-mk="cap_musica_intro">Aquí se carga la pista y se prepara para el análisis. Es el punto de partida de todo lo demás.</p>
+      <h3 data-mk="cap_musica_lista">Para trabajar la música</h3>
+      <ul>
+        <li data-mk="cap_musica_l1">Importa tu fichero (wav, mp3, m4a, ogg, flac…) desde «Importar música». También puedes importar desde URL si el sitio lo permite.</li>
+        <li data-mk="cap_musica_l2">El reproductor con la onda te deja escuchar y colocar marcadores sobre los momentos que te interesan.</li>
+        <li data-mk="cap_musica_l3">«Analizar» mide la música: momento, energía, tempo y duración, que es lo que después usan Análisis, Validación y el Mapa de energía.</li>
+        <li data-mk="cap_musica_l4">«Ajustar duración» recorta la pista para que entre en el rango del reglamento.</li>
+      </ul>
+      <div class="aviso" data-mk="cap_musica_aviso">Importar desde URL depende de que el sitio de origen lo permita. Si falla, descarga el fichero y súbelo: es el camino que nunca falla.</div>
+    </section>
+
+    <section class="cap" id="cap-editor" tabindex="-1">
+      <h2 data-mk="cap_editor_titulo">7 · Editor musical</h2>
+      <p class="intro" data-mk="cap_editor_intro">El editor musical es una ventana profesional para los ajustes finos: recortes, fundidos y volumen, siempre sobre una copia. Se abre desde la sección Música y se cierra con «Escape» o con el botón de cerrar, sin perder lo que has hecho.</p>
+      <h3 data-mk="cap_editor_lista">Dentro de la ventana</h3>
+      <ul>
+        <li data-mk="cap_editor_l1">«Ampliar» abre el editor a pantalla completa para trabajar con calma; volver a pulsarlo lo deja como estaba.</li>
+        <li data-mk="cap_editor_l2">La selección marca el trozo con el que trabajar; los fundidos de entrada y salida se ven dibujados en la propia onda.</li>
+        <li data-mk="cap_editor_l3">Los fundidos se encadenan: aplicas uno detrás de otro y la onda los va acumulando.</li>
+        <li data-mk="cap_editor_l4">«Deshacer» retrocede paso a paso; el original nunca se toca.</li>
+        <li data-mk="cap_editor_l5">Desde el editor puedes exportar el resultado en WAV o MP3.</li>
+      </ul>
+      <figure><svg viewBox="0 0 720 132" role="img" aria-label="Esquema de la ventana del editor musical: herramientas, onda con selección y fundidos, línea de tiempo" data-mk-aria="esquema_editor_alt">
+        <g fill="none" stroke="var(--borde)">
+          <rect x="8" y="8" width="704" height="116" rx="12" fill="var(--tarjeta)"/>
+          <rect x="22" y="22" width="676" height="28" rx="8" fill="var(--tarjeta2)"/>
+          <rect x="22" y="58" width="676" height="50" rx="8" fill="var(--tarjeta2)"/>
+          <rect x="22" y="112" width="676" height="8" rx="8" fill="var(--tarjeta2)"/>
+        </g>
+        <g font-size="10.5" font-family="system-ui,sans-serif">
+          <text x="32" y="40" fill="var(--acento)" data-mk="esq_editor_herramientas">Herramientas · selección · fundidos · deshacer · ampliar · exportar</text>
+          <text x="32" y="122" fill="var(--suave)" data-mk="esq_editor_linea">Línea de tiempo</text>
+        </g>
+        <path d="M30 83h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14h16v-14h16v14" fill="none" stroke="var(--acento)" stroke-width="1.6" opacity=".85"/>
+        <g fill="var(--suave)" font-size="10" font-family="system-ui,sans-serif">
+          <text x="120" y="76" data-mk="esq_editor_inicio">inicio del fundido</text><text x="560" y="76" data-mk="esq_editor_final">final del fundido</text>
+        </g>
+      </svg><figcaption data-mk="cap_editor_fig">Figura 3: la ventana del editor; la onda muestra el trozo seleccionado y sus fundidos.</figcaption></figure>
+      <div class="consejo" data-mk="cap_editor_consejo">Los fundidos se ven en la onda. Si no los distingues, pulsa «Ampliar»: a pantalla completa el detalle es mucho mayor.</div>
+    </section>
+
+    <section class="cap" id="cap-multipista" tabindex="-1">
+      <h2 data-mk="cap_multipista_titulo">8 · Multipista</h2>
+      <p class="intro" data-mk="cap_multipista_intro">La sección 🎚️ Multipista reúne varias pistas en una sola vista para oírlas juntas y ajustar el equilibrio antes de validar.</p>
+      <ul>
+        <li data-mk="cap_multipista_l1">Cada pista tiene su volumen, su paneo y su control de silencio.</li>
+        <li data-mk="cap_multipista_l2">Silencia una pista para escuchar solo la que te interesa; el Botón de solo hace lo contrario.</li>
+        <li data-mk="cap_multipista_l3">El equilibrio se guarda con el proyecto: la próxima vez que lo abras, sigue ahí.</li>
+      </ul>
+    </section>
+
+    <section class="cap" id="cap-compositor" tabindex="-1">
+      <h2 data-mk="cap_compositor_titulo">9 · Compositor musical</h2>
+      <p class="intro" data-mk="cap_compositor_intro">El 🎼 Compositor musical trabaja con fragmentos: los trozos de música que quieres reutilizar, ordenados y versionados. No destruye nada: cada cambio queda guardado como una versión que puedes recuperar.</p>
+      <ul>
+        <li data-mk="cap_compositor_l1">Los fragmentos se guardan con su nombre y su posición, y se pueden recuperar uno a uno.</li>
+        <li data-mk="cap_compositor_l2">Cada fragmento guarda versiones: si un cambio no te convence, vuelves a la anterior.</li>
+        <li data-mk="cap_compositor_l3">Desde aquí se alimenta la Composición, que es donde se unen los fragmentos.</li>
+      </ul>
+      <div class="consejo" data-mk="cap_compositor_consejo">Trabaja con fragmentos cortos y ponles nombre claro: montar el programa es mucho más rápido cuando cada trozo se reconoce por su nombre.</div>
+    </section>
+
+    <section class="cap" id="cap-composicion" tabindex="-1">
+      <h2 data-mk="cap_composicion_titulo">10 · Composición</h2>
+      <p class="intro" data-mk="cap_composicion_intro">En 🧩 Composición se unen los fragmentos para formar el programa completo, con sus cruces y sus fundidos.</p>
+      <ul>
+        <li data-mk="cap_composicion_l1">Arrastra los fragmentos en el orden del programa; la línea de tiempo te muestra el resultado.</li>
+        <li data-mk="cap_composicion_l2">Los cruces entre fragmentos llevan fundido, y se ajustan sin salir de la vista.</li>
+        <li data-mk="cap_composicion_l3">El resultado se escucha entero antes de exportarlo: escuchar antes de entregar evita sorpresas.</li>
+      </ul>
+    </section>
+
+    <section class="cap" id="cap-analisis" tabindex="-1">
+      <h2 data-mk="cap_analisis_titulo">11 · Análisis</h2>
+      <p class="intro" data-mk="cap_analisis_intro">La sección 📊 Análisis mide la música momento a momento: energía, tempo y cambios, que es lo que después se ve en el Mapa de energía.</p>
+      <ul>
+        <li data-mk="cap_analisis_l1">Pulsa «Analizar todos los temas» para medir todo el proyecto de una vez.</li>
+        <li data-mk="cap_analisis_l2">Cada fragmento muestra su análisis con números claros: duración, tempo y energía media.</li>
+        <li data-mk="cap_analisis_l3">El análisis se guarda con el proyecto: no hace falta repetirlo cada vez que entras.</li>
+      </ul>
+    </section>
+
+    <section class="cap" id="cap-validacion" tabindex="-1">
+      <h2 data-mk="cap_validacion_titulo">12 · Validación</h2>
+      <p class="intro" data-mk="cap_validacion_intro">✅ Validación compara tu música con el reglamento de la temporada y te dice, sin adornos, si cumple: duración, tempo y límites por modalidad.</p>
+      <ul>
+        <li data-mk="cap_validacion_l1">Elige la modalidad y la categoría: la validación usa el rango que corresponde.</li>
+        <li data-mk="cap_validacion_l2">El resultado indica qué se cumple y qué no, y por qué: nunca un «no» sin explicación.</li>
+        <li data-mk="cap_validacion_l3">Si algo no cumple, el mensaje dice qué rango se está usando para que puedas ajustar la música.</li>
+      </ul>
+      <div class="consejo" data-mk="cap_validacion_consejo">Valida después de ajustar la duración, no antes: así el resultado es el definitivo y no uno provisional.</div>
+    </section>
+
+    <section class="cap" id="cap-coreografia" tabindex="-1">
+      <h2 data-mk="cap_coreografia_titulo">13 · Coreografía</h2>
+      <p class="intro" data-mk="cap_coreografia_intro">En 💃 Coreografía se organizan los elementos del programa con sus tiempos, asociados a la música.</p>
+      <ul>
+        <li data-mk="cap_coreografia_l1">Cada elemento tiene su tiempo y su duración; la vista los coloca sobre la línea de tiempo.</li>
+        <li data-mk="cap_coreografia_l2">Los elementos se asocian a la música analizada, así que el tiempo se mide sobre la pista real.</li>
+        <li data-mk="cap_coreografia_l3">La coreografía se guarda con el proyecto y se puede revisar antes de entregar.</li>
+      </ul>
+    </section>
+
+    <section class="cap" id="cap-mapa" tabindex="-1">
+      <h2 data-mk="cap_mapa_titulo">14 · Mapa de energía</h2>
+      <p class="intro" data-mk="cap_mapa_intro">El ⚡ Mapa de energía dibuja subidas y bajadas de la música a lo largo del tiempo. Sirve para colocar los elementos donde la música los acompaña.</p>
+      <ul>
+        <li data-mk="cap_mapa_l1">Léelo como un paisaje: los valles son los momentos suaves y las cumbres, los fuertes.</li>
+        <li data-mk="cap_mapa_l2">Los elementos de la coreografía se pueden comparar con el mapa para ver si encajan.</li>
+        <li data-mk="cap_mapa_l3">Si la música tiene un final suave y el elemento es fuerte, el mapa te lo hace ver de un vistazo.</li>
+      </ul>
+    </section>
+
+    <section class="cap" id="cap-resultado" tabindex="-1">
+      <h2 data-mk="cap_resultado_titulo">15 · Resultado</h2>
+      <p class="intro" data-mk="cap_resultado_intro">La sección 🏁 Resultado reúne el informe del programa: lo medido, lo validado y lo que se va a entregar.</p>
+      <ul>
+        <li data-mk="cap_resultado_l1">El informe junta duración, tempo, validación y la lista de elementos.</li>
+        <li data-mk="cap_resultado_l2">Se exporta en los formatos que entiende cualquier programa para entregar o archivar.</li>
+        <li data-mk="cap_resultado_l3">Todo lo que muestra sale de análisis reales: si un dato no está medido, se dice.</li>
+      </ul>
+    </section>
+
+    <section class="cap" id="cap-biblioteca" tabindex="-1">
+      <h2 data-mk="cap_biblioteca_titulo">16 · Biblioteca</h2>
+      <p class="intro" data-mk="cap_biblioteca_intro">La 📚 Biblioteca guarda los elementos musicales que reutilizas entre proyectos: músicas, fragmentos y ajustes que no quieres volver a preparar.</p>
+      <ul>
+        <li data-mk="cap_biblioteca_l1">Guarda una música o un fragmento en la Biblioteca con un nombre que reconozcas.</li>
+        <li data-mk="cap_biblioteca_l2">Desde cualquier proyecto puedes traer eso elementos sin empezar de cero.</li>
+        <li data-mk="cap_biblioteca_l3">La Biblioteca es tuya: ningún otro usuario ve lo que guardas.</li>
+      </ul>
+    </section>
+
+    <section class="cap" id="cap-exportar" tabindex="-1">
+      <h2 data-mk="cap_exportar_titulo">17 · Exportar e importar</h2>
+      <p class="intro" data-mk="cap_exportar_intro">Tu trabajo sale de SkateDS en formatos que entiende cualquier programa, y también puede entrar trabajo de otros.</p>
+      <h3 data-mk="cap_exportar_lista">Qué formato para qué</h3>
+      <ul>
+        <li data-mk="cap_exportar_l1"><strong>Proyecto (JSON):</strong> todo tu proyecto en un fichero. Es la copia de seguridad completa: guárdala de vez en cuando.</li>
+        <li data-mk="cap_exportar_l2"><strong>.aup3:</strong> el formato de Audacity. Puedes exportar tu música editada para abrirla en Audacity, e importar un .aup3 para trabajar con él en SkateDS.</li>
+        <li data-mk="cap_exportar_l3"><strong>WAV y MP3:</strong> la música lista para entregar, desde el editor o desde Composición.</li>
+        <li data-mk="cap_exportar_l4"><strong>MIDI:</strong> se importa como audio para medirlo y trabajarlo con el resto de la música.</li>
+        <li data-mk="cap_exportar_l5"><strong>Imprimir:</strong> cualquier pantalla de resultados se puede imprimir o guardar como PDF desde el navegador.</li>
+      </ul>
+      <div class="aviso" data-mk="cap_exportar_aviso">Un .aup3 muy nuevo (Audacity 3.5 o posterior) guarda el audio dentro de una base de datos. SkateDS lo lee, pero si algo no se reconoce, ábrelo en Audacity y guárdalo otra vez antes de importarlo.</div>
+    </section>
+
+    <section class="cap" id="cap-ajustes" tabindex="-1">
+      <h2 data-mk="cap_ajustes_titulo">18 · Ajustes: idioma y Modo</h2>
+      <p class="intro" data-mk="cap_ajustes_intro">En la propia barra de la aplicación se eligen el idioma y el Modo de color. Los dos se recuerdan.</p>
+      <ul>
+        <li data-mk="cap_ajustes_idioma">Idioma: español, catalán, euskera y gallego. Cambia toda la interfaz al instante, incluido este manual.</li>
+        <li data-mk="cap_ajustes_modo">Modo: «Auto» va por hora (de 7:00 a 19:59 claro, el resto oscuro) y cambia solo; «Día» y «Noche» fijan el que elijas.</li>
+        <li data-mk="cap_ajustes_recuerdo">La elección se guarda en este navegador: en el móvil, la página siguiente arranca como la dejaste.</li>
+      </ul>
+    </section>
+
+    <section class="cap" id="cap-admin" data-solo-admin tabindex="-1">
+      <h2 data-mk="cap_admin_titulo">19 · Administración</h2>
+      <p class="intro" data-mk="cap_admin_intro">Este capítulo solo lo ve el administrador. Reúne lo que se gestiona desde ⚙️ → Servidor.</p>
+      <h3 data-mk="cap_admin_usuarios_titulo">Usuarios y roles</h3>
+      <ul>
+        <li data-mk="cap_admin_usuarios_l1">Crea cuentas, cambia su rol (Free, Pro, Administrador), bloquea el acceso o restablece una contraseña.</li>
+        <li data-mk="cap_admin_usuarios_l2">Las claves Pro se generan aquí: se entregan a quien paga la suscripción y quedan registradas como usadas.</li>
+        <li data-mk="cap_admin_usuarios_l3">El sistema protege al último administrador: no puedes borrarlo ni bloquearte a ti mismo.</li>
+      </ul>
+      <h3 data-mk="cap_admin_correo_titulo">Correo y avisos</h3>
+      <ul>
+        <li data-mk="cap_admin_correo_l1">Desde Admin se envían correos a los usuarios: novedades, avisos y mensajes de mantenimiento.</li>
+        <li data-mk="cap_admin_correo_l2">Elige el idioma del envío, pon copia oculta si hace falta y añade el logotipo por URL.</li>
+        <li data-mk="cap_admin_correo_l3">Cada correo lleva el pie de baja de avisos: quien no quiere recibirlos se da de baja con un clic, y queda registrado.</li>
+        <li data-mk="cap_admin_correo_l4">Las plantillas cubren los casos habituales (novedades, caídas, reinicios programados) y siempre se puede escribir un texto libre.</li>
+      </ul>
+      <div class="aviso" data-mk="cap_admin_aviso">Las contraseñas nunca se muestran: ni en la lista de usuarios ni al restablecerlas. Si alguien pierde la suya, se genera una nueva.</div>
+    </section>
+
+    <section class="cap" id="cap-problemas" tabindex="-1">
+      <h2 data-mk="cap_problemas_titulo">20 · Cuando algo no funciona</h2>
+      <p class="intro" data-mk="cap_problemas_intro">Los mensajes de SkateDS explican qué pasa. Esta es la traducción de los más frecuentes.</p>
+      <ul>
+        <li data-mk="cap_problemas_cache">Si la aplicación se ve antigua en el iPhone: es la caché del navegador. Recarga la página y volverá a la versión actual.</li>
+        <li data-mk="cap_problemas_sesion">Si te vuelve la pantalla de acceso: tu sesión caducó. Entra de nuevo; no se pierde nada de tu trabajo.</li>
+        <li data-mk="cap_problemas_aup3">Si un .aup3 no se reconoce: guárdalo otra vez desde Audacity y vuelve a importarlo.</li>
+        <li data-mk="cap_problemas_url">Si una importación desde URL falla: el sitio no lo permite. Descarga el fichero y súbelo.</li>
+        <li data-mk="cap_problemas_mp3">Si al exportar en MP3 la página va lenta unos segundos: es la codificación. Espera a que termine; no pulses nada.</li>
+      </ul>
+      <div class="consejo" data-mk="cap_problemas_consejo">Si algo no encaja con lo que dice este manual, cuéntalo: la siguiente versión saldrá con tu caso dentro.</div>
+    </section>
+
+    <section class="cap" id="cap-galeria" tabindex="-1">
+      <h2 data-mk="cap_galeria_titulo">21 · Galería de pantallas</h2>
+      <p class="intro" data-mk="cap_galeria_intro">Las pantallas reales de cada sección, para reconocerlas antes de abrirlas.</p>
+      <p data-mk="cap_galeria_nota">Son capturas de la versión anterior al rediseño visual: la estructura (secciones, botones y pestañas) es la misma; los colores y el aspecto han cambiado.</p>
+      <figure><img loading="lazy" src="img/capturas/barra_navegacion.png" alt="Barra de navegación"><figcaption data-mk="gal_barra">Barra de navegación</figcaption></figure>
+      <figure><img loading="lazy" src="img/capturas/pantalla_proyecto.png" alt="Proyecto"><figcaption data-mk="gal_proyecto">Proyecto</figcaption></figure>
+      <figure><img loading="lazy" src="img/capturas/pantalla_reglamento.png" alt="Reglamento"><figcaption data-mk="gal_reglamento">Reglamento</figcaption></figure>
+      <figure><img loading="lazy" src="img/capturas/pantalla_musica.png" alt="Música"><figcaption data-mk="gal_musica">Música</figcaption></figure>
+      <figure><img loading="lazy" src="img/capturas/pantalla_analisis.png" alt="Análisis"><figcaption data-mk="gal_analisis">Análisis</figcaption></figure>
+      <figure><img loading="lazy" src="img/capturas/pantalla_editor_musical.png" alt="Editor musical"><figcaption data-mk="gal_editor">Editor musical</figcaption></figure>
+      <figure><img loading="lazy" src="img/capturas/pantalla_multipista.png" alt="Multipista"><figcaption data-mk="gal_multipista">Multipista</figcaption></figure>
+      <figure><img loading="lazy" src="img/capturas/pantalla_compositor.png" alt="Compositor musical"><figcaption data-mk="gal_compositor">Compositor musical</figcaption></figure>
+      <figure><img loading="lazy" src="img/capturas/pantalla_composicion.png" alt="Composición"><figcaption data-mk="gal_composicion">Composición</figcaption></figure>
+      <figure><img loading="lazy" src="img/capturas/pantalla_coreografia.png" alt="Coreografía"><figcaption data-mk="gal_coreografia">Coreografía</figcaption></figure>
+      <figure><img loading="lazy" src="img/capturas/pantalla_mapa_energia.png" alt="Mapa de energía"><figcaption data-mk="gal_mapa">Mapa de energía</figcaption></figure>
+      <figure><img loading="lazy" src="img/capturas/pantalla_resultado.png" alt="Resultado"><figcaption data-mk="gal_resultado">Resultado</figcaption></figure>
+      <figure><img loading="lazy" src="img/capturas/pantalla_validacion.png" alt="Validación"><figcaption data-mk="gal_validacion">Validación</figcaption></figure>
+      <figure><img loading="lazy" src="img/capturas/pantalla_biblioteca.png" alt="Biblioteca"><figcaption data-mk="gal_biblioteca">Biblioteca</figcaption></figure>
+    </section>
+
+    <p class="pie" data-mk="man_cierre_texto">Manual de SkateDS · explica lo que la aplicación sabe hacer hoy, ni más ni menos. Este manual se abre también sin cuenta: para consultarlo desde el móvil antes de entrar.</p>
+  </main>
+</div>
+
+<script src="dic_manual.js?v=15.20.34"></script>
+<script>
+/* ===========================================================================
+   Maquinaria del manual. Sin dependencias y sin framework, igual que la
+   página. Cuatro piezas: idiomas, índice + buscador, cajón del móvil y
+   modo de color. Más el ROL: el capítulo de Administración solo se muestra
+   cuando el servidor confirma que la sesión es de administrador.
+   =========================================================================== */
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+  /* ---------- capítulos (el orden manda; el tercero = solo administrador) ---- */
+  var CAPITULOS = [
+    ["cap-bienvenida",   "cap_bienvenida_titulo"],
+    ["cap-interfaz",     "cap_interfaz_titulo"],
+    ["cap-acceso",       "cap_acceso_titulo"],
+    ["cap-proyecto",     "cap_proyecto_titulo"],
+    ["cap-reglamento",   "cap_reglamento_titulo"],
+    ["cap-musica",       "cap_musica_titulo"],
+    ["cap-editor",       "cap_editor_titulo"],
+    ["cap-multipista",   "cap_multipista_titulo"],
+    ["cap-compositor",   "cap_compositor_titulo"],
+    ["cap-composicion",  "cap_composicion_titulo"],
+    ["cap-analisis",     "cap_analisis_titulo"],
+    ["cap-validacion",   "cap_validacion_titulo"],
+    ["cap-coreografia",  "cap_coreografia_titulo"],
+    ["cap-mapa",         "cap_mapa_titulo"],
+    ["cap-resultado",    "cap_resultado_titulo"],
+    ["cap-biblioteca",   "cap_biblioteca_titulo"],
+    ["cap-exportar",     "cap_exportar_titulo"],
+    ["cap-ajustes",      "cap_ajustes_titulo"],
+    ["cap-admin",        "cap_admin_titulo", true],
+    ["cap-problemas",    "cap_problemas_titulo"]
+    ["cap-galeria",   "cap_galeria_titulo"]
+  ];
+  var IDIOMAS = ["es", "ca", "eu", "gl"];
+
+  /* ---------- idioma: el español está en la propia página ----------
+     El texto español que se ve al cargar ES el diccionario base: se captura
+     del DOM una vez. Los demás idiomas viven en dic_manual.js y, si a una
+     clave le falta traducción, se queda el español: nunca un hueco. */
+  var original = {};
+  $$("[data-mk]").forEach(function (el) {
+    original[el.getAttribute("data-mk")] = el.innerHTML;
+  });
+  $$("[data-mk-ph]").forEach(function (el) {
+    original[el.getAttribute("data-mk-ph")] = el.getAttribute("placeholder") || "";
+  });
+  /* Los aria-label viven en atributos: se capturan igual que el texto. */
+  $$("[data-mk-aria]").forEach(function (el) {
+    original[el.getAttribute("data-mk-aria")] = el.getAttribute("aria-label") || "";
+  });
+  /* Valores de las claves que SOLO usa el JavaScript: no están en el HTML,
+     así que el español tampoco está en el DOM y hay que escribirlo aquí. */
+  var SOLO_JS = {
+    man_buscar_vacio: "Ningún capítulo contiene ese término.",
+    man_consejo: "💡 Consejo · ",
+    man_aviso: "⚠️ Aviso · "
+  };
+  function texto(clave, lang) {
+    var d = ((window.MANUAL || {})[lang] || {})[clave];
+    if (d !== undefined && d !== null) return d;
+    if (original[clave] !== undefined) return original[clave];
+    return (SOLO_JS[clave] !== undefined) ? SOLO_JS[clave] : "";
+  }
+
+  var idioma = "es";
+  try {
+    var g = localStorage.getItem("mds_manual_idioma");
+    if (IDIOMAS.indexOf(g) >= 0) idioma = g;
+  } catch (e) { /* sin localStorage: español */ }
+
+  function aplicarIdioma(lang) {
+    idioma = IDIOMAS.indexOf(lang) >= 0 ? lang : "es";
+    $$("[data-mk]").forEach(function (el) {
+      el.innerHTML = texto(el.getAttribute("data-mk"), idioma);
+    });
+    $$("[data-mk-ph]").forEach(function (el) {
+      el.setAttribute("placeholder", texto(el.getAttribute("data-mk-ph"), idioma));
+    });
+    $$("[data-mk-aria]").forEach(function (el) {
+      el.setAttribute("aria-label", texto(el.getAttribute("data-mk-aria"), idioma));
+    });
+    document.documentElement.setAttribute("lang", idioma);
+    /* «Consejo» y «Aviso» están en el CSS (::before): el traductor no llega
+       ahí, así que se pintan por variable y se cambian con el idioma. */
+    try {
+      document.documentElement.style.setProperty("--etiqueta-consejo",
+        '"' + texto("man_consejo", idioma) + '"');
+      document.documentElement.style.setProperty("--etiqueta-aviso",
+        '"' + texto("man_aviso", idioma) + '"');
+    } catch (e) { /* sin estilo en línea: se quedan en español */ }
+    pintarIndice();
+    var q = $("#buscar-input").value;
+    if (q) buscar(q);
+    var el = $("#man-version");
+    if (el && el.dataset.conVersion) el.textContent = texto("man_version", idioma) + " " + el.dataset.conVersion;
+  }
+
+  /* ---------- índice (se pinta desde el diccionario activo) ---------- */
+  var lista = $("#indice-lista");
+  function esAdmin() { return document.body.classList.contains("es-admin"); }
+
+  function pintarIndice() {
+    if (!lista) return;
+    lista.innerHTML = "";
+    CAPITULOS.forEach(function (cap) {
+      if (cap[2] && !esAdmin()) return;
+      var li = document.createElement("li");
+      var a = document.createElement("a");
+      a.href = "#" + cap[0];
+      a.innerHTML = texto(cap[1], idioma);
+      a.setAttribute("data-cap", cap[0]);
+      if (cap[2]) a.className = "solo-admin";
+      li.appendChild(a);
+      lista.appendChild(li);
+    });
+    activar();
+  }
+
+  /* ---------- buscador: sobre el texto del idioma activo ---------- */
+  function buscar(textoQ) {
+    var caja = $("#busqueda"), ul = $("#busqueda-lista");
+    var q = (textoQ || "").trim().toLowerCase();
+    if (q.length < 2) { caja.classList.remove("on"); ul.innerHTML = ""; return; }
+    var encontrados = [];
+    CAPITULOS.forEach(function (cap) {
+      if (cap[2] && !esAdmin()) return;
+      var raiz = cap[1].replace("_titulo", "");
+      var titulo = texto(cap[1], idioma);
+      var cuerpo = Object.keys(original).filter(function (k) {
+        return k.indexOf(raiz) === 0;
+      }).map(function (k) { return texto(k, idioma); }).join(" ");
+      if ((titulo + " " + cuerpo).toLowerCase().indexOf(q) >= 0) {
+        encontrados.push([cap[0], titulo]);
+      }
+    });
+    ul.innerHTML = "";
+    if (!encontrados.length) {
+      var liV = document.createElement("li");
+      liV.textContent = texto("man_buscar_vacio", idioma) || "";
+      ul.appendChild(liV);
+    } else {
+      encontrados.forEach(function (e) {
+        var li = document.createElement("li");
+        var a = document.createElement("a");
+        a.href = "#" + e[0];
+        a.textContent = e[1];
+        li.appendChild(a);
+        ul.appendChild(li);
+      });
+    }
+    caja.classList.add("on");
+  }
+
+  /* ---------- índice que se ilumina según lees ----------
+     Se calcula por posición, que funciona en todos los navegadores, y deja
+     aria-current al día: eso es lo que de verdad lee un lector de pantalla.
+     El camino nativo (scroll-target-group + :target-current) se mantiene en
+     el CSS como mejora progresiva —donde el navegador lo pinte, se ve— pero
+     la maquinaria NO depende de que el selector nativo responda. */
+  function activar() {
+    var y = window.scrollY + 130, mejor = -1, actual = null;
+    CAPITULOS.forEach(function (cap) {
+      if (cap[2] && !esAdmin()) return;
+      var el = document.getElementById(cap[0]);
+      if (el && el.offsetTop <= y && el.offsetTop >= mejor) { mejor = el.offsetTop; actual = cap[0]; }
+    });
+    if (!actual && CAPITULOS.length) actual = CAPITULOS[0][0];
+    $$("#indice-lista a").forEach(function (a) {
+      var es = a.getAttribute("data-cap") === actual;
+      a.classList.toggle("activo", es);
+      if (es) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+    });
+  }
+  /* Cálculo directo en cada desplazamiento: son veinte capítulos, cuesta
+     menos que cualquier otra cosa de la página. (Con requestAnimationFrame
+     parecía más elegante, pero si la pestaña está en segundo plano el rAF
+     no corre y el índice se quedaba marcando el primer capítulo.) */
+  window.addEventListener("scroll", activar, { passive: true });
+  window.addEventListener("resize", activar);
+  document.addEventListener("scrollend", activar);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) activar();
+  });
+
+  /* ---------- cajón del móvil (el índice de siempre, en un cajón) ----------
+     En escritorio el índice es la barra lateral de toda la vida. En el móvil
+     se hace cajón: botón ☰, cortina, Escape, y el foco vuelve al botón. La
+     página de detrás queda inert mientras el cajón está abierto, para que
+     el lector de pantalla no se pierda. */
+  var indice = $("#indice"), btnMenu = $("#btn-menu"), btnCierre = $("#btn-cierre");
+  var cortina = $("#cortina"), main = $("main"), cabecera = $("header.man-cab");
+  var mq = window.matchMedia("(max-width: 900px)");
+  var esMovil = function () { return mq.matches; };
+
+  function sincRol() {
+    if (esMovil()) {
+      indice.setAttribute("role", "dialog");
+      indice.setAttribute("aria-label", texto("man_indice", idioma));
+    } else {
+      indice.removeAttribute("role");
+      indice.removeAttribute("aria-modal");
+      indice.removeAttribute("aria-hidden");
+    }
+  }
+  function abrir() {
+    if (!esMovil()) return;
+    indice.classList.add("abierto");
+    indice.removeAttribute("aria-hidden");
+    indice.setAttribute("aria-modal", "true");
+    cortina.hidden = false;
+    if (main) main.inert = true;
+    if (cabecera) cabecera.inert = true;
+    btnMenu.setAttribute("aria-expanded", "true");
+    btnCierre.focus({ preventScroll: true });
+  }
+  function cerrar(volverFoco) {
+    if (!indice.classList.contains("abierto")) return;
+    indice.classList.remove("abierto");
+    cortina.hidden = true;
+    if (main) main.inert = false;
+    if (cabecera) cabecera.inert = false;
+    btnMenu.setAttribute("aria-expanded", "false");
+    if (esMovil()) { indice.setAttribute("aria-hidden", "true"); indice.removeAttribute("aria-modal"); }
+    if (volverFoco !== false) btnMenu.focus({ preventScroll: true });
+  }
+  btnMenu.addEventListener("click", abrir);
+  btnCierre.addEventListener("click", function () { cerrar(); });
+  cortina.addEventListener("click", function () { cerrar(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") cerrar(); });
+  lista.addEventListener("click", function (e) {
+    if (e.target.closest("a") && esMovil()) cerrar(false);
+  });
+  if (mq.addEventListener) mq.addEventListener("change", function () { sincRol(); if (!esMovil()) cerrar(false); });
+  else if (mq.addListener) mq.addListener(function () { sincRol(); if (!esMovil()) cerrar(false); });
+  sincRol();
+
+  /* ---------- modo de color: la misma regla que la app ---------- */
+  var CLAVE_TEMA = "mds_tema", selTema = $("#sel-tema");
+  function temaGuardado() {
+    try { var v = localStorage.getItem(CLAVE_TEMA); return (v === "dia" || v === "noche") ? v : "auto"; }
+    catch (e) { return "auto"; }
+  }
+  function esDeDia() { var h = new Date().getHours(); return h >= 7 && h < 20; }
+  function resolverTema(v) { return (v === "dia" || v === "noche") ? v : (esDeDia() ? "dia" : "noche"); }
+  function aplicarTema(v) {
+    document.documentElement.setAttribute("data-tema", resolverTema(v));
+    if (selTema && selTema.value !== v) selTema.value = v;
+  }
+  selTema.value = temaGuardado();
+  selTema.addEventListener("change", function () {
+    var v = selTema.value;
+    try {
+      if (v === "auto") localStorage.removeItem(CLAVE_TEMA);
+      else localStorage.setItem(CLAVE_TEMA, v);
+    } catch (e) { /* modo privado: se aplica igual */ }
+    aplicarTema(v);
+  });
+  setInterval(function () { if (temaGuardado() === "auto") aplicarTema("auto"); }, 60000);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && temaGuardado() === "auto") aplicarTema("auto");
+  });
+
+  /* ---------- versión real, del servidor ---------- */
+  fetch("../version.txt", { cache: "no-store" })
+    .then(function (r) { return r.text(); })
+    .then(function (v) {
+      var el = $("#man-version");
+      if (!el) return;
+      v = (v || "").trim();
+      if (!v) return;
+      el.dataset.conVersion = v;
+      el.textContent = texto("man_version", idioma) + " " + v;
+    })
+    .catch(function () { /* sin conexión: queda la etiqueta */ });
+
+  /* ---------- ¿quién lee? el capítulo de Admin solo para administradores ----
+     La app escribe mds_manual_rol justo antes de abrir el manual (como hace
+     con el idioma), así no hay destello. Lo que manda es el servidor: si
+     /api/rol no confirma «admin», el capítulo no se muestra. Nunca se
+     promete ser completo sin poder demostrarlo. */
+  function marcarRol(v) {
+    document.body.classList.toggle("es-admin", !!v);
+    document.body.classList.toggle("no-admin", !v);
+    pintarIndice();
+  }
+  try {
+    if (localStorage.getItem("mds_manual_rol") === "admin") marcarRol(true);
+  } catch (e) { /* sin localStorage */ }
+  fetch("../api/rol", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+      cache: "no-store"
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { marcarRol(!!(j && j.ok && j.rol === "admin")); })
+    .catch(function () { marcarRol(false); });
+
+  /* ---------- conecta lo que queda ---------- */
+  var sel = $("#sel-idioma");
+  sel.value = idioma;
+  sel.addEventListener("change", function () {
+    try { localStorage.setItem("mds_manual_idioma", sel.value); } catch (e) {}
+    aplicarIdioma(sel.value);
+  });
+  $("#buscar-input").addEventListener("input", function (e) { buscar(e.target.value); });
+  $("#btn-imprimir").addEventListener("click", function () { window.print(); });
+
+  aplicarIdioma(idioma);
+  activar();
+})();
+</script>
+</body>
+</html>
