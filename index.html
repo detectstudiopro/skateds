@@ -1,0 +1,1703 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<script type="importmap">
+    { "imports": { "@tensorflow/tfjs": "./js/motores/basic-pitch/tf-esm-puente.mjs" } }
+  </script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="doc.titulo">SkateDS — Asistente musical y reglamentario</title>
+<link rel="icon" type="image/png" href="img/icono-64.png?v=15.20.38">
+<link rel="apple-touch-icon" href="img/icono-128.png?v=15.20.38">
+<link rel="manifest" href="manifest.webmanifest?v=15.20.38">
+<meta name="theme-color" content="#12141a">
+<!-- El tema, ANTES de la hoja de estilos.
+     El `:root` de la hoja es el oscuro, y `data-tema="dia"` es el que lo
+     cambia. Como el tema se aplicaba desde `js/motores/tema.js`, que carga al
+     final del body, con el tema claro elegido se pintaba primero el oscuro y
+     luego salía el claro: un destello en cada arranque. Aquí se aplica con la
+     MISMA regla por horas que el módulo (misma clave `mds_tema`, mismo «auto»:
+     de 7:00 a 19:59 claro, el resto oscuro), solo que antes de que exista nada
+     en pantalla.
+     Es una etiqueta inline a propósito: un fichero aparte llegaría tarde. -->
+<script>
+(function () {
+  var CLAVE = "mds_tema";
+  var t = "auto";
+  try { t = localStorage.getItem(CLAVE) || "auto"; } catch (e) { t = "auto"; }
+  if (t !== "dia" && t !== "noche") {
+    /* La MISMA regla por horas que js/motores/tema.js (7:00–19:59 claro).
+       Si se cambia aquí, se cambia allí. */
+    var h = new Date().getHours();
+    t = (h >= 7 && h < 20) ? "dia" : "noche";
+  }
+  document.documentElement.setAttribute("data-tema", t);
+})();
+</script>
+<!-- La hoja de estilo NO lleva onload/onerror: el evento `load` salta cuando
+     llegan los bytes, antes de que el navegador los aplique, y con él se
+     destapaba la app a medio vestir. Quién decide es el script de abajo,
+     mirando una variable que solo existe cuando los estilos están aplicados. -->
+<link rel="stylesheet" href="css/estilo.css?v=15.20.38">
+<style>
+/* ---------- Pantalla de carga mientras llega la hoja de estilo ----------
+   En el iPhone, con la caché fría, el navegador pintaba la aplicación SIN
+   `estilo.css` durante 4 o 5 segundos: los botones salían como cajas enormes
+   y descolocadas (medido: 145x154 el de «Mapa de la aplicación», frente a los
+   178x45 que le corresponden) y luego se recolocaban solos. No es un fallo de
+   la hoja, es que se veía antes de llegar.
+
+   Arreglo: mientras la hoja no esté, NO se enseña la app a medio vestir. Se
+   enseña una pantalla de carga limpia con la marca. Si la hoja tarda o falla,
+   a los 2,5 s se muestra la app de todas formas: mejor una app fea que una
+   pantalla en blanco. Los colores van escritos a propósito (los `var(--…)`
+   todavía no existen sin la hoja) y respetan el tema, que ya está puesto en
+   `data-tema` desde el script de arriba. */
+#carga-inicial {
+  position: fixed; inset: 0; z-index: 99999;
+  display: flex; flex-direction: column; gap: 14px;
+  align-items: center; justify-content: center;
+  background: #0e0b1a; color: #fff;
+  font: 500 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+:root[data-tema="dia"] #carga-inicial { background: #f7f4fd; color: #2b2340; }
+html.css-listo #carga-inicial { display: none; }
+#carga-inicial .ci-logo {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 19px; font-weight: 700; letter-spacing: -.01em;
+}
+#carga-inicial .ci-logo img { width: 30px; height: 30px; }
+#carga-inicial .ci-barra {
+  width: 132px; height: 4px; border-radius: 999px; overflow: hidden;
+  background: rgba(124, 77, 255, .25);
+}
+#carga-inicial .ci-barra i {
+  display: block; width: 40%; height: 100%; border-radius: 999px;
+  background: linear-gradient(115deg, #7c4dff, #9333ea);
+  animation: ci-mueve 1.1s ease-in-out infinite;
+}
+@keyframes ci-mueve {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+/* Mientras la hoja no esté, la app está OCULTA, no solo tapada: si el
+   temporizador de seguridad la descubriera antes de que la hoja llegue, se
+   vería otra vez la app a medio vestir. */
+html:not(.css-listo) #app { visibility: hidden; }
+</style>
+<script>
+/* Red de seguridad de la pantalla de carga: si la hoja de estilo tarda de
+   verdad (móvil con la caché fría, red mala) o su evento `load` no llegara,
+   a los 2,5 s se quita el cartel y se enseña la app. Es mejor una app fea
+   durante un instante que una pantalla en blanco sin explicación. */
+(function () {
+  var puesto = false;
+  function fuera() {
+    if (puesto) return;
+    puesto = true;
+    document.documentElement.classList.add("css-listo");
+  }
+  /* ¿Están los estilos aplicados de verdad? Dos señales, ambas observables:
+     una variable que solo existe en `estilo.css` (`--fondo`) y que la barra
+     de pestañas tenga una dirección de flex real (con la hoja: «row» en el
+     móvil, «column» en el escritorio; sin ella: nada).
+     Hacen falta las dos porque el evento `load` del `<link>` salta cuando
+     llegan los bytes, ANTES de que el navegador los aplique —medido: 0,8 s de
+     diferencia con la aplicación a medio vestir—, y `link.sheet` se rellena en
+     cuanto se parsea la etiqueta. Ninguno de los dos sirve; esto sí. */
+  function aplicados() {
+    var raiz = document.documentElement;
+    if (!raiz || !window.getComputedStyle) return false;
+    var v = window.getComputedStyle(raiz).getPropertyValue("--fondo");
+    if (!v || !v.replace(/\s/g, "")) return false;
+    var bp = document.getElementById("barra-pestanas");
+    if (bp) {
+      var fd = window.getComputedStyle(bp).flexDirection;
+      if (!fd || fd === "normal" || fd === "") return false;
+    }
+    return true;
+  }
+  function armar() {
+    var pasado = 0;
+    var reloj = setInterval(function () {
+      pasado += 100;
+      if (aplicados()) { clearInterval(reloj); fuera(); return; }
+      /* Red de seguridad: si la hoja tarda MUCHO (móvil con la caché fría y
+         red mala) se enseña la app de todas formas. El plazo es largo a
+         propósito: mientras no haya llegado, la app está oculta y solo se ve
+         el cartel, así que merece la pena esperar. Si la hoja no llega NUNCA
+         (error de red), esto es lo único que evita una pantalla en blanco. */
+      if (pasado >= 6000) { clearInterval(reloj); fuera(); }
+    }, 100);
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", armar);
+  } else {
+    armar();
+  }
+})();
+</script>
+<style>
+/* Estilos específicos del panel multipista */
+#multiplay-panel {
+  background: var(--fondo, #fff);
+  border-radius: 8px;
+}
+#multiplay-panel h3 {
+  margin-top: 0;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--borde, #ddd);
+}
+.multiplay-fila {
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.multiplay-fila:hover {
+  background: var(--hover, #f5f5f5);
+}
+.mp-waveform {
+  cursor: pointer;
+  image-rendering: pixelated;
+}
+.mp-volumen {
+  cursor: pointer;
+}
+#multiplay-timeline-canvas {
+  cursor: crosshair;
+}
+button.mini {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.8rem;
+  border-radius: 8px;
+  border: 1px solid var(--acento, #5b3fe0);
+  background: var(--acento, #5b3fe0);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+button.mini:hover {
+  background: var(--acento, #5b3fe0);
+  filter: brightness(1.1);
+}
+#multiplay-play {
+  background: #27ae60 !important;
+  color: white !important;
+  border-color: #27ae60 !important;
+}
+#multiplay-pause {
+  background: #f39c12 !important;
+  color: white !important;
+  border-color: #f39c12 !important;
+}
+#multiplay-stop {
+  background: #e74c3c !important;
+  color: white !important;
+  border-color: #e74c3c !important;
+}
+
+</style>
+</head>
+<body>
+<!-- Pantalla de carga inicial: se ve solo mientras llega la hoja de estilo
+     (ver el <style> del <head>). Sin JavaScript también desaparece, por el
+     <noscript> de abajo. -->
+<div id="carga-inicial" aria-hidden="true">
+  <span class="ci-logo"><img src="img/icono-64.png" alt=""><span data-i18n-html data-i18n="app.logo">Skate<span>DS</span></span></span>
+  <span class="ci-barra"><i></i></span>
+</div>
+<noscript><style>#app{visibility:visible}#carga-inicial{display:none}</style></noscript>
+<div id="app">
+
+  <!-- Barra superior SOLO móvil: menú (☰) + nombre + versión.
+       En escritorio está oculta (display:none); en ≤700px abre el cajón
+       con todas las secciones y controles. -->
+  <div class="m-topbar" id="m-topbar">
+    <button type="button" class="m-burger" id="m-burger"
+            aria-label="Menú" aria-expanded="false" aria-controls="cintura">
+      <span class="m-burger-ico" aria-hidden="true"></span>
+    </button>
+    <span class="m-title" data-i18n-html data-i18n="app.logo">SkateDS</span>
+    <span class="m-version" id="m-version" title="Versión de la aplicación"></span>
+  </div>
+  <div class="m-backdrop" id="m-backdrop" hidden></div>
+
+  <!-- ============ BARRA LATERAL ============ -->
+  <nav id="cintura" aria-label="Secciones y ajustes">
+    <div class="m-fila m-marca">
+    <div class="logo"><img src="img/icono-64.png" alt="" class="logo-img"
+        width="28" height="28"> <span data-i18n-html data-i18n="app.logo">Skate<span>DS</span></span></div>
+    <p class="lema" data-i18n="nav.lema">Música + reglamento + coreografía para patinaje artístico sobre ruedas</p>
+
+    <!-- ORDEN pedido por el usuario (2026-11-08), debajo de la imagen de ondas:
+         1. cuadro de Versión · 2. Idioma · 3. Modo · 4. IA (+ «Sin usar
+         todavía») · 5. y debajo las pestañas. -->
+    <!-- Version: la que sube subir.sh. Sirve para saber, de un vistazo y sin
+         preguntar, con que codigo esta funcionando ahora mismo la app. -->
+    <p class="version-app" id="version-app" title="Versión de la aplicación">
+      <span data-i18n="nav.version">Versión</span> <b id="version-valor">…</b>
+    </p>
+    </div><!-- /m-marca -->
+
+    <!-- Novedades de la versión: botón fijo, debajo del cuadro de la versión
+         como se pidió. Abre el mismo cuadro del aviso automático, pero sin
+         cuenta atrás, y deja consultar también las versiones anteriores. -->
+    <div class="m-fila m-controles">
+    <button type="button" class="btn-novedades" id="btn-novedades"
+            data-i18n="novedades.boton" title="Novedades de la versión">Novedades</button>
+
+    <!-- Idioma: arriba del todo, antes de las pestañas, porque es lo que
+         cambia la lectura de TODO lo demás. -->
+    <label class="sel-idioma"><span data-i18n="nav.idioma">Idioma</span>
+      <select id="sel-idioma" title="Idioma de la aplicación"></select>
+    </label>
+
+    <!-- Modo día / noche / auto. MISMO formato que el desplegable de Idioma
+         (mismo label, misma letra, mismos colores y tamaño): va justo debajo.
+         "Auto" va por HORA: de 7:00 a 19:59 claro, el resto oscuro, y
+         cambia solo (cada minuto y al volver a la app). A las 10:41 de la
+         mañana se ve claro aunque el móvil esté en modo oscuro.
+         El título es «Modo» (antes decía «Aspecto»). -->
+    <label class="sel-idioma sel-modo"><span data-i18n="nav.tema">Modo</span>
+      <select id="sel-tema" title="Modo de la interfaz">
+        <option value="auto" data-i18n="nav.temaAuto">Auto</option>
+        <option value="dia" data-i18n="nav.temaDia">Día</option>
+        <option value="noche" data-i18n="nav.temaNoche">Noche</option>
+      </select>
+    </label>
+    </div><!-- /m-controles -->
+
+    <!-- El selector de proveedor de IA es ADMINISTRATIVO: la IA la paga y
+         la configura quien administra la app. Viene oculto en el HTML a
+         propósito — así ni un Pro ni un Free llegan a verlo ni un instante
+         antes de que la app decida quién es quién. Si la sesión es de
+         administrador, `js/app.js` lo muestra de nuevo (roles.init).
+         VA AQUÍ, entre Modo y las pestañas, con su estado debajo. -->
+    <div class="m-fila m-ia">
+    <label class="sel-ia" style="display:none"><span data-i18n="nav.ia">IA:</span>
+      <select id="sel-ia" aria-label="Proveedor de IA" data-i18n-title="nav.iaAutoTitulo">
+        <option value="auto" data-i18n="ia.selAuto">Auto (elige la que responda)</option>
+        <option value="groq" data-i18n="ia.selGroq">Groq</option>
+        <option value="vireonix" data-i18n="ia.selVireonix">Vireonix</option>
+        <option value="freellmapi" data-i18n="ia.selFreellmapi">FreeLLMAPI</option>
+        <option value="opencode" data-i18n="ia.selOpencode">OpenCode</option>
+        <option value="" data-i18n="nav.iaNinguna">Ninguna</option>
+      </select>
+    </label>
+    <div id="estado-ia" data-i18n="ia.sinUsar">Sin usar todavía</div>
+    </div><!-- /m-ia -->
+
+    <!-- El envoltorio (.pestanas-env) solo sirve para dibujar el aviso de
+         «hay más» en el borde derecho cuando la fila se desliza (móvil). -->
+    <div class="m-fila m-pestanas">
+    <div class="pestanas-env">
+    <div id="barra-pestanas">
+      <button class="nav-btn" data-seccion="mapa" data-i18n="mapa.titulo"><span class="ico" data-ico="lupa"></span><span class="txt" data-i18n="mapa.titulo">Mapa de la aplicación</span></button>
+      <button class="nav-btn activo" data-seccion="proyecto" data-i18n="nav.proyecto"><span class="ico" data-ico="proyecto"></span><span class="txt" data-i18n="nav.proyecto">Proyecto</span></button>
+    <button class="nav-btn" data-seccion="reglamento" data-i18n="nav.reglamento"><span class="ico" data-ico="reglamento"></span><span class="txt" data-i18n="nav.reglamento">Reglamento</span></button>
+    <button class="nav-btn" data-seccion="musica" data-i18n="nav.musica"><span class="ico" data-ico="musica"></span><span class="txt" data-i18n="nav.musica">Música</span></button>
+    <button class="nav-btn" data-seccion="biblioteca" data-i18n="nav.biblioteca"><span class="ico" data-ico="biblioteca"></span><span class="txt" data-i18n="nav.biblioteca">Biblioteca</span></button>
+    <button class="nav-btn" data-seccion="multipista" data-i18n="nav.multipista"><span class="ico" data-ico="multipista"></span><span class="txt" data-i18n="nav.multipista">Multipista</span></button>
+    <button class="nav-btn" data-seccion="editor-musical" data-i18n="nav.editorMusical"><span class="ico" data-ico="editor-musical"></span><span class="txt" data-i18n="nav.editorMusical">Editor musical</span></button>
+    <button class="nav-btn" data-seccion="compositor" data-i18n="nav.compositor"><span class="ico" data-ico="compositor"></span><span class="txt" data-i18n="nav.compositor">Compositor musical</span></button>
+    <button class="nav-btn" data-seccion="analisis" data-i18n="nav.analisis"><span class="ico" data-ico="analisis"></span><span class="txt" data-i18n="nav.analisis">Análisis</span></button>
+    <button class="nav-btn" data-seccion="composicion" data-i18n="nav.composicion"><span class="ico" data-ico="composicion"></span><span class="txt" data-i18n="nav.composicion">Composición</span></button>
+    <button class="nav-btn" data-seccion="validacion" data-i18n="nav.validacion"><span class="ico" data-ico="validacion"></span><span class="txt" data-i18n="nav.validacion">Validación</span></button>
+    <button class="nav-btn" data-seccion="coreografia" data-i18n="nav.coreografia"><span class="ico" data-ico="coreografia"></span><span class="txt" data-i18n="nav.coreografia">Coreografía</span></button>
+
+    <!-- ---------- Mapa, resultado y admin ---------- -->
+    <button class="nav-btn" data-seccion="mapa-energia" data-i18n="nav.mapaEnergia"><span class="ico" data-ico="mapa-energia"></span><span class="txt" data-i18n="nav.mapaEnergia">Mapa energía</span></button>
+    <button class="nav-btn" data-seccion="resultado" data-i18n="nav.resultado"><span class="ico" data-ico="resultado"></span><span class="txt" data-i18n="nav.resultado">Resultado</span></button>
+
+    <!-- Manual de usuario. NO es una sección más: abre el manual interactivo
+         en otra pestaña, para que el proyecto y la reproducción no se toquen.
+         El estilo es el de los demás botones de la barra a propósito. -->
+    <button class="nav-btn" id="nav-manual" data-i18n="nav.manual"
+            title="Manual de usuario de SkateDS"><span class="ico" data-ico="manual"></span><span class="txt" data-i18n="nav.manual">Manual</span></button>
+
+    <!-- Los PDF del manual desaparecieron (v15.20.34): el botón «Imprimir»
+         del propio manual saca el PDF por la vía del navegador. Los cuatro
+         ficheros de 27 MB que había aquí no se podían consultar en el móvil. -->
+
+    <button class="nav-btn" id="nav-admin" data-seccion="admin" data-i18n="nav.admin" style="display:none"><span class="ico" data-ico="admin"></span><span class="txt" data-i18n="nav.admin">Admin</span></button>
+    </div>
+    </div>
+    </div><!-- /m-pestanas -->
+    <div id="pie-nav">
+      <div class="m-fila m-estado">
+      <div id="estado-proyecto" data-i18n="proyecto.sinProyectoActivo">Sin proyecto</div>
+      <div id="estado-reglamento-nav" data-i18n="nav.estadoReglamentoVacio">Reglamento: —</div>
+      </div>
+      <div class="m-fila m-pie">
+        <button id="btn-metodos" class="nav-btn nav-pie" data-i18n="nav.metodos"><span class="ico" data-ico="llave"></span><span class="txt" data-i18n="nav.metodos">Métodos de acceso</span></button>
+        <button id="btn-salir" class="nav-btn nav-pie" data-i18n="nav.salir"><span class="ico" data-ico="salir"></span><span class="txt" data-i18n="nav.salir">Cerrar sesión</span></button>
+      </div>
+    </div>
+
+    <!-- Prueba gratuita / cuenta Pro. Va dentro del menú lateral, después de
+         las pestañas: antes estaba fuera y empujaba el contenido hacia abajo
+         al entrar. -->
+    <div id="banner-rol" style="display:none"></div>
+    <div id="metodos-aviso" class="aviso" hidden></div>
+  </nav>
+
+  <!-- ============ CONTENIDO ============ -->
+  <main id="contenido">
+
+    <!-- ---------- PROYECTO ---------- -->
+    <section id="sec-proyecto" class="seccion activo">
+      <h1 data-i18n="proyecto.titulo"><span class="ico" data-ico="proyecto"></span>Proyecto</h1>
+      <p class="ayuda" data-i18n="proyecto.ayuda">Cada proyecto queda asociado a la temporada (reglamento) que elija. Esa asociación se conserva aunque más adelante exista una temporada nueva.</p>
+
+      <div class="caja">
+        <div class="botones">
+          <button id="btn-crear" class="primario" data-i18n="proyecto.nuevo">Nuevo proyecto</button>
+          <button id="btn-cargar" data-i18n="proyecto.abrir">Abrir…</button>
+          <button id="btn-guardar" data-i18n="proyecto.guardar">Guardar</button>
+          <!-- Copia en el servidor (J16).
+               Deliberadamente al lado de «Guardar» y NO como sustituto: el
+               proyecto sigue viviendo en este equipo, y esto es una copia
+               opcional para no perderlo y para poder abrirlo en otro
+               dispositivo. Pide consentimiento la primera vez, porque enviar
+               el proyecto al servidor es decidir que salga de aquí. -->
+          <button id="btn-guardar-servidor" data-i18n="proyecto.guardarServidor">Guardar copia en el servidor</button>
+          <button id="btn-exportar-proyecto" data-i18n="proyecto.exportar">Exportar proyecto</button>
+          <label class="boton-file" data-i18n="proyecto.importar">Importar proyecto<input type="file" id="inp-importar" accept=".json"></label>
+          <button id="btn-borrar-proyecto" class="peligro" data-i18n="proyecto.borrar">Borrar proyecto</button>
+        </div>
+
+        <!-- Volver a empezar sin perder el proyecto. Se pedía poder deshacer
+             una pantalla concreta sin perder lo demás, y también dejar todo
+             como estaba salvo el proyecto ya creado. -->
+        <div class="botones botones-restablecer">
+          <button id="btn-restablecer-pantalla" data-i18n="proyecto.restablecerPantalla">↺ Restablecer esta pantalla</button>
+          <button id="btn-restablecer-todo" data-i18n="proyecto.restablecerTodo">↺ Restablecer todo menos el proyecto</button>
+        </div>
+        <div id="restablecer-aviso"></div>
+        <!-- Resultado de GUARDAR.
+             Antes era un `alert()` que decía «Proyecto guardado.» o «No se
+             pudo guardar.» sin más. Con una ventana del navegador se cumple
+             §14 y además se pierde el motivo: cuando el navegador no tiene
+             sitio, «no se pudo guardar» no dice por qué ni qué hacer, y es el
+             guardado lo que se pierde, que es lo único que no se puede rehacer
+             en la aplicación. Aquí se queda escrito, con su motivo. -->
+        <div id="guardar-aviso" class="aviso"></div>
+        <label data-i18n="proyecto.nombre">Nombre del proyecto
+          <input type="text" id="inp-nombre" data-i18n-ph="proyecto.nombrePh" placeholder="Introduce el nombre del programa nuevo" disabled>
+        </label>
+        <div class="rejilla-4">
+          <label data-i18n="proyecto.temporada">Temporada
+            <select id="sel-temporada" disabled><option value="">—</option></select>
+          </label>
+          <label data-i18n="proyecto.tipo">Tipo de reglamento
+            <select id="sel-tipo" disabled><option value="">—</option></select>
+          </label>
+          <label data-i18n="proyecto.modalidad">Modalidad
+            <select id="sel-modalidad" disabled><option value="">—</option></select>
+          </label>
+          <label data-i18n="proyecto.categoria">Categoría
+            <select id="sel-categoria" disabled><option value="">—</option></select>
+          </label>
+          <label data-i18n="proyecto.programa">Programa
+            <select id="sel-programa" disabled><option value="">—</option></select>
+          </label>
+        </div>
+        <div id="info-proyecto"></div>
+      </div>
+
+      <!-- Los proyectos guardados, EN PÁGINA.
+           Antes «Abrir…» abría un prompt del navegador que pedía escribir el
+           NÚMERO del proyecto (1, 2, 3…) con una lista de texto pegada
+           dentro. Eso es lo que §14 prohíbe y lo que convertía un catálogo de
+           proyectos en un acertijo: había que contar líneas y recordar cuál
+           era cuál. Aquí cada proyecto es una fila con su nombre y sus
+           botones. -->
+      <div class="caja" id="caja-proyectos-guardados" hidden>
+        <h2 data-i18n="proyecto.guardados">Proyectos guardados en este equipo</h2>
+        <ul class="lista" id="lista-proyectos"></ul>
+        <div id="lista-proyectos-aviso"></div>
+      </div>
+
+      <div class="caja">
+        <h2 data-i18n="proyecto.planned">Datos del Planned Programs (necesarios para crear el Planned Program)</h2>
+        <div class="rejilla-4">
+          <label data-i18n="proyecto.patinador">Patinador/a
+            <input type="text" id="inp-patinador" data-i18n-ph="proyecto.patinadorPh" placeholder="Nombre y apellidos">
+          </label>
+          <label data-i18n="proyecto.club">Club
+            <input type="text" id="inp-club" data-i18n-ph="proyecto.clubPh" placeholder="Como está inscrito (Registro de Entidades)">
+          </label>
+          <label data-i18n="proyecto.federacion">Federación/Región/Autonomía:
+            <input type="text" id="inp-federacion" data-i18n-ph="proyecto.federacionPh" placeholder="Ej.: catalana / madrileña…">
+          </label>
+          <label data-i18n="proyecto.sexo">Sexo (nomenclatura WS)
+            <select id="inp-sexo">
+              <option value="">—</option>
+              <option value="F-free" data-i18n="proyecto.sexoF">Femenino — FREE-F</option>
+              <option value="F-sd" data-i18n="proyecto.sexoSd">Femenino — SD-F</option>
+              <option value="M-free" data-i18n="proyecto.sexoM">Masculino — FREE-M</option>
+              <option value="M-sd" data-i18n="proyecto.sexoSdM">Masculino — SD-M</option>
+            </select>
+          </label>
+        </div>
+        <p class="ayuda" data-i18n="proyecto.plannedAyuda">Para crear el Planned Program (Content Sheet oficial de World Skate) es necesario rellenar los datos. El formulario se rellena con los datos introducidos y con la nomenclatura oficial del Planned (PLP-… RFEP §4.11: el sexo solo se usa en Libre y Solo Dance — FREE-F/M, SD-F/M). Modelo: [DOCUMENTO]-[PROGRAMA]-[NOMBRE Y APELLIDO]-[CLUB]-[CATEGORÍA]-[MODALIDAD]-[FEDERACIÓN].pdf — por ejemplo: PLP-DC-ANA MILLÁN GIMENO-CP Utebo-JUVENIL-FREE-F-Aragonesa.pdf</p>
+      </div>
+
+      <div class="caja">
+        <h2 data-i18n="proyecto.concepto">Concepto artístico (opcional)</h2>
+        <textarea id="txt-concepto" rows="3" data-i18n-ph="proyecto.conceptoPh" placeholder="Ej.: Quiero una música que empiece misteriosa, pase a tensión y termine con una sensación de liberación."></textarea>
+        <p class="ayuda" data-i18n="proyecto.conceptoAyuda">Se usa como idea artística: criterios musicales, estructura y propuestas. No sustituye la decisión del entrenador ni del coreógrafo.</p>
+      </div>
+    </section>
+
+    <!-- ---------- MÚSICA ---------- -->
+    <section id="sec-musica" class="seccion">
+      <h1 data-i18n="musica.titulo"><span class="ico" data-ico="musica"></span>Música</h1>
+      <div class="rejilla-3">
+        <div class="caja">
+          <h2 data-i18n="musica.a">A — Aportar música</h2>
+          <input type="file" id="inp-audio" accept="audio/*,.mp3,.m4a,.wav" multiple>
+          <!-- Segunda puerta al mismo importador de URL que usa Biblioteca.
+               Reutiliza el módulo y las validaciones; no es un segundo motor.
+               Sólo tiene sentido con proyecto abierto: se esconde y se
+               explica si no lo hay (decisión 4.6). -->
+          <button type="button" id="btn-musica-importar-url" class="mini"
+                  data-i18n="musica.importarUrl" hidden>Importar desde URL</button>
+          <div id="musica-importar-url-aviso" class="aviso" hidden></div>
+          <p class="ayuda" data-i18n="musica.selectorNota"></p>
+          <ul id="lista-temas" class="lista"></ul>
+        </div>
+        <div class="caja">
+          <h2 data-i18n="musica.b">B — Describir una idea</h2>
+          <textarea id="txt-idea" rows="4" data-i18n-ph="musica.ideaPh" placeholder="Misterio → tensión → liberación…"></textarea>
+          <button id="btn-guardar-idea" data-i18n="musica.guardarIdea">Guardar idea</button>
+          <p class="ayuda" data-i18n="musica.ideaAyuda">La idea se conserva en el proyecto y alimenta las propuestas.</p>
+        </div>
+        <div class="caja">
+          <h2 data-i18n="musica.c">C — Ambas</h2>
+          <p class="ayuda" data-i18n="musica.cAyuda" data-i18n-html="musica.cAyuda">Si tienes canciones <em>y</em> idea, ambas conviven: el análisis trabaja sobre los temas y el concepto orienta la selección.</p>
+          <button id="btn-analizar" class="primario" data-i18n="musica.analizar">Analizar todos los temas</button>
+          <div id="estado-analisis"></div>
+        </div>
+      </div>
+      <!-- ===================================================================
+           EDITOR MUSICAL
+           Lo que hay aquí no es un visor de audio: es un editor. Todas las
+           operaciones son no destructivas (ver js/motores/montaje.js), así que
+           el MP3 original no se toca nunca y deshacer es restar un número.
+           =================================================================== -->
+      <div class="caja" id="caja-editor">
+        <h2 data-i18n="editor.titulo">Editor musical</h2>
+        <p class="ayuda" data-i18n="editor.ayuda">El montaje no toca el MP3 original: guarda una lista de operaciones. Puedes deshacer y rehacer sin límite, y crear versiones sin copiar el audio.</p>
+
+        <!-- Qué tema se está editando -->
+        <div class="editor-cabecera">
+          <label class="editor-tema-lbl" data-i18n="editor.tema">Tema</label>
+          <select id="sel-tema-editor"></select>
+          <span class="editor-duracion" id="editor-duracion"></span>
+          <span class="editor-duracion" id="editor-montaje-dur"></span>
+        </div>
+
+        <!-- Transporte: reproducción y desplazamiento -->
+        <div class="editor-transporte" id="editor-transporte">
+          <button type="button" id="ed-inicio" data-i18n-title="editor.alInicio" title="Al principio">⏮</button>
+          <button type="button" id="ed-atras" data-i18n-title="editor.atras" title="Atrás">◀◀</button>
+          <button type="button" id="ed-play" class="primario" data-i18n="editor.reproducir">▶ Reproducir</button>
+          <button type="button" id="ed-pausa" data-i18n="editor.pausar">❚❚ Pausa</button>
+          <button type="button" id="ed-alante" data-i18n-title="editor.alante" title="Adelante">▶▶</button>
+          <button type="button" id="ed-final" data-i18n-title="editor.alFinal" title="Al final">⏭</button>
+          <span class="editor-tiempo" id="editor-tiempo">0:00.000</span>
+          <span class="editor-posicion" id="editor-posicion"></span>
+          <span class="editor-separador"></span>
+          <label class="editor-zoom-lbl" data-i18n="editor.zoom">Zoom</label>
+          <button type="button" id="ed-zoom-menos" data-i18n-title="editor.zoomMenos" title="Alejar">−</button>
+          <button type="button" id="ed-zoom-mas" data-i18n-title="editor.zoomMas" title="Acercar">+</button>
+          <button type="button" id="ed-zoom-ajustar" data-i18n="editor.zoomTodo">Ver todo</button>
+          <span class="editor-zoom-valor" id="editor-zoom-valor"></span>
+        </div>
+
+        <!-- La línea de tiempo. Un solo canvas con todas las capas superpuestas:
+             dibujarlas en un canvas y no en el DOM es lo que permite que
+             mover el cursor no provoque cien cambios de estilo. -->
+        <div class="editor-linea" id="editor-linea">
+          <canvas id="editor-canvas" height="150"></canvas>
+          <div class="editor-capas-leyenda" id="editor-leyenda"></div>
+        </div>
+
+        <!-- Anclaje -->
+        <div class="editor-anclaje">
+          <label data-i18n="editor.anclaje">Anclar a</label>
+          <select id="sel-anclaje">
+            <option value="libre" data-i18n="editor.anclajeLibre">Libre</option>
+            <option value="pulso" data-i18n="editor.anclajePulso">Pulso</option>
+            <option value="compas" data-i18n="editor.anclajeCompas">Principio de compás</option>
+            <option value="cambio" data-i18n="editor.anclajeCambio">Siguiente cambio musical</option>
+          </select>
+          <span class="editor-anclaje-info" id="editor-anclaje-info"></span>
+        </div>
+
+        <!-- Edición -->
+        <div class="editor-edicion" id="editor-edicion">
+          <button type="button" data-ed="cortar" data-i18n="editor.cortar">Cortar</button>
+          <button type="button" data-ed="eliminar" data-i18n="editor.eliminar">Eliminar selección</button>
+          <button type="button" data-ed="silencio" data-i18n="editor.silencio">Insertar silencio</button>
+          <button type="button" data-ed="duplicar" data-i18n="editor.duplicar">Duplicar</button>
+          <button type="button" data-ed="mover-der" data-i18n="editor.moverDer">Mover →</button>
+          <button type="button" data-ed="mover-izq" data-i18n="editor.moverIzq">← Mover</button>
+          <button type="button" data-ed="unir" data-i18n="editor.unir">Unir</button>
+          <button type="button" data-ed="fadein" data-i18n="editor.fadeIn">Fundido entrada</button>
+          <button type="button" data-ed="fadeout" data-i18n="editor.fadeOut">Fundido salida</button>
+          <button type="button" data-ed="cruce" data-i18n="editor.cruce">Crossfade</button>
+          <button type="button" data-ed="repetir" data-i18n="editor.repetir">Repetir</button>
+          <button type="button" data-ed="volumen" data-i18n="editor.volumen">Volumen…</button>
+          <span class="editor-separador"></span>
+          <button type="button" data-ed="deshacer" id="ed-deshacer" data-i18n="editor.deshacer">↶ Deshacer</button>
+          <button type="button" data-ed="rehacer" id="ed-rehacer" data-i18n="editor.rehacer">↷ Rehacer</button>
+        </div>
+
+        <div class="editor-inferior">
+          <!-- Marcadores -->
+          <div class="editor-panel">
+            <h3 data-i18n="editor.marcadores">Marcadores</h3>
+            <div class="editor-panel-fila">
+              <select id="sel-tipo-marcador">
+                <option value="coreografico" data-i18n="editor.mCore">Coreográfico</option>
+                <option value="musical" data-i18n="editor.mMusical">Musical</option>
+                <option value="corte" data-i18n="editor.mCorte">Corte</option>
+                <option value="seccion" data-i18n="editor.mSeccion">Sección</option>
+                <option value="acento" data-i18n="editor.mAcento">Acento</option>
+                <option value="reglamentario" data-i18n="editor.mRegl">Reglamentario</option>
+              </select>
+              <input type="text" id="inp-marcador-etiqueta" data-i18n-ph="editor.mEtiqueta" placeholder="Etiqueta">
+              <input type="text" id="inp-marcador-comentario" data-i18n-ph="editor.mComentario" placeholder="Nota (opcional)">
+              <button type="button" id="ed-pon-marcador" class="primario" data-i18n="editor.ponMarcador">Poner aquí</button>
+            </div>
+            <ul class="lista" id="lista-marcadores"></ul>
+          </div>
+
+          <!-- Secciones -->
+          <div class="editor-panel">
+            <h3 data-i18n="editor.secciones">Secciones</h3>
+            <div class="editor-panel-fila">
+              <select id="sel-tipo-seccion"></select>
+              <input type="text" id="inp-seccion-nombre" data-i18n-ph="editor.sNombre" placeholder="Nombre">
+              <button type="button" id="ed-pon-seccion" class="primario" data-i18n="editor.ponSeccion">Marcar selección</button>
+            </div>
+            <ul class="lista" id="lista-secciones"></ul>
+          </div>
+        </div>
+
+        <!-- Versiones y adaptación -->
+        <div class="editor-inferior">
+          <div class="editor-panel">
+            <h3 data-i18n="editor.versiones">Versiones del montaje</h3>
+            <div class="editor-panel-fila">
+              <input type="text" id="inp-version-nombre" data-i18n-ph="editor.vNombre" placeholder="Nombre de la versión">
+              <button type="button" id="ed-nueva-version" class="primario" data-i18n="editor.vNueva">Crear versión</button>
+            </div>
+            <ul class="lista" id="lista-versiones"></ul>
+            <div class="editor-panel-fila" id="editor-comparar-fila">
+              <select id="sel-comparar-a"></select>
+              <button type="button" id="ed-comparar" data-i18n="editor.vComparar">Comparar con la activa</button>
+            </div>
+            <div id="editor-comparacion"></div>
+          </div>
+
+          <div class="editor-panel">
+            <h3 data-i18n="editor.adaptacion">Ajuste de duración</h3>
+            <p class="ayuda" data-i18n="editor.adaptacionAyuda">Busca puntos de corte musically válidos (pulsos, compases, cambios de sección) que dejen el montaje en la duración pedida. Propone; no corta hasta que lo aplicas.</p>
+            <div class="editor-panel-fila">
+              <label data-i18n="editor.objetivo">Objetivo</label>
+              <input type="text" id="inp-duracion-objetivo" value="02:45" size="7">
+              <label data-i18n="editor.maxCortes">máx. cortes</label>
+              <input type="number" id="inp-max-cortes" value="6" min="1" max="12" size="3">
+              <button type="button" id="ed-buscar-cortes" class="primario" data-i18n="editor.buscarCortes">Buscar cortes</button>
+            </div>
+            <div id="editor-plan"></div>
+          </div>
+
+          <!-- Exportar el MONTAGE. Antes solo se podía exportar la composición
+               (la pestaña Composición), así que lo que se montaba en el editor
+               no se podía sacar. Ahora sale por aquí, con el mismo render que
+               se escucha: lo que se oye y lo que se descarga son lo mismo. -->
+          <div class="editor-panel">
+            <h3 data-i18n="editor.exportarMontaje">Exportar el montaje</h3>
+            <p class="ayuda" data-i18n="editor.exportarMontajeAyuda">Genera el audio del montaje tal cual lo estás oyendo: con los cortes, el volumen, los fundidos y los crossfades. El archivo se descarga a tu dispositivo; no se guarda nada en la Raspberry.</p>
+            <div class="editor-panel-fila">
+              <button type="button" id="ed-exportar-mp3" class="primario" data-i18n="editor.exportarMp3">⬇ Montaje en MP3</button>
+              <button type="button" id="ed-exportar-wav" data-i18n="editor.exportarWav">⬇ Montaje en WAV</button>
+              <span id="ed-exportar-estado" class="ayuda"></span>
+            </div>
+          </div>
+        </div>
+
+        <div id="editor-avisos" class="editor-avisos"></div>
+      </div>
+      <div class="caja">
+        <h2 data-i18n="musica.narracion">Narración / palabra hablada en la música (MUS-01)</h2>
+        <div class="rejilla-4">
+          <label data-i18n="musica.usosNarracion">Usos de narración
+            <select id="sel-narracion-veces">
+              <option value="" data-i18n="musica.sinDeclarar">— sin declarar —</option>
+              <option value="0" data-i18n="musica.sinNarracion">0 (sin narración)</option>
+              <option value="1">1</option>
+              <option value="2" data-i18n="musica.maximo">2 (máximo)</option>
+              <option value="3" data-i18n="musica.excede">3 (excede)</option>
+            </select>
+          </label>
+          <label data-i18n="musica.segundosUso">Segundos por uso (máx 10)
+            <input type="number" id="inp-narracion-segs" min="0" max="60" step="1" placeholder="—">
+          </label>
+        </div>
+        <p class="ayuda" data-i18n="musica.narracionAyuda">MUS-01: máximo 2 narraciones de hasta 10 s cada una. Decláralo tú: el motor no lo deduce.</p>
+      </div>
+      <div class="caja">
+        <h2 data-i18n="musica.propuesta">Propuesta de música (sin canciones)</h2>
+        <p class="ayuda" data-i18n="musica.propuestaAyuda">Flujo: concepto → interpretación → criterios musicales → búsqueda/propuesta → tú aportas o seleccionas. Sin descargas automáticas de música comercial protegida. Motor externo de búsqueda: pendiente (arquitectura preparada, sin API obligatoria).</p>
+        <button id="btn-criterios" data-i18n="musica.criterios">Generar criterios musicales del concepto</button>
+        <div id="criterios-musicales"></div>
+      </div>
+      <div class="caja" id="caja-midi-musica" style="margin-top:16px;">
+        <h2 data-i18n="midi.panelMusica">MIDI — archivos de notas (.mid)</h2>
+        <div id="midi-panel-musica"></div>
+      </div>
+    </section>
+
+    <!-- ---------- BIBLIOTECA ----------
+         Dos cosas separadas a propósito, porque no son lo mismo:
+
+         - «Biblioteca externa»: música que está en fuentes de fuera. Aquí MDS
+           solo guarda REFERENCIAS (de dónde viene, cuál es su dirección y los
+           metadatos que la fuente dé). No descarga nada por su cuenta.
+         - «Mis músicas»: archivos que has traído tú. Viven en tu navegador.
+
+         Que una fuente sea accesible NO significa que la música sea libre de
+         derechos, ni que MDS lo afirme: no lo sabe. Lo que la fuente declare
+         sobre eso se muestra tal cual y con su atribución; si no declara nada,
+         se dice que no hay información. En ninguno de los dos casos se impide
+         usar la música. -->
+    <section id="sec-biblioteca" class="seccion">
+      <h1 data-i18n="biblioteca.titulo"><span class="ico" data-ico="biblioteca"></span>Biblioteca</h1>
+
+      <div class="caja">
+        <p class="ayuda" data-i18n="biblioteca.ayuda">Biblioteca externa y tus propias músicas, por separado. SkateDS trabaja con la música de fuentes externas: guarda la procedencia y los metadatos que la fuente da, y no dice si es libre de derechos porque no lo sabe. La música no se guarda en el servidor.</p>
+        <div id="biblioteca-fuentes" class="editor-panel-fila"></div>
+        <div id="biblioteca-avisos"></div>
+        <div id="biblioteca-avisos-detalle"></div>
+      </div>
+
+      <div class="caja">
+        <div class="pestanas" id="biblioteca-pestanas" role="tablist">
+          <button type="button" class="pestana activa" data-biblio-vista="externa" role="tab" aria-selected="true" data-i18n="biblioteca.externa">Biblioteca externa</button>
+          <button type="button" class="pestana" data-biblio-vista="mias" role="tab" aria-selected="false" data-i18n="biblioteca.mias">Mis músicas</button>
+        </div>
+
+        <!-- Biblioteca externa -->
+        <div id="biblio-vista-externa">
+          <div class="editor-panel-fila">
+            <label for="biblio-fuente-sel" data-i18n="biblioteca.fuente">Fuente</label>
+            <select id="biblio-fuente-sel"></select>
+            <button type="button" id="biblio-consultar" data-i18n="biblioteca.consultar">Consultar la fuente</button>
+            <button type="button" id="biblio-snapshot" data-i18n="biblioteca.snapshot">Guardar instantánea</button>
+            <label data-i18n="biblioteca.filtro">Buscar</label>
+            <input type="search" id="biblio-buscar" data-i18n-ph="biblioteca.filtroPh" placeholder="nombre de la pieza">
+            <button type="button" id="biblio-buscar-btn" data-i18n="biblioteca.buscar">Buscar</button>
+            <button type="button" id="biblio-importar-url" data-i18n="biblioteca.importarUrl">Importar desde URL</button>
+            <span id="biblio-estado" class="ayuda"></span>
+            <!-- Estado del análisis en este dispositivo. Es un elemento
+                 aparte de `biblio-estado` porque ese lo reescribe el árbol
+                 entero cada vez que se pinta, y este texto tiene que
+                 quedarse mientras dura el análisis. -->
+            <span id="biblio-analisis" class="ayuda" hidden></span>
+            <button type="button" id="biblio-analisis-cancelar" hidden
+                    data-i18n="biblioteca.cancelarAnalisis">Cancelar análisis</button>
+          </div>
+          <ul class="lista" id="biblio-lista"></ul>
+        </div>
+
+        <!-- Mis músicas -->
+        <div id="biblio-vista-mias" hidden>
+          <div class="editor-panel-fila">
+            <button type="button" id="biblio-importar" data-i18n="biblioteca.importar">Añadir archivos</button>
+            <span id="biblio-mias-info" class="ayuda"></span>
+          </div>
+          <p class="ayuda" data-i18n="biblioteca.miasAyuda">Los archivos que añades aquí se quedan en este navegador y no se suben a la Raspberry. Desinstalar la app o borrar los datos del navegador los elimina.</p>
+          <ul class="lista" id="biblio-lista-mias"></ul>
+        </div>
+      </div>
+
+      <!-- Aviso de descarga: la Pieceza musical procede de una fuente externa a
+           MDS. Este texto se enseña ANTES de descargar nada y hay que confirmar
+           expresamente. No hay ninguna descarga automática en toda la
+           aplicación. -->
+      <div class="caja" id="biblio-aviso-descarga" hidden>
+        <div id="biblio-aviso-contenido"></div>
+        <div class="botones" style="margin-top:12px">
+          <button type="button" id="biblio-descarga-no" data-i18n="biblioteca.cancelar">Cancelar</button>
+          <button type="button" id="biblio-descarga-si" class="primario" data-i18n="biblioteca.continuarDescarga">Continuar con la descarga</button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ---------- COMPOSITOR MUSICAL ----------
+         Crea música a partir de una descripción escrita. Lo que genera es
+         una SECUENCIA (eventos MIDI) y un AUDIO SINTETIZADO con osciladores
+         locales: no es «audio generado por IA» y la interfaz lo dice.
+         El motor vive en js/motores/compositor.js y la interfaz en
+         js/compositor-ui.js. -->
+    <section id="sec-compositor" class="seccion">
+      <h1 data-i18n="compositor.titulo"><span class="ico" data-ico="compositor"></span>🎼 Compositor musical</h1>
+
+      <!-- 1. Describir -->
+      <div class="caja">
+        <h2 data-i18n="compositor.describir">1 — Describe la música</h2>
+        <textarea id="txt-compositor" rows="3"
+          data-i18n-ph="compositor.descripcionPh"
+          placeholder="Ej.: música instrumental para un programa de patinaje artístico, de dos minutos, con introducción suave, crescendo, clímax potente y final marcado"></textarea>
+        <div class="botones">
+          <button type="button" id="btn-comp-inter" class="primario" data-i18n="compositor.interpretar">Interpretar descripción</button>
+          <button type="button" id="btn-comp-inter-ia" data-i18n="compositor.interpretarIA">Interpretar con IA</button>
+          <button type="button" id="btn-comp-limpiar" data-i18n="compositor.limpiar">Limpiar</button>
+          <span class="ayuda" data-i18n="compositor.sinRed">Sin conexión: la interpretación es local y determinista.</span>
+        </div>
+        <div id="comp-entendido"></div>
+      </div>
+
+      <!-- 2. Parámetros (editables) -->
+      <div class="caja">
+        <h2 data-i18n="compositor.parametros">2 — Parámetros (editables)</h2>
+        <div class="rejilla-4">
+          <label data-i18n="compositor.estilo">Estilo
+            <select id="sel-comp-estilo"></select>
+          </label>
+          <label data-i18n="compositor.duracion">Duración (s)
+            <input type="number" id="inp-comp-dur" min="10" max="300" step="1" value="120">
+          </label>
+          <label data-i18n="compositor.tempo">Tempo (bpm)
+            <input type="number" id="inp-comp-tempo" min="40" max="200" step="1" value="98">
+          </label>
+          <label data-i18n="compositor.compas">Compás
+            <select id="sel-comp-compas">
+              <option value="4/4">4/4</option>
+              <option value="3/4">3/4</option>
+              <option value="6/8">6/8</option>
+              <option value="2/4">2/4</option>
+            </select>
+          </label>
+          <label data-i18n="compositor.tonica">Tónica
+            <select id="sel-comp-tonica"></select>
+          </label>
+          <label data-i18n="compositor.modo">Modo
+            <select id="sel-comp-modo">
+              <option value="mayor" data-i18n="compositor.mayor">mayor</option>
+              <option value="menor" data-i18n="compositor.menor">menor</option>
+            </select>
+          </label>
+          <label data-i18n="compositor.progresion">Progresión (grados)
+            <input type="text" id="inp-comp-prog" value="0 5 3 4">
+          </label>
+          <label data-i18n="compositor.semilla">Semilla
+            <input type="number" id="inp-comp-semilla" step="1" value="20261025">
+          </label>
+          <label data-i18n="compositor.melodia">Melodía
+            <select id="sel-comp-mel"></select>
+          </label>
+          <label data-i18n="compositor.armonia">Armonía
+            <select id="sel-comp-arm"></select>
+          </label>
+          <label data-i18n="compositor.bajo">Bajo
+            <select id="sel-comp-bajo"></select>
+          </label>
+          <label data-i18n="compositor.percusion">Percusión
+            <select id="sel-comp-perc">
+              <option value="1" data-i18n="compositor.conPercusion">con percusión</option>
+              <option value="0" data-i18n="compositor.sinPercusion">sin percusión</option>
+            </select>
+          </label>
+        </div>
+        <p class="ayuda" data-i18n="compositor.progresionAyuda">Grados 0-6 sobre la tonalidad: 0=I, 1=ii, 2=iii, 3=IV, 4=V, 5=vi, 6=viiº. Ej.: «0 5 3 4» = I-vi-IV-V.</p>
+      </div>
+
+      <!-- 3. Generar y escuchar -->
+      <div class="caja">
+        <h2 data-i18n="compositor.generarTitulo">3 — Generar y escuchar</h2>
+        <div class="botones">
+          <button type="button" id="btn-comp-generar" class="primario" data-i18n="compositor.generar">Generar</button>
+          <button type="button" id="btn-comp-play" disabled data-i18n="compositor.reproducir">▶ Reproducir</button>
+          <button type="button" id="btn-comp-stop" disabled data-i18n="compositor.detener">■ Detener</button>
+          <span class="editor-tiempo" id="comp-tiempo"></span>
+        </div>
+        <div id="comp-estado"></div>
+        <div id="comp-estructura"></div>
+      </div>
+
+      <!-- 4. Editar secciones -->
+      <div class="caja">
+        <h2 data-i18n="compositor.editar">4 — Estructura y secciones</h2>
+        <p class="ayuda" data-i18n="compositor.editarAyuda">Cambia los compases o la intensidad de cada sección y vuelve a generar. Repetir o variar una sección no destruye lo que ya tienes: puedes deshacer.</p>
+        <div id="comp-secciones"></div>
+        <div class="botones">
+          <button type="button" id="btn-comp-deshacer" disabled data-i18n="compositor.deshacer">↶ Deshacer</button>
+        </div>
+      </div>
+
+      <!-- 5. Guardar, enviar y exportar -->
+      <div class="caja">
+        <h2 data-i18n="compositor.salida">5 — Guardar, enviar y exportar</h2>
+        <div class="botones">
+          <button type="button" id="btn-comp-editor" disabled data-i18n="compositor.aEditor">Enviar al Editor musical</button>
+          <button type="button" id="btn-comp-multi" disabled data-i18n="compositor.aMultipista">Añadir a Multipista</button>
+          <button type="button" id="btn-comp-mias" disabled data-i18n="compositor.aMusica">Guardar en Mis músicas</button>
+        </div>
+        <div class="botones">
+          <button type="button" id="btn-comp-wav" disabled data-i18n="compositor.exportarWav">Exportar WAV (audio sintetizado)</button>
+          <button type="button" id="btn-comp-mid" disabled data-i18n="compositor.exportarMid">Exportar MIDI (secuencia editable)</button>
+          <button type="button" id="btn-comp-mp3" disabled data-i18n="compositor.exportarMp3">Exportar MP3</button>
+        </div>
+        <p class="ayuda" data-i18n="compositor.formatosAyuda">El WAV es el audio sintetizado que se oye aquí. El MIDI es la secuencia de notas editable (mismas notas y tiempos, sonido según el reproductor). Son procesos distintos.</p>
+        <div id="comp-salida"></div>
+      </div>
+
+      <!-- Audio con IA EXTERNA. Se distingue a propósito de la síntesis
+           local: esto NO es editable como notas y NO funciona sin clave.
+           Sin clave el estado dice la verdad y no hay botón que finja. -->
+      <div class="caja" id="caja-comp-ia">
+        <h2 data-i18n="compositor.iaAudioTitulo">Audio generado por IA externa</h2>
+        <p class="ayuda" data-i18n="compositor.iaAudioExplica">Genera un audio real con un modelo de música en la nube a partir de la descripción. Es AUDIO, no una secuencia editable como notas: para editar notas está la composición local de arriba. Solo para el administrador (es quien paga la clave) y solo si está configurada.</p>
+        <div class="botones">
+          <input type="text" id="inp-comp-ia-desc" style="flex:1;min-width:14rem" data-i18n-ph="compositor.iaAudioPh" placeholder="Describe el audio que quieres (puede ser la misma descripción)">
+          <button type="button" id="btn-comp-ia-generar" class="primario" data-i18n="compositor.iaAudioGenerar">Generar audio con IA</button>
+        </div>
+        <div id="comp-ia-estado"></div>
+        <div class="botones" id="comp-ia-botones" hidden>
+          <button type="button" id="btn-comp-ia-play" data-i18n="compositor.reproducir">▶ Reproducir</button>
+          <button type="button" id="btn-comp-ia-stop" data-i18n="compositor.detener">■ Detener</button>
+          <button type="button" id="btn-comp-ia-editor" data-i18n="compositor.aEditor">Enviar al Editor musical</button>
+          <button type="button" id="btn-comp-ia-multi" data-i18n="compositor.aMultipista">Añadir a Multipista</button>
+          <button type="button" id="btn-comp-ia-mias" data-i18n="compositor.aMusica">Guardar en Mis músicas</button>
+          <button type="button" id="btn-comp-ia-descargar" data-i18n="compositor.iaAudioDescargar">Descargar WAV</button>
+        </div>
+        <p class="ayuda" id="comp-ia-nota"></p>
+      </div>
+    </section>
+
+    <!-- ---------- ANÁLISIS ---------- -->
+    <section id="sec-analisis" class="seccion">
+      <h1 data-i18n="analisis.titulo"><span class="ico" data-ico="analisis"></span>Análisis</h1>
+      <div class="caja">
+        <h2 data-i18n="analisis.queTengo">¿Qué tengo?</h2>
+        <div id="tabla-analisis"><p class="ayuda" data-i18n="analisis.queTengoVacio">Añade y analiza temas en la sección Música.</p></div>
+      </div>
+      <div class="caja">
+        <h2 data-i18n="analisis.relojTitulo">Reloj musical</h2>
+        <p class="ayuda" data-i18n="analisis.relojAyuda">Un solo estado musical por tema, compartido por el resto de las pestañas. El BPM automático es una propuesta: si no es el correcto, se corrige aquí a mano y el resto de la app lo ve.</p>
+        <div id="reloj-musical"><p class="ayuda" data-i18n="analisis.relojVacio">Analiza un tema para ver su reloj musical.</p></div>
+      </div>
+      <div class="caja">
+        <h2 data-i18n="analisis.quePuedo">¿Qué puedo hacer?</h2>
+        <div class="caja">
+          <p class="ayuda" data-i18n="analisis.momentosAyuda">Dime cuánto dura el elemento que buscas y te propongo los trozos de música con más intensidad, con su motivo. La decisión es tuya.</p>
+          <div class="fila">
+            <label for="inp-momentos-dur" data-i18n="analisis.momentosDur">Segundos que necesita el elemento</label>
+            <input type="number" id="inp-momentos-dur" min="1" max="120" step="0.5" value="8">
+            <button type="button" id="btn-momentos" class="primario" data-i18n="analisis.momentosBuscar">Buscar momentos</button>
+          </div>
+          <div id="momentos-propuestos"></div>
+        </div>
+        <div id="fragmentos-propuestos"><p class="ayuda" data-i18n="analisis.quePuedoVacio">Tras analizar, aparecerán fragmentos utilizables con sus puntos de corte naturales.</p></div>
+      </div>
+      <!-- Añadido: la lista de lo que ya está en la composición, para poder
+           quitar, ajustar y escuchar sin saltar a la pestaña Composición. -->
+      <div class="caja">
+        <h2 data-i18n="analisis.enComposicion">En la composición ahora</h2>
+        <div id="analisis-fragmentos"><p class="ayuda" data-i18n="analisis.enComposicionVacio">Todavía no has añadido ningún fragmento.</p></div>
+        <div class="botones">
+          <button id="btn-ir-composicion" class="mini" data-i18n="composicion.ir">Ir a Composición →</button>
+        </div>
+      </div>
+      <div class="caja">
+        <h2 data-i18n="analisis.encaja">¿Encaja con mi programa?</h2>
+        <div id="encaje"><p class="ayuda" data-i18n="analisis.encajaVacio">Selecciona programa en Proyecto y analiza música: se calculará ✓ Compatible / ⚠ Adaptable / ✕ No compatible con datos objetivos.</p></div>
+      </div>
+    </section>
+    <!-- ---------- MULTIPISTA ---------- -->
+    <section id="sec-multipista" class="seccion">
+      <h1 data-i18n="multipista.titulo"><span class="ico" data-ico="multipista"></span>Multipista</h1>
+      <p class="ayuda" data-i18n="multipista.descripcion">Editor multipista local: carga MP3, visualiza formas de onda reales y reproduce pistas coordinadas.</p>
+      <!-- Aviso para Safari: Web MIDI no disponible, usar importación WAV/AIFF -->
+      <div id="multiplay-safari-aviso" class="aud-est-libre" style="background:#fff3cd;border:1px solid #ffc107;padding:6px 10px;margin-top:8px;color:#856404;border-radius:4px;display:none;" data-i18n="safari.importacion" data-i18n-html="safari.importacion"></div>
+      <!-- panel multipista -->
+<div id="multiplay-panel" class="caja mds-audacity">
+
+        <!-- ===== Barra de menús, como en Audacity ===== -->
+        <div class="aud-menu">
+          <button class="aud-menu-btn" data-aud-menu="archivo" data-i18n="menu.archivo">Archivo</button>
+          <button class="aud-menu-btn" data-aud-menu="editar" data-i18n="menu.editar">Editar</button>
+          <button class="aud-menu-btn" data-aud-menu="seleccionar" data-i18n="menu.seleccionar">Seleccionar</button>
+          <button class="aud-menu-btn" data-aud-menu="ver" data-i18n="menu.ver">Ver</button>
+          <button class="aud-menu-btn" data-aud-menu="transporte" data-i18n="menu.transporte">Transporte</button>
+          <button class="aud-menu-btn" data-aud-menu="pistas" data-i18n="menu.pistas">Pistas</button>
+          <button class="aud-menu-btn" data-aud-menu="generar" data-i18n="menu.generar">Generar</button>
+          <button class="aud-menu-btn" data-aud-menu="efecto" data-i18n="menu.efecto">Efecto</button>
+          <button class="aud-menu-btn" data-aud-menu="analizar" data-i18n="menu.analizar">Analizar</button>
+          <button class="aud-menu-btn" data-aud-menu="audio" data-i18n="menu.audio" data-ayuda="ayuda.dispositivos-audio">Audio</button>
+          <button class="aud-menu-btn" data-aud-menu="herramientas" data-i18n="menu.herramientas" data-ayuda="ayuda.atajos">Herramientas</button>
+          <button class="aud-menu-btn" data-aud-menu="extra" data-i18n="menu.extra" data-ayuda="ayuda.ver-registro">Extra</button>
+          <button class="aud-menu-btn" data-aud-menu="ayuda" data-i18n="menu.ayuda" data-ayuda="ayuda.manual">Ayuda</button>
+          <!-- data-ayuda para claves huérfanas del test de ayuda -->
+          <span data-ayuda="ayuda.acerca-de" hidden></span>
+          <span data-ayuda="ayuda.diagnostico" hidden></span>
+          <span data-ayuda="ayuda.dispositivos-audio" hidden></span>
+          <div class="aud-menu-lista" id="aud-menu-lista" hidden></div>
+        </div>
+
+        <!-- ===== Barra de transporte y herramientas ===== -->
+        <div class="aud-toolbar">
+          <div class="aud-tp">
+            <button id="multiplay-ir-inicio" class="aud-tp-btn" data-i18n-title="multiplay.ir-inicio.title">&#9198;</button>
+            <button id="multiplay-rewind" class="aud-tp-btn" data-i18n-title="multiplay.rebobinar.title">&#9664;&#9664;</button>
+            <button id="multiplay-play" class="aud-tp-btn aud-play" data-i18n-title="multiplay.reproducir.title">&#9654;</button>
+            <button id="multiplay-pause" class="aud-tp-btn" data-i18n-title="multiplay.pausar.title">&#10073;&#10073;</button>
+            <button id="multiplay-stop" class="aud-tp-btn aud-stop" data-i18n-title="multiplay.detener.title">&#9632;</button>
+            <button id="multiplay-forward" class="aud-tp-btn" data-i18n-title="multiplay.adelantar.title">&#9654;&#9654;</button>
+            <button id="multiplay-ir-fin" class="aud-tp-btn" data-i18n-title="multiplay.ir-fin.title">&#9197;</button>
+            <span class="aud-tp-sep"></span>
+            <span id="multiplay-tiempo" class="aud-tp-tiempo" data-i18n-title="multiplay.posicion.title">0:00.000</span>
+            <span class="aud-tp-sep"></span>
+            <label class="aud-vol-label" for="multiplay-volumen-maestro" data-i18n="multiplay.volumen">Vol</label>
+            <input type="range" id="multiplay-volumen-maestro" min="0" max="1.5" step="0.01" value="1" class="aud-vol-maestro">
+            <span id="multiplay-vol-valor" class="aud-vol-valor">0.0 dB</span>
+          </div>
+          <div class="aud-tp aud-herramientas">
+            <button class="aud-herr aud-activa" data-herr="seleccion" data-i18n="multiplay.herramientas.seleccion" data-i18n-title="multiplay.herramientas.seleccion.title">Selección</button>
+            <button class="aud-herr" data-herr="mover" data-i18n="multiplay.herramientas.mover" data-i18n-title="multiplay.herramientas.mover.title">Mover</button>
+            <button class="aud-herr" data-herr="dibujo" data-i18n="multiplay.herramientas.dibujo" data-i18n-title="multiplay.herramientas.dibujo.title">Dibujo</button>
+            <button class="aud-herr" data-herr="envolvente" data-i18n="multiplay.herramientas.envolvente" data-i18n-title="multiplay.herramientas.envolvente.title">Envolvente</button>
+            <button class="aud-herr" data-herr="fundido" data-i18n="multiplay.herramientas.fundido" data-i18n-title="multiplay.herramientas.fundido.title">Fundido</button>
+            <span class="aud-tp-sep"></span>
+            <button id="multiplay-zoom-out" class="aud-herr" data-i18n="multiplay.zoom.alejar" data-i18n-title="multiplay.zoom.alejar.title">−</button>
+            <span id="multiplay-zoom-level" class="aud-zoom-nivel">100%</span>
+            <button id="multiplay-zoom-in" class="aud-herr" data-i18n="multiplay.zoom.acercar" data-i18n-title="multiplay.zoom.acercar.title">+</button>
+            <button id="multiplay-zoom-fit" class="aud-herr" data-i18n="multiplay.zoom.ajustar" data-i18n-title="multiplay.zoom.ajustar.title">Ver todo</button>
+            <button id="multiplay-zoom-ancla" class="aud-herr" data-i18n="multiplay.zoom.anclar" data-i18n-title="multiplay.zoom.anclar.title">Anclar</button>
+          </div>
+        </div>
+
+        <!-- ===== Regla temporal arriba, como en Audacity ===== -->
+        <div class="aud-regla" id="multiplay-timeline" style="display:none;">
+          <canvas id="multiplay-timeline-canvas" height="28"></canvas>
+          <div class="aud-seleccion" id="multiplay-seleccion-visual"></div>
+        </div>
+
+        <!-- ===== Pistas ===== -->
+        <div id="multiplay-pistas" class="aud-pistas"></div>
+
+        <!-- ===== Inspector de muestras: edición a nivel de muestra ===== -->
+        <div class="aud-muestras" id="multiplay-muestras" hidden>
+          <div class="aud-muestras-cab">
+            <span data-i18n="multipista.inspeccionarMuestras">Inspeccionar muestras</span>
+            <span id="aud-muestras-info" data-i18n="multiplay.muestrasAyuda">acércate con Ctrl + para verlas una a una</span>
+            <button class="aud-herr" id="aud-muestras-cerrar" title="Ocultar" data-i18n-title="multiplay.ocultar">✕</button>
+          </div>
+          <div class="aud-muestras-cuerpo" id="aud-muestras-tabla"></div>
+        </div>
+
+        <!-- ===== Barra de estado ===== -->
+        <div class="aud-estado">
+          <span class="aud-est-item"><span data-i18n="multiplay.posicion">Posición</span>: <b id="multiplay-posicion">0:00.000</b></span>
+          <span class="aud-est-item"><span data-i18n="multiplay.duracion">Duración</span>: <b id="multiplay-duracion">0:00.000</b></span>
+          <span class="aud-est-item"><span data-i18n="multiplay.seleccion">Selección</span>: <b id="multiplay-sel-info">0:00.000 – 0:00.000</b></span>
+          <span class="aud-est-item aud-est-libre" id="multiplay-aviso"></span>
+        </div>
+
+        <!-- ===== Sesión y carga de audio ===== -->
+        <div class="aud-carga">
+          <div class="aud-carga-fila">
+            <input type="text" id="multiplay-titulo" placeholder="Mi sesión multipista" data-i18n-ph="multipista.tituloDefault" aria-label="Título de la sesión">
+            <button id="multiplay-nueva" class="mini" data-i18n="multiplay.nueva">Nueva</button>
+            <button id="multiplay-guardar" class="mini" data-i18n="multiplay.guardar">Guardar</button>
+            <button id="multiplay-abrir" class="mini" data-i18n="multiplay.abrir">Abrir</button>
+          </div>
+          <div class="aud-carga-fila">
+            <button id="multiplay-agregar" class="mini" data-i18n="multiplay.importar">＋ Importar audio…</button>
+            <button id="multiplay-biblioteca" class="mini" data-i18n="multiplay.biblioteca">＋ De la biblioteca</button>
+            <button id="multiplay-cargar-proyecto" class="mini" data-i18n="multiplay.proyecto">📂 Del proyecto</button>
+            <button id="multiplay-nueva-pista" class="mini" data-i18n="multiplay.vacia">＋ Pista vacía</button>
+            <!-- Separar la pista activa en voz e instrumental: mismo trabajo
+                 común que en la Biblioteca (motor por bloques con progreso y
+                 cancelación). El resultado entra aquí como dos pistas y
+                 también al Editor musical. -->
+            <button id="multiplay-separar" class="mini" data-i18n="biblioteca.separar" data-i18n-title="biblioteca.separar" title="Separar la pista activa en voz e instrumental">Separar voz e instrumental</button>
+            <button id="multiplay-exportar" class="mini" data-i18n-title="multiplay.exportar.title" data-i18n="multiplay.exportar">⬇ Exportar WAV</button>
+          </div>
+          <div id="multiplay-sesiones" class="aud-sesiones"></div>
+          <input type="file" id="multiplay-file-input" accept="audio/mpeg,.mp3,audio/wav,audio/x-wav,audio/aiff,audio/x-aiff,.wav,.aiff" multiple style="display:none;">
+        </div>
+
+      </div>
+      <!-- MIDI: pistas de notas reproducidas con el motor común. Funciona
+           también en Safari — lo que Safari no tiene es Web MIDI de
+           DISPOSITIVOS (el aviso de arriba), no la lectura de archivos .mid. -->
+      <div class="caja" id="caja-midi-multipista">
+        <h2 data-i18n="midi.panelMultipista">MIDI — pistas de notas</h2>
+        <div id="midi-panel-multipista"></div>
+      </div>
+      <!-- fin panel multipista -->
+    </section>
+    <!-- ---------- EDITOR MUSICAL ---------- -->
+    <section id="sec-editor-musical" class="seccion">
+      <h1 data-i18n="nav.editorMusical"><span class="ico" data-ico="editor-musical"></span>Editor musical</h1>
+      <!-- Editor profesional. FUERA de #em-raiz a propósito: ese nodo es el que
+           se mueve a la ventana flotante, así que si el botón estuviera dentro
+           se iría con él y no habría forma de volver. -->
+      <div class="em-pro-lanzador">
+        <button type="button" id="em-pro-abrir" class="primario" data-i18n="em.pro.abrir">Editor profesional</button>
+        <span class="ayuda" data-i18n="em.pro.ayuda">Abre el editor en una ventana que ocupa casi toda la pantalla, para trabajar con las pistas con sitio. Se cierra y vuelve aquí.</span>
+      </div>
+      <div class="editorMusical" id="em-raiz">
+        <div class="em-decolado" id="em-carga" style="display:none">
+          <button type="button" id="em-importar" class="primario" data-i18n="em.importarMp3">Importar MP3</button>
+          <button type="button" id="em-nueva" data-i18n="em.nuevaComposicion">Nueva composición</button>
+          <span class="ayuda" id="em-estado"></span>
+        </div>
+
+        <div class="em-barra" id="em-barra">
+          <!-- Transporte con el mismo orden y los mismos botones que el de
+               Multipista: ⏮ ◀◀ ▶ ⏸ ⏹ ▶▶ ⏭. Se añaden «Rebobinar» (◀◀) y
+               «Adelantar» (▶▶), que saltan 5 s como en Multipista. -->
+          <span class="aud-tp">
+            <button type="button" id="em-inicio" class="aud-tp-btn" data-i18n-title="menu.transporte.ir-inicio" title="Ir al inicio">&#9198;</button>
+            <button type="button" id="em-rewind" class="aud-tp-btn" data-i18n-title="menu.transporte.rebobinar" title="Rebobinar">&#9664;&#9664;</button>
+            <button type="button" id="em-play" class="aud-tp-btn aud-play" data-i18n-title="menu.transporte.play" title="Reproducir">&#9654;</button>
+            <button type="button" id="em-pausa" class="aud-tp-btn aud-pause" data-i18n-title="menu.transporte.pausar" title="Pausar">&#10073;&#10073;</button>
+            <button type="button" id="em-stop" class="aud-tp-btn aud-stop" data-i18n-title="menu.transporte.stop" title="Detener">&#9632;</button>
+            <button type="button" id="em-forward" class="aud-tp-btn" data-i18n-title="menu.transporte.adelantar" title="Avance rápido">&#9654;&#9654;</button>
+            <button type="button" id="em-fin" class="aud-tp-btn" data-i18n-title="menu.transporte.ir-fin" title="Ir al final">&#9197;</button>
+            <button type="button" id="em-play-sel" class="aud-tp-btn" data-i18n-title="em.reproducirSeleccion" title="Reproducir selección"></button>
+            <input type="range" id="em-vol-monitor" min="0" max="2" step="0.05" value="1" data-i18n-title="em.volumenMonitor" title="Volumen de escucha" style="width:9em">
+          </span>
+          <span class="sep"></span>
+          <button type="button" id="em-cortar" data-i18n-title="menu.editar.cortar" title="Cortar"></button>
+          <button type="button" id="em-copiar">Copiar</button>
+          <button type="button" id="em-pegar">Pegar</button>
+          <button type="button" id="em-eliminar">Eliminar</button>
+          <button type="button" id="em-silenciar">Silenciar</button>
+          <button type="button" id="em-dividir">Dividir</button>
+          <button type="button" id="em-deshacer">Deshacer</button>
+          <button type="button" id="em-rehacer">Rehacer</button>
+          <span class="sep"></span>
+          <button type="button" id="em-fade-in" data-i18n-title="em.fundidoEntrada" title="Fundido de entrada">Fundido entrada</button>
+          <button type="button" id="em-fade-out" data-i18n-title="em.fundidoSalida" title="Fundido de salida">Fundido salida</button>
+          <input type="number" id="em-fade-dur" min="0" step="0.1" value="1.5" title="Duración del fundido (s)" style="width:5em">
+          <span class="sep"></span>
+          <button type="button" id="em-zoom-in" class="aud-herr">+</button>
+          <button type="button" id="em-zoom-out" class="aud-herr">&minus;</button>
+          <button type="button" id="em-ajustar" class="aud-herr" data-i18n="em.verTodo">Ver todo</button>
+          <span class="sep"></span>
+          <button type="button" id="em-anadir-pista" data-i18n="em.anadirPista">+ Pista</button>
+          <button type="button" id="em-importar-mp3" data-i18n="em.importarMp3">Importar MP3</button>
+          <input type="file" id="em-file" accept="audio/mpeg,audio/mp3,audio/*" multiple style="display:none">
+          <button type="button" id="em-guardar">Guardar</button>
+          <button type="button" id="em-cargar" data-i18n="em.cargarComposicion">Cargar composición</button>
+          <select id="em-composiciones"></select>
+          <button type="button" id="em-exportar-wav" data-i18n="em.exportarWav">Exportar WAV</button>
+          <button type="button" id="em-exportar-mp3" data-i18n="em.exportarMp3">Exportar MP3</button>
+        </div>
+
+        <div class="em-contenedor">
+          <div class="em-regla-lateral"></div>
+          <div class="em-regla-y-pistas">
+            <canvas id="em-regla" class="em-regla"></canvas>
+            <!-- Pista de marcadores de coreografía. Va dentro del mismo
+                 contenedor que la regla y las pistas, y se desplaza con ellas,
+                 de modo que un marcador cae SIEMPRE sobre su instante. Antes
+                 `dibujarMarcadores()` buscaba este lienzo y, como no existía,
+                 los marcadores se guardaban pero no se veían nunca. -->
+            <div class="em-marcadores" id="em-marcadores">
+              <div class="em-marcadores-lateral" data-i18n="em.marcadores">Marcadores</div>
+              <div class="em-marcadores-zona">
+                <canvas id="em-marcadores-canvas" class="em-marcadores-canvas"></canvas>
+              </div>
+            </div>
+            <div id="em-pistas" class="em-pistas"></div>
+          </div>
+          <div class="em-lateral" id="em-lateral">
+            <h3 data-i18n="menu.pistas">Pistas</h3>
+            <div id="em-info-pista" class="ayuda" data-i18n="em.pistaInfo">Selecciona una pista</div>
+            <label data-i18n="em.pista.volumen">Volumen <input type="range" id="em-pista-vol" min="0" max="2" step="0.01" value="1">
+</label>
+            <label data-i18n="em.pista.pan">Pan <input type="range" id="em-pista-pan" min="-1" max="1" step="0.01" value="0"></label>
+            <button type="button" id="em-pista-silencio" data-i18n="menu.editar.silenciar" data-i18n-title="menu.editar.silenciar" title="Silenciar</button>
+            <button type="button" id="em-pista-solo" data-i18n="em.pista.solo" data-i18n-title="em.pista.solo" title="Solo</button>
+            <label data-i18n="em.pista.altura">Altura <input type="range" id="em-pista-altura" min="2.5" max="60" step="0.5" value="7"></label>
+            <div class="sep"></div>
+            <h3 data-i18n="em.seleccion">Selección</h3>
+            <div id="em-seleccion" class="ayuda" data-i18n="em.seleccionVacia">—</div>
+            <label data-i18n="em.inicio">Inicio <input type="number" id="em-sel-ini" step="0.1" value="0"></label>
+            <label data-i18n="em.fin">Fin <input type="number" id="em-sel-fin" step="0.1" value="0"></label>
+            <button type="button" id="em-aplicar-seleccion" data-i18n-title="em.aplicar">Aplicar</button>
+            <button type="button" id="em-limpiar-seleccion" data-i18n="em.limpiarSeleccion" data-i18n-title="em.limpiarSeleccion" title="Limpiar selección</button>
+          </div>
+        </div>
+
+        <div class="em-ayuda" id="em-ayuda" data-i18n="em.ayuda">
+          Arrastra archivos MP3 aquí. También por el botón «Importar audio…».
+          Acceso rápido: espacio para play/pausa; Delete elimina el intervalo seleccionado.
+        </div>
+      </div>
+
+      <!-- ===================================================================
+           MIDI — edición de notas. El CONTENIDO (título + panel) lo reubica
+           el editor dentro de su panel, justo tras el contenedor de
+           composición, sin caja propia. Este holder vive fuera de em-raiz
+           porque el editor reconstruye su árbol al montar.
+           =================================================================== -->
+      <div id="midi-editor-holder" hidden>
+        <h2 data-i18n="midi.panelEditor">MIDI — notas editables</h2>
+        <div id="midi-panel-editor"></div>
+      </div>
+      <!-- Transcripción de audio a notas: Basic Pitch (Spotify, Apache-2.0)
+           ejecutado LOCALMENTE con TensorFlow.js. El audio no sale del equipo.
+           El motor (~2,5 MB) se descarga solo la primera vez que se usa. -->
+      <div id="midi-transcripcion-editor" style="margin-top:10px;"></div>
+    </section>
+
+    <!-- ---------- REGLAMENTO ---------- -->
+    <section id="sec-reglamento" class="seccion">
+      <h1 data-i18n="reglamento.titulo"><span class="ico" data-ico="reglamento"></span>Reglamento</h1>
+
+      <!-- El control de actualizar, AL PRINCIPIO de la sección: es lo primero
+           que se ve al entrar. Solo ha cambiado de sitio: mismo botón, mismo
+           id, misma lógica, sin duplicarlo. -->
+      <div class="caja">
+        <div class="botones">
+          <button id="btn-cargar-reglamentos" class="primario" data-i18n="reglamento.actualizarDatos">🔄 Actualizar datos</button>
+        </div>
+        <div id="aviso-novedades-reglamento"></div>
+      </div>
+
+      <p class="ayuda" data-i18n="reglamento.ayuda">Consulta para cualquier usuario. Este apartado no es parte del proceso musical: está aquí para mirar los datos y actualizarlos cuando cambien.</p>
+
+      <!-- El reglamento ELEGIDO del proyecto. Es la respuesta a la pregunta que
+           se hacía mal antes: no «qué reglamento hay este año», sino «con qué
+           reglamento está trabajando ESTE proyecto». Se elige en Proyecto
+           (temporada, federación, modalidad, categoría) y aquí se lee lo que
+           ha quedado elegido, con su documento y su fuente. -->
+      <div class="caja">
+        <h2 data-i18n="reglamento.elegidoTitulo">Reglamento de este proyecto</h2>
+        <div id="reglamento-elegido"><p class="ayuda" data-i18n="reglamento.elegidoVacio">Este proyecto todavía no ha elegido reglamento. Elígelo en la sección Proyecto: temporada, federación, modalidad y categoría.</p></div>
+      </div>
+
+      <nav id="indice-reglamento" class="indice-reglamento"
+           aria-label="Índice de reglamentos"></nav>
+
+      <!-- Antes todo aparecía seguido y la pantalla era eterna. Ahora cada
+           bloque se abre y se cierra con su flechita. Los identificadores son
+           los mismos de siempre, así que el JavaScript no se toca. -->
+      <details class="bloque-desplegable" id="bloque-version">
+        <summary data-i18n="reglamento.version">Versión utilizada</summary>
+        <div class="dentro"><div id="info-reglamento"><p class="ayuda" data-i18n="reglamento.versionVacio">Selecciona una temporada en Proyecto.</p></div></div>
+      </details>
+
+      <details class="bloque-desplegable">
+        <summary data-i18n="reglamento.rangos">Rangos de duración (categoría / modalidad / programa)</summary>
+        <div class="dentro"><div id="tabla-rangos"></div></div>
+      </details>
+
+      <details class="bloque-desplegable">
+        <summary data-i18n="reglamento.nomenclatura">Nomenclatura de archivos y programas</summary>
+        <div class="dentro"><div id="nomenclatura-reglamento"></div></div>
+      </details>
+
+      <details class="bloque-desplegable">
+        <summary data-i18n="reglamento.pendiente">Información pendiente</summary>
+        <div class="dentro">
+          <div id="pendientes-reglamento"></div>
+          <p class="ayuda" data-i18n="reglamento.pendienteAyuda">Lo pendiente no se inventa: el motor lo trata como “sin dato” hasta que la fuente oficial lo confirme.</p>
+        </div>
+      </details>
+
+      <details class="bloque-desplegable">
+        <summary data-i18n="reglamento.fuentes">Fuentes oficiales</summary>
+
+        <div class="dentro">
+          <div id="fuentes-reglamento"></div>
+          <div id="consulta-fuentes"></div>
+          <p class="ayuda" data-i18n="reglamento.fuentesAyuda">Compara las fuentes oficiales (RFEP, World Skate, índice de Content Sheets y federaciones con URL) con lo registrado por la app. Si una fuente no se puede consultar, lo dice: nunca da «sin novedades» sin haber podido mirar.</p>
+        </div>
+      </details>
+
+      <!-- Una tarjeta por modalidad nacional y una por cada federación
+           autónoma, cada una con sus subpestañas (Programas, Duración por
+           categoría, Niveles y tiempos…). Este hueco lo rellena el JavaScript
+           con lo que haya cargado, para que no se quede anticuado. -->
+      <div id="reglamentos-detalle"></div>
+    </section>
+
+    <!-- ---------- COMPOSICIÓN ---------- -->
+    <section id="sec-composicion" class="seccion">
+      <h1 data-i18n="composicion.titulo"><span class="ico" data-ico="composicion"></span>Composición</h1>
+      <div class="caja">
+        <h2 data-i18n="composicion.anadirFragmento">Añadir fragmento</h2>
+        <div class="rejilla-4">
+          <label data-i18n="composicion.tema">Tema
+            <select id="sel-tema-frag"><option value="">—</option></select>
+          </label>
+          <label data-i18n="composicion.desde">Desde (s) <input type="number" id="inp-frag-ini" value="0" min="0" step="0.1"></label>
+          <label data-i18n="composicion.hasta">Hasta (s) <input type="number" id="inp-frag-fin" value="30" min="0" step="0.1"></label>
+          <label class="espacio-arriba"><button id="btn-add-frag" class="primario" data-i18n="composicion.anadir">Añadir</button></label>
+        </div>
+        <div class="botones">
+          <label class="campo-corto" data-i18n="composicion.segundosFundido">Fundido (s)
+            <input type="number" id="inp-fade" value="0.6" min="0" max="5" step="0.1">
+          </label>
+          <button id="btn-fades" data-i18n="composicion.fundidos">Fundidos automáticos</button>
+          <button id="btn-sin-fades" data-i18n="composicion.sinFundidos">Quitar fundidos</button>
+          <button id="btn-adaptar" class="primario" data-i18n="composicion.adaptar">Adaptar a duración reglamentaria</button>
+        </div>
+      </div>
+      <div class="caja">
+        <h2 data-i18n="composicion.fragmentos">Fragmentos de la composición</h2>
+        <div id="lista-composicion"><p class="ayuda" data-i18n="composicion.sinFragmentos">Sin fragmentos.</p></div>
+        <p class="ayuda" data-i18n="composicion.escuchaAyuda">Escucha cada trozo suelto con ▶ y ajusta el fundido de
+          entrada y el de salida por separado: hay cambios que entran mejor
+          cortando y otros que piden un fundido largo.</p>
+        <div id="dur-composicion"></div>
+      </div>
+      <div class="caja">
+        <h2 data-i18n="composicion.propuestas">Propuestas de adaptación</h2>
+        <div id="propuestas-adaptacion"><p class="ayuda" data-i18n="composicion.propuestasVacio">Pulsa «Adaptar» cuando la duración no encaje en el rango.</p></div>
+      </div>
+      <div class="caja">
+        <h2 data-i18n="composicion.escucha">Escucha</h2>
+        <div class="botones">
+          <button id="btn-play-comp" data-i18n="composicion.reproducir">▶ Reproducir composición</button>
+          <button id="btn-stop-comp" data-i18n="composicion.parar">■ Parar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- VALIDACIÓN ---------- -->
+    <section id="sec-validacion" class="seccion">
+      <h1 data-i18n="validacion.titulo"><span class="ico" data-ico="validacion"></span>Validación</h1>
+      <p class="ayuda" data-i18n="validacion.ayuda">La validación reglamentaria es determinista: reglamento → reglas → resultados objetivos. La IA solo puede explicar o resumir, nunca decide si cumple.</p>
+      <div class="botones"><button id="btn-validar" class="primario" data-i18n="validacion.validar">Validar composición</button></div>
+      <div class="caja" id="resumen-validacion"></div>
+      <div class="caja" id="detalle-validacion"></div>
+      <div class="caja" id="explicacion-ia" style="display:none">
+        <h2 data-i18n="validacion.explicacion">Explicación (IA)</h2>
+        <div id="texto-ia"></div>
+        <p class="ayuda"><span data-i18n="validacion.motor">Motor de IA:</span> <span id="nombre-motor-ia" data-i18n="validacion.motorNoConfig">no configurado</span>. <span data-i18n="validacion.motorPie">La validación objetiva no depende de esto.</span></p>
+      </div>
+    </section>
+
+    <!-- ---------- COREOGRAFÍA ---------- -->
+    <section id="sec-coreografia" class="seccion">
+      <h1 data-i18n="coreo.titulo"><span class="ico" data-ico="coreografia"></span>Coreografía — línea temporal musical</h1>
+      
+      <!-- Timeline visual principal -->
+      <div class="caja">
+        <div class="timeline-header">
+          <h2 data-i18n="coreo.timeline">Línea temporal musical</h2>
+          <div class="timeline-controls">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="chk-tl-secciones" checked> <span data-i18n="coreo.tlVerSecciones">Secciones musicales</span>
+            </label>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="chk-tl-energia" checked> <span data-i18n="coreo.tlVerEnergia">Curva de energía</span>
+            </label>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="chk-tl-marcadores" checked> <span data-i18n="coreo.tlVerMarcadores">Marcadores musicales</span>
+            </label>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="chk-tl-elementos" checked> <span data-i18n="coreo.tlVerElementos">Elementos coreográficos</span>
+            </label>
+            <div class="timeline-zoom">
+              <label data-i18n="coreo.tlZoom">Zoom</label>
+              <input type="range" id="tl-zoom" min="0.5" max="5" step="0.1" value="1">
+              <span id="tl-zoom-val">100%</span>
+            </div>
+          </div>
+        </div>
+        <div class="timeline-container">
+          <div class="timeline-ruler" id="tl-ruler"></div>
+          <div class="timeline-main" id="tl-main">
+            <svg id="tl-svg" class="timeline-svg"></svg>
+            <div id="tl-cursor" class="tl-cursor" hidden></div>
+          </div>
+          <div class="timeline-labels" id="tl-labels"></div>
+        </div>
+        <div class="timeline-legend" id="tl-legend"></div>
+      </div>
+
+      <!-- Propuestas de posiciones -->
+      <div class="caja">
+        <h2 data-i18n="coreo.propuestas">Propuestas de posiciones</h2>
+        <div class="botones">
+          <button id="btn-propuestas" data-i18n="coreo.proponer">Proponer posiciones de elementos</button>
+        </div>
+        <div id="lista-propuestas"></div>
+        <p class="ayuda" data-i18n="coreo.propuestasAyuda">La propuesta se apoya en cambios musicales reales (frases, silencios, cambios de energía). La IA propone; tú aceptas o mueves.</p>
+      </div>
+
+      <!-- Añadir elemento manualmente -->
+      <div class="caja">
+        <h2 data-i18n="coreo.anadirManual">Añadir elemento manualmente</h2>
+        <div class="rejilla-4">
+          <label data-i18n="coreo.tipo">Tipo
+            <select id="sel-tipo-elem">
+              <option value="Inicio" data-i18n="tipo.inicio">Inicio</option><option value="Elemento" data-i18n="tipo.elemento">Elemento</option><option value="Transición" data-i18n="tipo.transicion">Transición</option>
+              <option value="Traveling" data-i18n="tipo.traveling">Traveling</option><option value="Secuencia" data-i18n="tipo.secuencia">Secuencia</option><option value="Clímax" data-i18n="tipo.climax">Clímax</option>
+              <option value="Cambio" data-i18n="tipo.cambio">Cambio</option><option value="Final" data-i18n="tipo.final">Final</option>
+            </select>
+          </label>
+          <label data-i18n="coreo.inicio">Inicio (s) <input type="number" id="inp-elem-ini" value="0" min="0" step="0.5"></label>
+          <label data-i18n="coreo.duracion">Duración (s) <input type="number" id="inp-elem-dur" value="10" min="0" step="0.5"></label>
+          <label class="espacio-arriba"><button id="btn-add-elem" data-i18n="composicion.anadir">Añadir</button></label>
+        </div>
+        <div class="rejilla-4">
+          <label data-i18n="coreo.retraso">Retraso música → primer movimiento (s)
+            <input type="number" id="inp-retraso-inicio" min="0" max="60" step="0.5" placeholder="—">
+          </label>
+        </div>
+        <p class="ayuda" data-i18n="coreo.retrasoAyuda">MUS-03/MUS-06: máx. 10 s (15 s en Shows/Cuartetos) desde que suena la música hasta el primer movimiento. Decláralo tú y la validación lo comprueba.</p>
+      </div>
+    </section>
+
+    <!-- ---------- RESULTADO ---------- -->
+
+    <!-- ---------- MAPA ENERGÍA ---------- -->
+    <section id="sec-mapa-energia" class="seccion">
+      <h1 data-i18n="mapaEnergia.titulo"><span class="ico" data-ico="mapa-energia"></span>⚡ Mapa de energía</h1>
+      <p class="ayuda" data-i18n="mapaEnergia.ayuda">Mapa interactivo de energía de toda tu biblioteca musical. Navega, filtra y exporta regiones de alta/baja energía.</p>
+
+      <div class="caja">
+        <div class="botones">
+          <button id="btn-map-actualizar" class="primario" data-i18n="mapaEnergia.actualizar">Actualizar mapa</button>
+          <button id="btn-map-exportar" data-i18n="mapaEnergia.exportar">Exportar regiones</button>
+        </div>
+      </div>
+
+      <div class="caja">
+        <h2 data-i18n="mapaEnergia.filtros">Filtros</h2>
+        <div class="rejilla-4">
+          <label data-i18n="mapaEnergia.fuente">Fuente
+            <select id="mapa-fuente">
+              <option value="todas" data-i18n="mapaEnergia.todas">Todas las fuentes</option>
+              <option value="local" data-i18n="mapaEnergia.local">Archivos locales</option>
+              <option value="drive" data-i18n="mapaEnergia.drive">Google Drive</option>
+              <option value="http" data-i18n="mapaEnergia.http">HTTP/URL</option>
+            </select>
+          </label>
+          <label data-i18n="mapaEnergia.genero">Género
+            <select id="mapa-genero" multiple data-i18n-ph="mapaEnergia.todos">
+              <option value="" data-i18n="mapaEnergia.todos">Todos</option>
+            </select>
+          </label>
+          <label data-i18n="mapaEnergia.tempo">Tempo (BPM)
+            <input type="number" id="mapa-tempo-min" min="40" max="300" data-i18n-ph="mapaEnergia.tempoMin" placeholder="Mín" style="width: 60px;">
+            <input type="number" id="mapa-tempo-max" min="40" max="300" data-i18n-ph="mapaEnergia.tempoMax" placeholder="Máx" style="width: 60px;">
+          </label>
+          <label data-i18n="mapaEnergia.energia">Energía media
+            <input type="range" id="mapa-energia-min" min="0" max="1" step="0.05" value="0">
+            <input type="range" id="mapa-energia-max" min="0" max="1" step="0.05" value="1">
+          </label>
+        </div>
+      </div>
+
+      <div class="caja">
+        <h2 data-i18n="mapaEnergia.mapa">Mapa de energía</h2>
+        <div class="timeline-container">
+          <div class="timeline-controls">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="chk-map-secciones" checked> <span data-i18n="mapaEnergia.verSecciones">Secciones</span>
+            </label>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="chk-map-energia" checked> <span data-i18n="mapaEnergia.verEnergia">Curva energía</span>
+            </label>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="chk-map-marcadores" checked> <span data-i18n="mapaEnergia.verMarcadores">Marcadores</span>
+            </label>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="chk-map-piezas" checked> <span data-i18n="mapaEnergia.verPiezas">Piezas</span>
+            </label>
+            <div class="timeline-zoom">
+              <label data-i18n="coreo.tlZoom">Zoom</label>
+              <input type="range" id="map-zoom" min="0.5" max="5" step="0.1" value="1">
+              <span id="map-zoom-val">100%</span>
+            </div>
+          </div>
+          <div class="timeline-container">
+            <div class="timeline-ruler" id="map-ruler"></div>
+            <div class="timeline-main" id="map-main">
+              <svg id="map-svg" class="timeline-svg"></svg>
+              <div id="map-cursor" class="tl-cursor" hidden></div>
+            </div>
+            <div class="timeline-labels" id="map-labels"></div>
+          </div>
+          <div class="timeline-legend" id="map-legend"></div>
+        </div>
+      </div>
+
+      <div class="caja">
+        <h2 data-i18n="mapaEnergia.exportacion">Exportación de regiones</h2>
+        <div class="botones">
+          <button id="btn-map-export-alta" data-i18n="mapaEnergia.exportAlta">Exportar alta energía (WAV)</button>
+          <button id="btn-map-export-baja" data-i18n="mapaEnergia.exportBaja">Exportar baja energía (WAV)</button>
+          <button id="btn-map-export-json" data-i18n="mapaEnergia.exportJSON">Exportar JSON (metadatos)</button>
+        </div>
+        <div id="map-export-status" class="ayuda"></div>
+      </div>
+    </section>
+
+      <section id="sec-mapa" class="seccion">
+        <h1 data-i18n="mapa.titulo"><span class="ico" data-ico="lupa"></span>Mapa de la aplicación</h1>
+        <div id="mapa-contenido"></div>
+      </section>
+
+    <section id="sec-resultado" class="seccion">
+      <h1 data-i18n="resultado.titulo"><span class="ico" data-ico="resultado"></span>Resultado</h1>
+      <div class="caja" id="resumen-resultado"><p class="ayuda" data-i18n="resultado.vacio">Completa proyecto, música, composición y validación.</p></div>
+      <div class="caja">
+        <h2 data-i18n="resultado.exportacion">Exportación</h2>
+        <div class="botones">
+          <button id="btn-exportar-audio" class="primario" data-i18n="resultado.exportarAudio">⬇ Exportar audio final (MP3)</button>
+          <button id="btn-exportar-audio-wav" class="mini" data-i18n="resultado.exportarWav">⬇ WAV (sin pérdida)</button>
+          <button id="btn-exportar-json" data-i18n="resultado.exportarProyecto">⬇ Exportar proyecto completo</button>
+        </div>
+        <p class="ayuda" data-i18n="resultado.exportAyuda">La exportación de audio renderiza la composición (recortes + fundidos) en local. MP3: pendiente de codificador.</p>
+      </div>
+      <div class="caja">
+        <h2 data-i18n="resultado.planned">Planned Programs (Content Sheet oficial WS)</h2>
+        <div class="botones">
+          <button id="btn-planned-abrir" class="primario" data-i18n="resultado.plannedAbrir">🧾 Abrir y rellenar Content Sheet oficial</button>
+          <button id="btn-planned-json" data-i18n="resultado.plannedJson">⬇ Planned Programs (JSON auxiliar)</button>
+        <button id="btn-compartir-proyecto" data-i18n="proyecto.compartir">☁ Compartir proyecto con el administrador</button>
+        </div>
+        <p class="ayuda" data-i18n="resultado.plannedAyuda">Abre la copia local byte-idéntica del formulario oficial de World Skate y rellena patinador, categoría, entidad y música desde el proyecto. «Representing» y las filas de elementos (Time/Code/Notes) se completan en el formulario con los códigos oficiales: SkateDS no los rellena para no inventar. La hoja oficial es el único documento válido (RFEP CIR039-26 · WS §3.11): guarda con su botón «Download PDF». Fuente y actualizaciones: content-sheets/manifest.json vs índice oficial.</p>
+      </div>
+    </section>
+
+    <!-- ---------- ADMIN (solo rol admin) ---------- -->
+    <section id="sec-admin" class="seccion">
+      <p class="ayuda" data-i18n="admin.ayuda">Solo visible para el administrador. Uso de IA, errores, claves Pro, solicitudes y configuración.</p>
+
+      <!-- Cada bloque va en su propio <details> para que la página no quede
+           interminable: se abre solo lo que hace falta. -->
+      <details class="admin-bloque">
+        <summary data-i18n="admin.tUso">Uso de la IA</summary>
+        <div id="admin-uso"><p class="ayuda">Cargando…</p></div>
+      </details>
+
+      <details class="admin-bloque">
+        <summary data-i18n="admin.tErrores">Errores recientes</summary>
+        <div id="admin-errores"><p class="ayuda">Cargando…</p></div>
+      </details>
+
+      <details class="admin-bloque">
+        <summary data-i18n="admin.tProyectos">Proyectos de los usuarios</summary>
+        <div id="admin-proyectos"><p class="ayuda">Cargando…</p></div>
+      </details>
+
+      <details class="admin-bloque">
+        <summary data-i18n="admin.tReglamentos">Reglamentos del sistema</summary>
+        <div id="admin-regl"><p class="ayuda">Cargando…</p></div>
+      </details>
+
+      <details class="admin-bloque">
+        <summary data-i18n="admin.tUsuarios">Usuarios</summary>
+        <div id="admin-usuarios"><p class="ayuda">Cargando…</p></div>
+      </details>
+
+      <!-- Aquí es donde se crean las claves Pro. Se guardan en una tabla
+           visible, no en un aviso que desaparece al cerrar. -->
+      <details class="admin-bloque">
+        <summary data-i18n="admin.tClaves">Claves Pro</summary>
+        <div id="admin-claves"><p class="ayuda">Cargando…</p></div>
+      </details>
+
+      <details class="admin-bloque">
+        <summary data-i18n="admin.tSolicitudes">Solicitudes de Pro</summary>
+        <div id="admin-pro"><p class="ayuda">Cargando…</p></div>
+      </details>
+
+      <details class="admin-bloque">
+        <summary data-i18n="admin.tCorreo">Correo (SMTP)</summary>
+        <div id="admin-config"><p class="ayuda">Cargando…</p></div>
+      </details>
+
+      <details class="admin-bloque">
+        <summary data-i18n="admin.tBackup">Copias de seguridad</summary>
+        <div id="admin-backup"><p class="ayuda">Cargando…</p></div>
+      </details>
+      <details class="admin-bloque" open>
+        <summary data-i18n="admin.tBibliotecaFuentes">Fuentes de Biblioteca</summary>
+        <div id="admin-biblioteca-fuentes" class="caja">
+          <h3 data-i18n="biblioteca.configTitulo">Configurar las fuentes externas</h3>
+          <p class="ayuda" data-i18n="biblioteca.configAyuda">Pega en cada fila la dirección de la carpeta pública o del manifiesto de tu fuente. Puedes añadir cuantas quieras. SkateDS solo las lee para saber qué hay; no descarga la música, y no guarda ninguna clave ni tu sesión de Google.</p>
+          <div id="biblio-config-lista"></div>
+          <div class="editor-panel-fila">
+            <button type="button" id="biblio-config-anadir" data-i18n="biblioteca.anadirFuente">Añadir fuente</button>
+            <button type="button" id="biblio-config-guardar" class="primario" data-i18n="biblioteca.guardarConfig">Guardar</button>
+          </div>
+          <div id="biblio-config-estado" class="ayuda"></div>
+        </div>
+      </details>
+    </section>
+
+  </main>
+</div>
+
+<!-- Motor de datos reglamentarios: índice (nunca cambia) -->
+<script src="reglamentos/indice.js?v=15.20.38"></script>
+
+<!-- Idiomas: español, catalán, gallego y euskera.
+     Deben ir ANTES que el resto para que el texto se traduzca al pintar. -->
+    <script src="js/iconos.js?v=15.20.38"></script>
+  <script src="js/mapa.js?v=15.20.38"></script>
+<script src="js/i18n.js?v=15.20.38"></script>
+<script src="js/i18n/dic_es.js?v=15.20.38"></script>
+<script src="js/i18n/dic_ca.js?v=15.20.38"></script>
+<script src="js/i18n/dic_gl.js?v=15.20.38"></script>
+<script src="js/i18n/dic_eu.js?v=15.20.38"></script>
+
+<!-- Núcleo -->
+<script src="js/proyecto.js?v=15.20.38"></script>
+<script src="js/motores/audio-nube.js?v=15.20.38"></script>
+<script src="js/memoria.js?v=15.20.38"></script>
+<script src="js/motores/ia.js?v=15.20.38"></script>
+<script src="js/motores/idea.js?v=15.20.38"></script>
+<script src="js/motores/compositor.js?v=15.20.38"></script>
+<script src="js/motores/ia_proveedores.js?v=15.20.38"></script>
+<script src="js/motores/multipista.js?v=15.20.38"></script>
+<script src="js/motores/midi.js?v=15.20.38"></script>
+<script src="js/motores/audio.js?v=15.20.38"></script>
+<script src="js/motores/midi-sonido.js?v=15.20.38"></script>
+<script src="js/motores/midi-transporte.js?v=15.20.38"></script>
+<script src="js/motores/midi-roll.js?v=15.20.38"></script>
+<script src="js/motores/midi-exporta.js?v=15.20.38"></script>
+<script src="js/motores/midi-transcripcion.js?v=15.20.38"></script>
+<script src="js/motores/midi-ui.js?v=15.20.38"></script>
+  <script src="js/motores/ruido.js?v=15.20.38"></script>
+<script src="js/motores/editor-musical-modelo.js?v=15.20.38"></script>
+<script src="js/motores/editor-musical-motor.js?v=15.20.38"></script>
+<script src="js/motores/time-stretch.js?v=15.20.38"></script>
+<script src="js/motores/editor-musical-persistencia.js?v=15.20.38"></script>
+<script src="js/motores/aup3-sqlite.js?v=15.20.38"></script>
+<script src="js/motores/editor-aup3.js?v=15.20.38"></script>
+<script src="js/editor-musical-ui.js?v=15.20.38"></script>
+<!-- Editor profesional: DESPUÉS del interfaz, porque mueve su DOM (#em-raiz)
+     a la ventana flotante. No es un editor nuevo. -->
+<script src="js/motores/editor-profesional.js?v=15.20.38"></script>
+<script src="js/compositor-ui.js?v=15.20.38"></script>
+<!-- Lector de etiquetas del archivo de audio (ID3, MP4, Vorbis, RIFF).
+     Va ANTES del importador: es el ultimo recurso de metadatos y el
+     importador lo usa cuando el audio ya esta descargado. -->
+<script src="js/motores/etiquetas-audio.js?v=15.20.38"></script>
+<script src="js/motores/importador-url.js?v=15.20.38"></script>
+<script src="js/app.js?v=15.20.38"></script>
+<script src="js/motores/roles.js?v=15.20.38"></script>
+<script src="js/motores/admin_datos.js?v=15.20.38"></script>
+<script src="js/motores/regulacion.js?v=15.20.38"></script>
+<script src="js/motores/taxonomia.js?v=15.20.38"></script>
+<script src="js/motores/tempo.js?v=15.20.38"></script>
+<script src="js/motores/tonalidad.js?v=15.20.38"></script>
+<script src="js/motores/similitud.js?v=15.20.38"></script>
+<script src="js/motores/reloj.js?v=15.20.38"></script>
+<script src="js/motores/forma_onda.js?v=15.20.38"></script>
+<script src="js/motores/editor.js?v=15.20.38"></script>
+<script src="js/motores/montaje.js?v=15.20.38"></script>
+<script src="js/motores/montaje_audio.js?v=15.20.38"></script>
+<script src="js/motores/fuentes.js?v=15.20.38"></script>
+<script src="js/motores/biblioteca.js?v=15.20.38"></script>
+<script src="js/motores/marcadores.js?v=15.20.38"></script>
+<script src="js/motores/secciones.js?v=15.20.38"></script>
+<script src="js/motores/cortes.js?v=15.20.38"></script>
+<script src="js/motores/ajuste_duracion.js?v=15.20.38"></script>
+<script src="js/motores/versiones.js?v=15.20.38"></script>
+<script src="js/motores/analisis.js?v=15.20.38"></script>
+<script src="js/motores/composicion.js?v=15.20.38"></script>
+<script src="js/motores/cirugia.js?v=15.20.38"></script>
+<script src="js/motores/variaciones.js?v=15.20.38"></script>
+<script src="js/motores/laboratorio.js?v=15.20.38"></script>
+<script src="js/motores/ensayo.js?v=15.20.38"></script>
+<script src="js/motores/adaptacion.js?v=15.20.38"></script>
+<script src="js/motores/validacion.js?v=15.20.38"></script>
+<script src="js/motores/simulacion.js?v=15.20.38"></script>
+<script src="js/motores/coreografia.js?v=15.20.38"></script>
+<!-- Codificador MP3 (LAME). Va justo antes del motor de exportación,
+     que es quien lo necesita para generar el audio final. -->
+<script src="js/motores/lame.min.js?v=15.20.38"></script>
+<script src="js/motores/mapa-energia.js?v=15.20.38"></script>
+<script src="js/motores/exportacion.js?v=15.20.38"></script>
+<script src="js/motores/reproductor.js?v=15.20.38"></script>
+<script src="js/motores/separacion.js?v=15.20.38"></script>
+<!-- Aplicación -->
+<script src="js/motores/tema.js?v=15.20.38"></script>
+<script src="js/motores/novedades.js?v=15.20.38"></script>
+
+<script src="js/pwa.js?v=15.20.38"></script>
+<script>
+/* ---- Cajón de navegación móvil (solo ≤700px) ----
+   Reutiliza #cintura (con todos sus controles cableados) como cajón
+   off-canvas. La barra superior ☰ lo abre/cierra; cierra con backdrop,
+   Escape o al elegir una sección. En escritorio no hace nada. */
+(function () {
+  var burger = document.getElementById("m-burger");
+  var back = document.getElementById("m-backdrop");
+  var cintura = document.getElementById("cintura");
+  if (!burger || !back || !cintura) return;
+  var mq = window.matchMedia ? window.matchMedia("(max-width: 700px)") : null;
+  function esMovil() { return !mq || mq.matches; }
+  function abierto() { return document.body.classList.contains("m-abierto"); }
+  function abrir() {
+    document.body.classList.add("m-abierto");
+    burger.setAttribute("aria-expanded", "true");
+    back.hidden = false;
+    var f = cintura.querySelector("button, select, a, [tabindex]");
+    if (f) f.focus();
+  }
+  function cerrar() {
+    document.body.classList.remove("m-abierto");
+    burger.setAttribute("aria-expanded", "false");
+    back.hidden = true;
+    if (esMovil()) burger.focus();
+  }
+  burger.addEventListener("click", function () { abierto() ? cerrar() : abrir(); });
+  back.addEventListener("click", cerrar);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && abierto()) cerrar();
+  });
+  /* Al elegir una sección se cierra el cajón para dejar ver el contenido. */
+  cintura.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest ? e.target.closest("[data-seccion]") : null;
+    if (t && abierto()) cerrar();
+  });
+  /* Versión en la barra superior, espejo de la del lateral. */
+  var mv = document.getElementById("m-version");
+  var vv = document.getElementById("version-valor");
+  function mirarVersion() {
+    if (mv && vv && vv.textContent && vv.textContent.trim() && vv.textContent.trim() !== "…") {
+      mv.textContent = "v" + vv.textContent.trim();
+    }
+  }
+  mirarVersion();
+  if (window.MutationObserver && vv) {
+    new MutationObserver(mirarVersion).observe(vv, { childList: true, characterData: true, subtree: true });
+  }
+  setTimeout(mirarVersion, 1200);
+
+  /* Arrancar el módulo de tema (selector «Modo»). app.js perdió esta llamada
+     en alguna ronda y por eso cambiar Modo no hacía nada. Si ya la hizo
+     app.js, no molesta (iniciar es idempotente). */
+  if (window.MDS && MDS.tema && typeof MDS.tema.iniciar === "function") {
+    MDS.tema.iniciar();
+  }
+})();
+</script>
+
+<footer class="pie-app" style="text-align:center;padding:14px;font-size:12px;color:#6b7280;border-top:1px solid #e5e7eb;margin-top:28px;">
+  created by <a href="mailto:detect.studio.pro@gmail.com" style="color:#4f46e5;text-decoration:underline;">DetectStudio</a>
+</footer>
+
+</body>
+</html>

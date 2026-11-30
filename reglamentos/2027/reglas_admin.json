@@ -1,0 +1,39 @@
+{
+ "reglas": [
+  {
+   "id": "MUS-02",
+   "texto": "Desvío de duración (por debajo del mínimo o por encima del máximo): penalización de 0,5 puntos por cada 10 segundos o fracción. El tiempo va del primer al último movimiento.",
+   "fuente": "General 2027 §3.10",
+   "estado": "confirmado",
+   "aplicable_a": "todas"
+  },
+  {
+   "id": "MUS-04",
+   "texto": "La música no puede contener mensajes políticos, religiosos o discriminatorios, ni letras ofensivas o explícitas (penalización 1,0). Temas sexualmente explícitos o inapropiados para la edad también pueden ser penalizados.",
+   "fuente": "General 2027 §3.10",
+   "estado": "confirmado",
+   "aplicable_a": "todas"
+  },
+  {
+   "id": "MUS-06",
+   "texto": "Show y Cuartetos: se admiten hasta 15 segundos de música antes del primer movimiento (deducción 0,5 si se excede).",
+   "fuente": "Show 2027 / Quartets 2027",
+   "estado": "confirmado",
+   "aplicable_a": [
+    "show",
+    "cuartetos"
+   ],
+   "nota": "General 2027 §3.10 indica 10 s para todas las disciplinas; Show/Quartets 2027 fijan 15 s. Se aplica el valor de la disciplina concreta."
+  },
+  {
+   "id": "MUS-08",
+   "texto": "Pattern Dance Sequence: el BPM de la música debe mantenerse dentro de ±2 BPM del requerido y ser constante durante toda la secuencia; antes/después el tempo es libre.",
+   "fuente": "Dance 2027 / Solo Dance 2027",
+   "estado": "confirmado",
+   "aplicable_a": [
+    "parejas_danza",
+    "solo_danza"
+   ]
+  }
+ ]
+}

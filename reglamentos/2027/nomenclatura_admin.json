@@ -1,0 +1,19 @@
+{
+ "autonomicas": [
+  {
+   "id": "catalana",
+   "formato_propio": true,
+   "patron": "PROGRAMA–NOM I COGNOMS-Club-CATEGORIA-MODALITAT-GÈNERE-CODI AUTONOMIA",
+   "ejemplos": [
+    "DC-MARTA PUIG ROCA-CP Sants-JUVENIL-FREE-F-catalana (Programa curt)",
+    "DL-MARTA PUIG ROCA-CP Sants-JUVENIL-FREE-F-catalana (Programa llarg)"
+   ],
+   "regla": "Los clubs registran la música en formato .mp3 al crear la licencia; hay que seleccionar el tipo de programa en el desplegable. Cambios de música hasta el domingo anterior al campeonato.",
+   "fuente": "Bases de Competició de Lliure Temporada 2025-2026 (Versió 24/11/2025) §7.6.1",
+   "url": "https://www.fcpatinatge.cat/disciplines/patinatge-artistic/catalunya-bases-de-competicio/",
+   "fecha_consulta": "2026-10-02",
+   "estado": "confirmado",
+   "nota": "Nivel y nomenclatura verificados en texto completo. Bases FCP 2026-2027 publicadas (29/09/2026): re-verificar antes de la temporada 2026-2027. Niveles (Lliure, Solo Dance 2026-27 y Xou) en autonomicas.js → catalana."
+  }
+ ]
+}

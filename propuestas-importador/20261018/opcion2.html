@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Propuesta 2: Bloques diferenciados</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;padding:1rem;background:#fafafa;color:#222}
+.contenido{max-width:440px;margin:0 auto}
+.bloque{border:1px solid #e0e0e0;border-radius:6px;padding:.75rem;margin-bottom:.75rem;background:#fff}
+.bloque-titulo{font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:#888;margin-bottom:.5rem;font-weight:600}
+.fila-url{display:flex;gap:.5rem;align-items:center}
+.input-url{flex:1;padding:.5rem .75rem;border:1px solid #ccc;border-radius:4px;font-size:.9rem}
+.btn-cargar{padding:.5rem .9rem;font-size:.85rem;border:none;border-radius:4px;background:#1db954;color:#fff;cursor:pointer}
+.btn-cargar:hover{background:#1ed760}
+.aviso{display:none;padding:.5rem .75rem;border-radius:3px;font-size:.82rem;margin-top:.5rem}
+.aviso.mostrar{display:block}
+.aviso.yt{background:#fff3cd;border-left:3px solid #ffc107;color:#856404}
+.aviso.otro{background:#d1e7dd;border-left:3px solid #198754;color:#0f5132}
+.previsualizacion{min-height:70px;background:#f5f5f5;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#666;font-size:.85rem;text-align:center;padding:.5rem}
+.fila-descargas{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap}
+.btn-descarga{flex:1;min-width:130px;padding:.45rem .7rem;font-size:.82rem;border:1px solid #ccc;border-radius:4px;background:#fff;cursor:pointer}
+.btn-descarga.principal{background:#1db954;color:#fff;border-color:#1db954}
+.fila-destinos{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.btn-destino{padding:.45rem .6rem;font-size:.78rem;border:1px solid #dee2e6;border-radius:4px;background:#f8f9fa;cursor:pointer}
+.btn-destino:hover{border-color:#1db954;background:#e8f5e9}
+@media(max-width:400px){.fila-destinos{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="contenido">
+<div class="bloque">
+  <div class="bloque-titulo">Fuente</div>
+  <div class="fila-url">
+    <input type="url" class="input-url" id="url" placeholder="https://www.youtube.com/watch?v=...">
+    <button class="btn-cargar" id="cargar">Cargar URL</button>
+  </div>
+  <div class="aviso yt" id="aviso-yt"><strong>YouTube:</strong> El vídeo está bien, pero YouTube no lo reproduce en páginas servidas desde una IP. <a href="#" id="enlace-alt">Ver en el navegador</a>.</div>
+  <div class="aviso otro" id="aviso-otro">URL de otra fuente, sin restricciones de IP.</div>
+</div>
+
+<div class="bloque">
+  <div class="bloque-titulo">Previsualización</div>
+  <div class="previsualizacion" id="previsualizacion">Aún no hay nada que previsualizar</div>
+</div>
+
+<div class="bloque">
+  <div class="bloque-titulo">Descargas</div>
+  <div class="fila-descargas">
+    <button class="btn-descarga principal" data-dl="mp3">Descargar en MP3</button>
+    <button class="btn-descarga" data-dl="video">Descargar vídeo</button>
+  </div>
+</div>
+
+<div class="bloque">
+  <div class="bloque-titulo">Añadir a…</div>
+  <div class="fila-destinos">
+    <button class="btn-destino" data-destino="musica">Añadir a Música</button>
+    <button class="btn-destino" data-destino="editor">Añadir al Editor musical</button>
+    <button class="btn-destino" data-destino="multipista">Añadir a Multipista</button>
+    <button class="btn-destino" data-destino="proyecto">Añadir al proyecto</button>
+  </div>
+</div>
+
+<script>
+const avisoYT=document.getElementById('aviso-yt'),avisoOtro=document.getElementById('aviso-otro');
+const prev=document.getElementById('previsualizacion'),input=document.getElementById('url');
+function cargar(){
+  const u=input.value.trim(); if(!u)return;
+  const yt=/youtube\.com|youtu\.be/.test(u);
+  avisoYT.classList.toggle('mostrar',yt);
+  avisoOtro.classList.toggle('mostrar',!yt);
+  prev.textContent=yt?'URL de YouTube detectada. Usa el enlace alternativo para escucharlo.':'URL reconocida como fuente externa.';
+}
+document.getElementById('cargar').onclick=cargar;
+input.addEventListener('keyup',e=>{if(e.key==='Enter')cargar()});
+document.querySelectorAll('.btn-destino').forEach(b=>b.onclick=()=>{prev.textContent='Destino "'+b.dataset.destino+'" (simulación)';});
+</script>
+</div>
+</body>
+</html>

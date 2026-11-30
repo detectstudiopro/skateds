@@ -1,0 +1,48 @@
+# SkateDS — dependencias del servidor (reconstruido el 7 nov 2026)
+#
+# Este fichero NO existía: las dependencias estaban instaladas a mano en el
+# Mac y en la Raspberry vivían dentro de la imagen del add-on. Sin declararlas,
+# migrar a un alojamiento externo exigía adivinar qué hacía falta.
+#
+# Se ha reconstruido a partir de los imports REALES del código vivo
+# (servidor.py y motor/), no de lo que había instalado en el equipo:
+#
+#   imageio-ffmpeg  → binario de FFmpeg (separa, convierte y mide audio).
+#                      pip instala la variante correcta según la plataforma.
+#   yt-dlp          → importar desde URL. Además va VENDORIZADO en motor/
+#                      (12 MB), que tenía prioridad en la Raspberry.
+#   certifi         → certificados raíz para las llamadas HTTPS salientes.
+#
+# NO se incluyen numpy, opencv, scipy, librosa ni language-tool: aparecían en
+# el entorno del Mac, pero el código vivo no los importa (eran de otros
+# proyectos o restos de versiones antiguas).
+#
+# Dependencia OPCIONAL, no declarada a propósito: `rclone` (copia de seguridad
+# en la nube desde Admin). SkateDS la busca con shutil.which("rclone") y, si no
+# está, lo dice con un mensaje claro y continúa. En la Raspberry el binario
+# viajaba en la carpeta bin/; al migrar, se instala solo si se usa esa función.
+#
+# Instalación:  python3 -m pip install -r requirements.txt
+#
+# ---------------------------------------------------------------------------
+# ACTUALIZADO el 9 nov 2026 (entrega de FFmpeg corregida):
+#
+# `imageio-ffmpeg==0.8.1` NO se puede instalar en este contenedor: su rueda
+# Linux pesa 68 MB y la descarga se corta de forma determinista a los 52,2 MB
+# (pip falla con «incomplete-download» tras 6 intentos; medido en el
+# despliegue del 9 nov). La rueda viaja por tanto DENTRO del paquete, en
+# skateds/bin/, y aquí se instala desde ese fichero local: cero descargas
+# grandes en el arranque. La versión 0.7.0 es la última con binario en una rueda
+# contenida (29,5 MB; la 0.8.x metió más plataformas en la misma rueda) y trae
+# FFmpeg 7.0.2 estático, más nuevo que el de la 0.8.1. La ruta es ABSOLUTA
+# porque pip resuelve las relativas respecto a su directorio de trabajo, que
+# depende de cómo lance el panel el arranque.
+#
+# Si algún día se quiere volver a descargarla de PyPI, basta con dejar la
+# línea como `imageio-ffmpeg==0.7.0` (en este contenedor fallará otra vez
+# por el corte de la descarga).
+# ---------------------------------------------------------------------------
+
+/home/container/skateds/bin/imageio_ffmpeg-0.7.0-py3-none-manylinux2014_x86_64.whl
+yt-dlp==2026.10.26
+certifi==2026.10.23

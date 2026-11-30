@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Referencia de controles de SkateDS · qué hace cada botón, campo y panel</title>
+<meta name="description" content="Las 489 fichas de la interfaz de SkateDS, explicadas una por una y traducidas a español, catalán, gallego y euskera: qué es cada control, dónde está, qué hace, para qué sirve y cómo se usa.">
+<style>
+:root{
+  --fondo:#f7f4fd; --tarjeta:#ffffff; --tarjeta2:#efeaf9; --borde:#ddd3f0;
+  --texto:#1e1b33; --suave:#5c5478; --acento:#7c3aed; --acento-txt:#ffffff;
+  --frio:#0e7490; --marca:linear-gradient(115deg,#7c3aed,#0e7490);
+  --aviso-bg:#fdf3e3; --aviso-borde:#c99a3c; --aviso-txt:#6b4a00;
+  --sombra:0 1px 2px rgba(30,27,51,.06),0 2px 10px rgba(30,27,51,.05);
+  color-scheme:light;
+}
+:root[data-tema="noche"]{
+  --fondo:#0e0b1a; --tarjeta:#171230; --tarjeta2:#1f1942; --borde:#332a5c;
+  --texto:#f4f1fb; --suave:#b3aad0; --acento:#a78bfa; --acento-txt:#1a1230;
+  --frio:#22d3ee; --marca:linear-gradient(115deg,#7c3aed,#0e7490);
+  --aviso-bg:#2b2113; --aviso-borde:#b59244; --aviso-txt:#f3d9a4;
+  --sombra:0 1px 2px rgba(0,0,0,.35),0 2px 12px rgba(0,0,0,.28);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--texto);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:15px;line-height:1.6;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(900px 420px at 10% -6%,rgba(124,58,237,.13),transparent 62%),
+    radial-gradient(760px 380px at 96% 104%,rgba(14,116,144,.11),transparent 60%)}
+a{color:var(--acento)}
+:focus-visible{outline:2px solid var(--acento);outline-offset:2px;border-radius:6px}
+header.man-cab{background:var(--marca);color:#fff;padding:14px 18px;
+  position:sticky;top:0;z-index:70;box-shadow:0 1px 8px rgba(20,16,50,.18)}
+.man-caja{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px;
+  align-items:center;justify-content:space-between}
+.man-cab h1{margin:0;font-size:19px;display:flex;align-items:center;gap:8px}
+.man-cab .sub{margin:1px 0 0;font-size:12.5px;opacity:.9}
+.man-herra{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.man-herra input[type=search],.man-herra select{padding:7px 9px;border:1px solid rgba(255,255,255,.35);
+  border-radius:9px;font-size:13px;background:rgba(255,255,255,.14);color:#fff;min-width:0}
+.man-herra input[type=search]{min-width:170px}
+.man-herra input[type=search]::placeholder{color:rgba(255,255,255,.75)}
+.man-herra select option{color:#1e1b33;background:#fff}
+.man-btn{border:0;border-radius:9px;padding:7px 11px;font-size:13px;font-weight:600;
+  background:#fff;color:#4c2bb8;cursor:pointer;text-decoration:none;white-space:nowrap}
+.man-btn2{border:1px solid rgba(255,255,255,.55);border-radius:9px;padding:6px 11px;
+  font-size:13px;font-weight:600;background:transparent;color:#fff;cursor:pointer;white-space:nowrap}
+#btn-menu{display:none;border:0;border-radius:9px;padding:7px 11px;font-size:14px;
+  font-weight:700;background:#fff;color:#4c2bb8;cursor:pointer}
+.man-layout{max-width:1180px;margin:0 auto;display:grid;
+  grid-template-columns:262px minmax(0,1fr);gap:22px;padding:22px 18px 40px}
+aside.indice{position:sticky;top:74px;align-self:start;background:var(--tarjeta);
+  border:1px solid var(--borde);border-radius:14px;padding:12px 12px 14px;
+  max-height:calc(100dvh - 96px);overflow:auto;box-shadow:var(--sombra)}
+.indice-cab{display:flex;align-items:center;justify-content:space-between;gap:8px}
+aside.indice h2{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;
+  color:var(--suave);margin:0 0 8px}
+#btn-cierre{display:none;border:1px solid var(--borde);background:transparent;color:var(--texto);
+  border-radius:8px;width:32px;height:32px;font-size:15px;cursor:pointer}
+aside.indice ol{list-style:none;margin:0;padding:0;scroll-target-group:auto}
+aside.indice li{margin:1px 0}
+aside.indice a{display:block;padding:7px 9px;border-radius:8px;color:var(--texto);
+  text-decoration:none;font-size:13.5px}
+aside.indice a:hover{background:var(--tarjeta2)}
+aside.indice a.activo,aside.indice a:target-current{background:var(--acento);color:var(--acento-txt);font-weight:600}
+aside.indice .num{opacity:.6;font-variant-numeric:tabular-nums;margin-right:6px}
+main{min-width:0}
+.busqueda{background:var(--tarjeta);border:1px solid var(--borde);border-radius:14px;
+  padding:12px 14px;margin:0 0 16px;display:none;box-shadow:var(--sombra)}
+.busqueda.on{display:block}
+.busqueda ul{margin:8px 0 0;padding-left:18px}
+.pie{text-align:center;color:var(--suave);font-size:12.5px;padding:6px 0 26px}
+mark{background:#ffe9a8;color:#3a2c00;padding:0 2px;border-radius:3px}
+section.sec{background:var(--tarjeta);border:1px solid var(--borde);border-radius:16px;
+  padding:20px 20px 16px;margin:0 0 16px;box-shadow:var(--sombra);scroll-margin-top:88px}
+section.sec h2{margin:0 0 4px;font-size:20px;display:flex;align-items:center;gap:8px}
+section.sec .resumen{color:var(--suave);font-size:14px;margin:0 0 12px}
+.stage{position:relative;margin:0 0 14px;border:1px solid var(--borde);border-radius:12px;
+  overflow:hidden;background:var(--tarjeta2)}
+.stage img{width:100%;height:auto;display:block}
+.marcadores{position:absolute;inset:0}
+.marcador{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;
+  border-radius:50%;border:2px solid #fff;background:rgba(91,63,224,.85);
+  color:#fff;font-size:12px;font-weight:700;line-height:1;padding:0;
+  display:flex;align-items:center;justify-content:center;z-index:2;cursor:pointer;
+  box-shadow:0 1px 4px rgba(0,0,0,.35);font-variant-numeric:tabular-nums}
+.marcador:hover,.marcador:focus-visible{transform:translate(-50%,-50%) scale(1.2);background:var(--acento);outline:none}
+.marcador.activo{background:var(--peligro,#c62b3c)}
+.aviso-etiquetas{font-size:13px;color:var(--suave);margin:0 0 10px}
+.ficha{border:1px solid var(--borde);border-radius:12px;padding:12px 14px;margin:0 0 10px;
+  background:var(--tarjeta);scroll-margin-top:96px}
+.ficha:target{border-color:var(--acento);box-shadow:0 0 0 3px rgba(124,58,237,.18)}
+.ficha h3{margin:0 0 2px;font-size:16px;display:flex;align-items:center;gap:8px}
+.ficha .tipo{font-size:11.5px;font-weight:600;color:var(--acento);background:var(--tarjeta2);
+  border:1px solid var(--borde);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.ficha dl{margin:8px 0 0;display:grid;grid-template-columns:minmax(90px,150px) 1fr;gap:4px 12px}
+.ficha dt{font-size:12.5px;font-weight:700;color:var(--suave)}
+.ficha dd{margin:0;font-size:13.5px}
+@media (max-width:900px){
+  .man-layout{grid-template-columns:1fr;padding:14px 12px 34px}
+  #btn-menu{display:inline-flex;align-items:center;gap:7px}
+  .man-cab .sub{display:none}
+  .man-herra input[type=search]{min-width:120px;flex:1}
+  aside.indice{position:fixed;inset:0 auto 0 0;width:min(19em,84dvw);z-index:80;
+    border-radius:0 16px 16px 0;max-height:none;transform:translateX(-102%);
+    transition:transform .22s ease;border-right:1px solid var(--borde)}
+  aside.indice.abierto{transform:none}
+  #btn-cierre{display:block}
+  section.sec{padding:16px 14px 12px}
+  .ficha dl{grid-template-columns:1fr;gap:2px}
+}
+@media (prefers-reduced-motion:reduce){aside.indice{transition:none}}
+@media print{
+  header.man-cab,.man-herra,#btn-menu,#btn-cierre,.cortina,aside.indice,.busqueda{display:none!important}
+  .man-layout{grid-template-columns:1fr;padding:0;max-width:none}
+  body{background:#fff}body::before{display:none}
+  section.sec{border:0;box-shadow:none;border-radius:0;padding:0 0 8px;page-break-inside:avoid;margin:0 0 14px}
+  .marcadores{display:none}
+}
+</style>
+<script>
+/* El tema, antes de pintar: la misma regla por hora que la app y el manual. */
+(function () {
+  var CLAVE = "mds_tema", t = "auto";
+  try { t = localStorage.getItem(CLAVE) || "auto"; } catch (e) {}
+  if (t !== "dia" && t !== "noche") {
+    var h = new Date().getHours();
+    t = (h >= 7 && h < 20) ? "dia" : "noche";
+  }
+  document.documentElement.setAttribute("data-tema", t);
+})();
+</script>
+</head>
+<body>
+<header class="man-cab">
+  <div class="man-caja">
+    <div style="display:flex;align-items:center;gap:10px;min-width:0">
+      <button id="btn-menu" aria-controls="indice" aria-expanded="false" aria-label="Abrir el índice">☰ <span data-mk="man_indice">Índice</span></button>
+      <div style="min-width:0">
+        <h1>🎛️ <span data-mk="ref_titulo">Referencia de controles</span></h1>
+        <p class="sub"><span data-mk="ref_sub">489 controles de la interfaz, explicados uno por uno</span> · <span id="ref-version"></span></p>
+      </div>
+    </div>
+    <div class="man-herra">
+      <input type="search" id="buscar-input" aria-label="Buscar en la referencia">
+      <select id="sel-idioma" aria-label="Idioma de la referencia">
+        <option value="es">ES</option><option value="ca">CA</option>
+        <option value="eu">EU</option><option value="gl">GL</option>
+      </select>
+      <select id="sel-tema" aria-label="Modo de color">
+        <option value="auto" data-mk="man_auto">Auto</option>
+        <option value="dia" data-mk="man_dia">Día</option>
+        <option value="noche" data-mk="man_noche">Noche</option>
+      </select>
+      <button class="man-btn2" id="btn-imprimir" data-mk="man_imprimir">Imprimir</button>
+      <a class="man-btn" id="btn-volver" href="index.html" data-mk="ref_volver">← Volver al manual</a>
+    </div>
+  </div>
+</header>
+<div class="cortina" id="cortina" hidden></div>
+<div class="man-layout">
+  <aside class="indice" id="indice" aria-label="Índice de la referencia">
+    <div class="indice-cab">
+      <h2 data-mk="man_indice">Índice</h2>
+      <button id="btn-cierre" aria-label="Cerrar el índice">✕</button>
+    </div>
+    <ol id="indice-lista"></ol>
+    <p class="pie" style="text-align:left;padding:10px 4px 0" data-mk="ref_nota">Cada ficha dice qué es el control, dónde está, qué hace, para qué sirve y cómo se usa.</p>
+  </aside>
+  <main>
+    <div class="busqueda" id="busqueda">
+      <strong data-mk="ref_resultados">Controles que lo tratan</strong>
+      <ul id="busqueda-lista"></ul>
+    </div>
+    <div id="secciones"></div>
+    <p class="pie" data-mk="ref_pie">Referencia de controles de SkateDS · las fichas salen de la documentación de la interfaz y están traducidas a los cuatro idiomas.</p>
+  </main>
+</div>
+<script src="dic_manual.js?v=15.20.38"></script>
+<script src="referencia-data.js?v=15.20.38"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var D = window.MANUAL_REF || { ui: {}, campos: {}, secciones: {}, pantallas: {} };
+  var IDIOMAS = ["es", "ca", "eu", "gl"];
+  var TIPOS = {
+    Boton: "Botón", Etiqueta: "Etiqueta", CampoTexto: "Campo de texto",
+    Selector: "Selector", AreaTexto: "Área de texto", SelectorFichero: "Selector de archivos",
+    Lienzo: "Lienzo", CampoNum: "Campo numérico", CampoBusq: "Campo de búsqueda",
+    CampoEntrada: "Campo de entrada", Grafico: "Gráfico SVG", Casilla: "Casilla de verificación",
+    Panel: "Panel", Aviso: "Aviso", Indicador: "Indicador"
+  };
+  var TIPO_MAP = { "Botón": "Boton", "Etiqueta": "Etiqueta", "Campo de texto": "CampoTexto",
+    "Selector": "Selector", "Área de texto": "AreaTexto", "Selector de archivos": "SelectorFichero",
+    "Lienzo": "Lienzo", "Campo numérico": "CampoNum", "Campo de búsqueda": "CampoBusq",
+    "Campo de entrada": "CampoEntrada", "Gráfico SVG": "Grafico",
+    "Casilla de verificación": "Casilla", "Panel": "Panel", "Aviso": "Aviso", "Indicador": "Indicador" };
+  var CAMPOS = ["que_es", "donde_esta", "que_hace", "para_que_sirve", "como_se_usa",
+                "resultado", "limitaciones"];
+
+  /* ---------- idioma ---------- */
+  var original = {};
+  $$("[data-mk]").forEach(function (el) { original[el.getAttribute("data-mk")] = el.innerHTML; });
+  function txt(clave, lang) {
+    var d = ((window.MANUAL || {})[lang] || {})[clave];
+    if (d !== undefined && d !== null) return d;
+    return original[clave] !== undefined ? original[clave] : "";
+  }
+  var idioma = "es";
+  try {
+    var g = localStorage.getItem("mds_manual_idioma");
+    if (IDIOMAS.indexOf(g) >= 0) idioma = g;
+  } catch (e) {}
+  function ui(k, lang) { var v = (D.ui[lang] || D.ui.es || {})[k]; return v === undefined ? "" : v; }
+  function campo(k, lang) { var v = (D.campos[lang] || D.campos.es || {})[k]; return v === undefined ? k : v; }
+  function nombre(c, lang) {
+    return lang === "ca" ? (c.nca || c.n) : lang === "gl" ? (c.ngl || c.n)
+         : lang === "eu" ? (c.neu || c.n) : c.n;
+  }
+  function tipo(c, lang) {
+    var k = TIPO_MAP[c.t];
+    if (!k) return c.t;
+    return txt("ref_tipo_" + k, lang) || c.t;
+  }
+  var Y = "&"; var ENT = {"&": Y + "amp;", "<": Y + "lt;", ">": Y + "gt;",
+    '"': Y + "quot;", "'": Y + "#39;"};
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (m) { return ENT[m]; });
+  }
+
+  /* ---------- pintar ---------- */
+  var orden = Object.keys(D.secciones.es || D.pantallas);
+  function pintar() {
+    var cont = $("#secciones");
+    cont.innerHTML = "";
+    var idx = $("#indice-lista");
+    idx.innerHTML = "";
+    orden.forEach(function (sid, pos) {
+      var sec = (D.secciones[idioma] || D.secciones.es)[sid] || {};
+      var pant = D.pantallas[sid] || { controles: [] };
+      var s = document.createElement("section");
+      s.className = "sec"; s.id = "sec-" + sid;
+      var html = '<h2><span>' + esc(pant.icono || "") + '</span>' +
+        esc(sec.titulo || sid) + '</h2>' +
+        '<p class="resumen">' + esc(sec.resumen || "") + '</p>';
+      if (pant.captura) {
+        html += '<div class="stage"><img loading="lazy" src="img/capturas/' + esc(pant.captura) +
+          '" alt="' + esc(sec.titulo || sid) + '"><div class="marcadores">';
+        pant.controles.forEach(function (c, i) {
+          if (c.fuera) return;
+          html += '<button class="marcador" data-ficha="' + sid + "-" + c.id +
+            '" style="left:' + c.l + "%;top:" + c.p + '%" ' +
+            'title="' + esc(nombre(c, idioma)) + '" aria-label="' + esc(nombre(c, idioma)) + '">' +
+            (i + 1) + "</button>";
+        });
+        html += "</div></div>";
+        html += '<p class="aviso-etiquetas">' + esc(ui("pulsa_numero", idioma)) + "</p>";
+      }
+      pant.controles.forEach(function (c) {
+        var f = (c.f || {})[idioma] || (c.f || {}).es || {};
+        html += '<article class="ficha" id="' + sid + "-" + c.id + '"><h3>' +
+          esc(nombre(c, idioma)) + ' <span class="tipo">' + esc(tipo(c, idioma)) + "</span></h3><dl>";
+        CAMPOS.forEach(function (k) {
+          if (f[k]) html += "<dt>" + esc(campo(k, idioma)) + "</dt><dd>" + esc(f[k]) + "</dd>";
+        });
+        html += "</dl></article>";
+      });
+      s.innerHTML = html;
+      cont.appendChild(s);
+      var li = document.createElement("li");
+      var a = document.createElement("a");
+      a.href = "#sec-" + sid; a.setAttribute("data-cap", "sec-" + sid);
+      a.innerHTML = '<span class="num">' + (pos + 1) + "</span>" + esc(sec.titulo || sid);
+      li.appendChild(a); idx.appendChild(li);
+    });
+    // los marcadores llevan a su ficha
+    $$(".marcador").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var el = document.getElementById(b.getAttribute("data-ficha"));
+        if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" });
+          el.style.boxShadow = "0 0 0 3px rgba(124,58,237,.35)";
+          setTimeout(function () { el.style.boxShadow = ""; }, 1600); }
+      });
+    });
+    activar();
+  }
+
+  /* ---------- buscador ---------- */
+  function buscar(q) {
+    var caja = $("#busqueda"), ul = $("#busqueda-lista");
+    q = (q || "").trim().toLowerCase();
+    if (q.length < 2) { caja.classList.remove("on"); ul.innerHTML = ""; return; }
+    var encontrados = [];
+    orden.forEach(function (sid) {
+      var pant = D.pantallas[sid] || { controles: [] };
+      pant.controles.forEach(function (c) {
+        var f = (c.f || {})[idioma] || (c.f || {}).es || {};
+        var todo = nombre(c, idioma) + " " + (c.t || "") + " " +
+          CAMPOS.map(function (k) { return f[k] || ""; }).join(" ");
+        if (todo.toLowerCase().indexOf(q) >= 0) {
+          var sec = (D.secciones[idioma] || D.secciones.es)[sid] || {};
+          encontrados.push([sid + "-" + c.id, nombre(c, idioma), sec.titulo || sid]);
+        }
+      });
+    });
+    ul.innerHTML = "";
+    if (!encontrados.length) {
+      ul.innerHTML = "<li>" + esc(ui("sin_resultados", idioma).replace("{q}", q)) + "</li>";
+    } else {
+      encontrados.slice(0, 60).forEach(function (e) {
+        var li = document.createElement("li");
+        var a = document.createElement("a");
+        a.href = "#" + e[0];
+        a.textContent = e[1] + " — " + e[2];
+        li.appendChild(a); ul.appendChild(li);
+      });
+      if (encontrados.length > 60) {
+        var li = document.createElement("li");
+        li.textContent = "+ " + (encontrados.length - 60) + " " + ui("controles", idioma).trim();
+        ul.appendChild(li);
+      }
+    }
+    caja.classList.add("on");
+  }
+
+  /* ---------- índice activo ---------- */
+  function activar() {
+    var y = window.scrollY + 130, mejor = -1, actual = null;
+    $$("section.sec").forEach(function (s) {
+      if (s.offsetTop <= y && s.offsetTop >= mejor) { mejor = s.offsetTop; actual = s.id; }
+    });
+    $$("#indice-lista a").forEach(function (a) {
+      var es = a.getAttribute("data-cap") === actual;
+      a.classList.toggle("activo", es);
+      if (es) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+    });
+  }
+  window.addEventListener("scroll", activar, { passive: true });
+  window.addEventListener("resize", activar);
+
+  /* ---------- cajón del móvil ---------- */
+  var indice = $("#indice"), btnMenu = $("#btn-menu"), btnCierre = $("#btn-cierre"),
+      cortina = $("#cortina"), main = $("main"), cabecera = $("header.man-cab");
+  var mq = window.matchMedia("(max-width: 900px)");
+  var esMovil = function () { return mq.matches; };
+  function abrir() {
+    if (!esMovil()) return;
+    indice.classList.add("abierto"); indice.removeAttribute("aria-hidden");
+    indice.setAttribute("aria-modal", "true"); cortina.hidden = false;
+    if (main) main.inert = true; if (cabecera) cabecera.inert = true;
+    btnMenu.setAttribute("aria-expanded", "true"); btnCierre.focus({ preventScroll: true });
+  }
+  function cerrar(v) {
+    if (!indice.classList.contains("abierto")) return;
+    indice.classList.remove("abierto"); cortina.hidden = true;
+    if (main) main.inert = false; if (cabecera) cabecera.inert = false;
+    btnMenu.setAttribute("aria-expanded", "false");
+    if (esMovil()) { indice.setAttribute("aria-hidden", "true"); indice.removeAttribute("aria-modal"); }
+    if (v !== false) btnMenu.focus({ preventScroll: true });
+  }
+  btnMenu.addEventListener("click", abrir);
+  btnCierre.addEventListener("click", function () { cerrar(); });
+  cortina.addEventListener("click", function () { cerrar(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") cerrar(); });
+  $("#indice-lista").addEventListener("click", function (e) {
+    if (e.target.closest("a") && esMovil()) cerrar(false);
+  });
+  if (mq.addEventListener) mq.addEventListener("change", function () { if (!esMovil()) cerrar(false); });
+
+  /* ---------- modo de color ---------- */
+  var CLAVE_TEMA = "mds_tema", selTema = $("#sel-tema");
+  function temaGuardado() {
+    try { var v = localStorage.getItem(CLAVE_TEMA); return (v === "dia" || v === "noche") ? v : "auto"; }
+    catch (e) { return "auto"; }
+  }
+  function esDeDia() { var h = new Date().getHours(); return h >= 7 && h < 20; }
+  function resolver(v) { return (v === "dia" || v === "noche") ? v : (esDeDia() ? "dia" : "noche"); }
+  function aplicarTema(v) {
+    document.documentElement.setAttribute("data-tema", resolver(v));
+    if (selTema && selTema.value !== v) selTema.value = v;
+  }
+  selTema.value = temaGuardado();
+  selTema.addEventListener("change", function () {
+    var v = selTema.value;
+    try { if (v === "auto") localStorage.removeItem(CLAVE_TEMA);
+      else localStorage.setItem(CLAVE_TEMA, v); } catch (e) {}
+    aplicarTema(v);
+  });
+  setInterval(function () { if (temaGuardado() === "auto") aplicarTema("auto"); }, 60000);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && temaGuardado() === "auto") aplicarTema("auto");
+  });
+
+  /* ---------- textos e idioma ---------- */
+  function aplicar(lang) {
+    idioma = IDIOMAS.indexOf(lang) >= 0 ? lang : "es";
+    $$("[data-mk]").forEach(function (el) { el.innerHTML = txt(el.getAttribute("data-mk"), idioma); });
+    document.documentElement.setAttribute("lang", idioma);
+    var v = $("#buscar-input").value; if (v) buscar(v);
+    pintar();
+  }
+  var sel = $("#sel-idioma");
+  sel.value = idioma;
+  sel.addEventListener("change", function () {
+    try { localStorage.setItem("mds_manual_idioma", sel.value); } catch (e) {}
+    aplicar(sel.value);
+  });
+  $("#buscar-input").setAttribute("placeholder", ui("buscar_ph", idioma));
+  $("#buscar-input").addEventListener("input", function (e) { buscar(e.target.value); });
+  $("#btn-imprimir").addEventListener("click", function () { window.print(); });
+
+  fetch("../version.txt", { cache: "no-store" })
+    .then(function (r) { return r.text(); })
+    .then(function (v) {
+      v = (v || "").trim();
+      var el = $("#ref-version");
+      if (el && v) el.textContent = "v" + v;
+    }).catch(function () {});
+  aplicar(idioma);
+})();
+</script>
+</body>
+</html>

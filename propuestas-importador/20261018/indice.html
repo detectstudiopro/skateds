@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>MusicDetectStudio — Cuatro propuestas del importador de URL</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#eef1f4;color:#222}
+header{padding:1rem 1.25rem;background:#111;color:#fff}
+header h1{margin:0;font-size:1.05rem}
+header p{margin:.35rem 0 0;font-size:.82rem;color:#bbb}
+.rejilla{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem;padding:1rem}
+.tarjeta{background:#fff;border:1px solid #d7dde3;border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.tarjeta h2{margin:0;padding:.6rem .8rem;font-size:.9rem;background:#f6f8fa;border-bottom:1px solid #e6eaee}
+.tarjeta p{margin:0;padding:.5rem .8rem;font-size:.78rem;color:#555;border-bottom:1px solid #eef1f4}
+.tarjeta iframe{width:100%;height:520px;border:0;flex:1;background:#fafafa}
+.tarjeta a.abrir{display:block;text-align:center;padding:.5rem;font-size:.78rem;color:#5b3fe0;text-decoration:none}
+.tarjeta a.abrir:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<header>
+  <h1>Importador de URL — cinco propuestas visuales</h1>
+  <p>Escribe una URL de YouTube para ver el aviso condicional; escribe cualquier otra para ver el estado sin aviso.</p>
+</header>
+<div class="rejilla">
+  <div class="tarjeta"><h2>Opción 1 — Compacta y lineal</h2><p>Una sola columna: URL+botón en fila, aviso, previsualización y destinos en una única fila agrupada.</p><iframe src="opcion1.html"></iframe><a class="abrir" href="opcion1.html" target="_blank">Abrir a pantalla completa</a></div>
+  <div class="tarjeta"><h2>Opción 2 — Bloques diferenciados</h2><p>Cuatro bloques con título (Fuente, Previsualización, Descargas, Añadir a…). Separación clara sin tarjetas gigantes.</p><iframe src="opcion2.html"></iframe><a class="abrir" href="opcion2.html" target="_blank">Abrir a pantalla completa</a></div>
+  <div class="tarjeta"><h2>Opción 3 — Dos zonas equilibradas</h2><p>Dos columnas: izquierda fuente+previsualización, derecha acciones+destinos. Se apila en pantallas estrechas.</p><iframe src="opcion3.html"></iframe><a class="abrir" href="opcion3.html" target="_blank">Abrir a pantalla completa</a></div>
+  <div class="tarjeta"><h2>Opción 4 — Máximo aprovechamiento</h2><p>Previsualización a la izquierda y acciones apiladas a la derecha; densidad alta sin perder legibilidad.</p><iframe src="opcion4.html"></iframe><a class="abrir" href="opcion4.html" target="_blank">Abrir a pantalla completa</a></div>
+  <div class="tarjeta"><h2>Opción 5 — Bloques + dos zonas equilibradas</h2><p>Combina lo mejor de la 2 y la 3: bloques con título (Fuente, Previsualización, Descargas, Añadir a…) dentro de una rejilla de dos zonas equilibradas. Se apila en pantallas estrechas.</p><iframe src="opcion5.html"></iframe><a class="abrir" href="opcion5.html" target="_blank">Abrir a pantalla completa</a></div>
+</div>
+</body>
+</html>

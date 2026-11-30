@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="es" data-tema="dia">
+<head>
+<meta charset="utf-8">
+<title>Ejemplos de opciones — botones y pestañas móviles</title>
+<style>
+  :root {
+    --acento: #5b3fe0;      /* morado día */
+    --acento2: #0f9d80;     /* turquesa día */
+    --texto: #1c1f27;
+    --fondo: #e9ebf2;       /* gris estándar de la app */
+    --papel: #f6f7fb;
+  }
+  :root[data-tema="noche"] {
+    --acento: #7c5cff;
+    --acento2: #21c8a5;
+    --texto: #e8eaf2;
+    --fondo: #3a3f52;
+    --papel: #22252f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px; background: var(--papel); color: var(--texto);
+    font: 14px/1.5 'Segoe UI', Tahoma, Arial, sans-serif;
+  }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 34px 0 6px; padding-top: 18px; border-top: 2px solid var(--acento); }
+  h3 { font-size: 14px; margin: 18px 0 8px; color: var(--acento); }
+  .sub { color: #7a8093; margin: 0 0 8px; }
+  .tema { position: fixed; top: 12px; right: 12px; z-index: 5; }
+  .tema button {
+    background: var(--acento); color: #fff; border: 0; border-radius: 8px;
+    padding: 8px 14px; font-size: 14px; cursor: pointer;
+  }
+
+  /* ======= Tarjetas de ejemplo ======= */
+  .tarjeta {
+    background: #fff; color: #1c1f27; border: 1px solid #d5d9e6;
+    border-radius: 10px; padding: 16px; margin: 10px 0 20px;
+    max-width: 760px;
+  }
+  .tarjeta .etiqueta {
+    display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .4px;
+    background: var(--acento); color: #fff; border-radius: 999px;
+    padding: 3px 12px; margin-bottom: 10px;
+  }
+  .fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
+
+  /* Botones reales de la app (copiados de css/estilo.css) */
+  .btn-std {
+    background: var(--fondo); color: #1c1f27; border: 1px solid #c9cfe0;
+    border-radius: 8px; padding: 8px 14px; font-size: 14px; cursor: pointer;
+    min-height: 34px;
+  }
+  .btn-std:hover { background: #dde1ee; }
+  .btn-primario {
+    background: var(--acento); color: #fff; border: 1px solid transparent;
+    border-radius: 8px; padding: 8px 14px; font-size: 14px; cursor: pointer;
+    min-height: 34px; font-weight: 600;
+  }
+  .btn-peligro { background: none; color: #e8555f; border: 1px solid #e8555f; border-radius: 8px; padding: 8px 14px; font-size: 14px; cursor: pointer; }
+  .btn-transporte-verde { background: #27ae60; color: #fff; border: 1px solid #186a3c; border-radius: 3px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
+  .btn-transporte-naranja { background: #f39c12; color: #fff; border: 1px solid #9c6509; border-radius: 3px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
+  .btn-transporte-rojo { background: #e74c3c; color: #fff; border: 1px solid #94302a; border-radius: 3px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
+
+  /* ------- Opción 1A: morado en toda la app ------- */
+  .op1A .btn-std, .op1A .btn-secundario {
+    background: var(--acento); color: #fff; border: 1px solid rgba(255,255,255,.35);
+    border-radius: 8px; padding: 8px 14px; font-size: 14px; min-height: 34px;
+    cursor: pointer; font-weight: 600;
+  }
+  .op1A .btn-std:hover { filter: brightness(1.12); }
+  .op1A .btn-std:active { background: #4a30c6; }
+  .op1A .btn-std.activo { background: #4529c6; box-shadow: inset 0 2px 4px rgba(0,0,0,.25); }
+  .op1A .btn-std.sin-ico { background: #4529c6; }   /* estilo «activo oscuro» */
+
+  /* ------- Opción 1C: igualar al gris estándar ------- */
+  .op1C .btn-azul-antes { background: #c5d1ea; color: #000; border: 1px solid #8090a8; border-radius: 3px; padding: 3px 9px; font-size: 12px; min-height: 26px; cursor: pointer; }
+  .op1C .btn-gris-antes { background: #e9e9e9; color: #1c1f27; border: 1px solid #c8c8c8; border-radius: 3px; padding: 4px 10px; font-size: 13.6px; min-height: 29px; cursor: pointer; }
+
+  /* Comparación lado a lado */
+  .lado { display: flex; gap: 14px; flex-wrap: wrap; }
+  .lado > div { flex: 1 1 300px; min-width: 280px; }
+  .antes { border-left: 4px solid #e8555f; padding-left: 10px; }
+  .despues { border-left: 4px solid var(--acento2); padding-left: 10px; }
+  .marca { font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+  .antes .marca { color: #e8555f; }
+  .despues .marca { color: var(--acento2); }
+
+  /* ======= Simulación móvil 380 px ======= */
+  .movil {
+    width: 380px; height: 340px; overflow: hidden; position: relative;
+    border: 6px solid #11131c; border-radius: 18px; background: var(--papel);
+    margin: 12px 0;
+  }
+  .movil .pantalla { position: absolute; inset: 0; overflow: auto; }
+  .cabecera { position: sticky; top: 0; background: var(--papel); border-bottom: 1px solid #d5d9e6; z-index: 2; }
+  .logo-mov { font-size: 15px; font-weight: 700; padding: 8px 12px 4px; }
+  .logo-mov b { color: var(--acento); }
+  .pestanas-mov { display: flex; gap: 4px; padding: 6px 8px; }
+  .tab-mov {
+    display: flex; align-items: center; gap: 5px; flex: 0 0 auto;
+    background: var(--acento); color: #fff; border: 0; border-radius: 8px;
+    padding: 7px 10px; font-size: 13px; cursor: pointer; white-space: nowrap;
+  }
+  .tab-mov.inactivo { background: #555b73; }
+  .tab-mov.activo { background: #4529c6; font-weight: 700; }
+
+  /* 2A envolver */
+  .env-2A { flex-wrap: wrap; }
+  /* 2B scroll con aviso */
+  .env-2B { overflow-x: auto; scrollbar-width: none; }
+  .env-2B::-webkit-scrollbar { display: none; }
+  .corte-2B { position: relative; }
+  .corte-2B::after {
+    content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 42px;
+    background: linear-gradient(to right, transparent, var(--papel));
+    pointer-events: none; border-radius: 0 8px 8px 0;
+    box-shadow: inset -8px 0 12px -8px rgba(0,0,0,.45);
+  }
+  /* 2C solo iconos */
+  .env-2C { flex-wrap: wrap; }
+  .tab-mov.solo-ico { padding: 7px 9px; font-size: 16px; }
+
+  .contenido-falso { padding: 10px 12px; font-size: 12px; color: #7a8093; }
+  .contenido-falso .caja { height: 60px; background: #eef0f7; border: 1px dashed #c9cfe0; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+
+  .nota { font-size: 12.5px; color: #7a8093; margin-top: 6px; }
+  .pro { color: #0f9d80; font-weight: 600; }
+  .con { color: #e8555f; font-weight: 600; }
+  ul { margin: 6px 0; padding-left: 18px; }
+  li { margin: 3px 0; }
+</style>
+</head>
+<body>
+
+<div class="tema"><button onclick="var r=document.documentElement;r.setAttribute('data-tema', r.getAttribute('data-tema')==='dia'?'noche':'dia')">Cambiar día / noche</button></div>
+
+<h1>Ejemplos de las opciones</h1>
+<p class="sub">Galería de prueba · no toca la app · cambia día/noche con el botón de arriba a la derecha</p>
+
+<!-- ================= PREGUNTA 1: BOTONES ================= -->
+<h2>1 · Botones de la app (Editor musical, Multipista, Biblioteca…)</h2>
+<p class="sub">Lo que hay hoy, frente a cada opción. Ejemplos con los textos reales de la app.</p>
+
+<div class="tarjeta">
+  <span class="etiqueta">HOY (sin tocar)</span>
+  <p class="sub">Cada sección con su propio estilo: azul pálido en Editor, gris en Multipista, gris y morado en el resto.</p>
+  <div class="lado">
+    <div class="antes">
+      <span class="marca">Editor musical · hoy</span>
+      <div class="fila">
+        <button class="btn-azul-antes">💾 Guardar</button>
+        <button class="btn-azul-antes">⬆ Exportar WAV</button>
+        <button class="btn-azul-antes">➕ Añadir</button>
+      </div>
+      <span class="marca">Multipista · hoy</span>
+      <div class="fila">
+        <button class="btn-gris-antes">+ Importar audio…</button>
+        <button class="btn-gris-antes">Guardar</button>
+        <button class="btn-gris-antes">Alejar</button>
+      </div>
+      <span class="marca">Resto (Proyecto…) · hoy</span>
+      <div class="fila">
+        <button class="btn-primario">Nuevo proyecto</button>
+        <button class="btn-std">Abrir…</button>
+        <button class="btn-peligro">Borrar proyecto</button>
+      </div>
+    </div>
+  </div>
+  <p class="nota">Se ven distintos: <span class="con">3 tamaños, 3 radios, 3 fuentes y 2 colores de fondo diferentes</span>.</p>
+</div>
+
+<div class="tarjeta op1A">
+  <span class="etiqueta">OPCIÓN 1A · MORADO Y BLANCO EN TODA LA APP</span>
+  <p class="sub">Todos los botones con fondo lila/morado y letras blancas; tamaño único (alto 34, radio 8, fuente 14). Pasa el ratón y haz clic para ver los estados.</p>
+  <div class="lado">
+    <div class="despues">
+      <span class="marca">Botones normales (todas las secciones)</span>
+      <div class="fila">
+        <button class="btn-std">💾 Guardar</button>
+        <button class="btn-std">⬆ Exportar WAV</button>
+        <button class="btn-std">➕ Añadir</button>
+        <button class="btn-std">+ Importar audio…</button>
+      </div>
+      <span class="marca">Estado activo / pulsado (más oscuro)</span>
+      <div class="fila">
+        <button class="btn-std activo">Selección</button>
+        <button class="btn-std">Mover</button>
+        <button class="btn-std">Dibujo</button>
+      </div>
+      <span class="marca">Se conservan los semánticos</span>
+      <div class="fila">
+        <button class="btn-transporte-verde">▶</button>
+        <button class="btn-transporte-naranja">⏸</button>
+        <button class="btn-transporte-rojo">⏹</button>
+        <button class="btn-peligro">Borrar proyecto</button>
+        <button class="btn-primario">Nuevo proyecto</button>
+      </div>
+    </div>
+  </div>
+  <ul>
+    <li><span class="pro">✔</span> Homogéneo al 100 % y con la identidad morada de la app en todas partes.</li>
+    <li><span class="pro">✔</span> Un solo tamaño: más grande y cómodo también en móvil (44 px táctiles).</li>
+    <li><span class="con">✘</span> Al haber tanto morado, el botón principal ya no destaca tanto sobre el resto.</li>
+    <li><span class="con">✘</span> Cambia mucho el aspecto de la app entera (es el cambio más visible).</li>
+  </ul>
+</div>
+
+<div class="tarjeta op1A">
+  <span class="etiqueta">OPCIÓN 1B · MORADO SOLO EN LAS 3 SECCIONES</span>
+  <p class="sub">Igual que la A, pero solo dentro de Editor musical, Multipista y Biblioteca. El resto de la app se queda exactamente como hoy.</p>
+  <div class="lado">
+    <div class="antes">
+      <span class="marca">Resto de la app · se queda como hoy</span>
+      <div class="fila">
+        <button class="btn-primario">Nuevo proyecto</button>
+        <button class="btn-std">Abrir…</button>
+        <button class="btn-std">Guardar</button>
+      </div>
+    </div>
+    <div class="despues">
+      <span class="marca">Editor / Multipista / Biblioteca · pasan a morado</span>
+      <div class="fila op1A">
+        <button class="btn-std">💾 Guardar</button>
+        <button class="btn-std">⬆ Exportar WAV</button>
+        <button class="btn-std">+ Importar audio…</button>
+      </div>
+    </div>
+  </div>
+  <ul>
+    <li><span class="pro">✔</span> Arregla lo que señalaste sin mover el resto de la app.</li>
+    <li><span class="con">✘</span> Quedan dos estilos conviviendo: morado dentro de esas tres, gris en las demás.</li>
+  </ul>
+</div>
+
+<div class="tarjeta op1C">
+  <span class="etiqueta">OPCIÓN 1C · IGUALAR AL ESTILO GRIS ESTÁNDAR</span>
+  <p class="sub">Las tres secciones dejan su estilo propio y adoptan el estilo que ya usa el resto: gris, texto oscuro, fuente 14, radio 8, alto 34. Morado solo en el botón principal.</p>
+  <div class="lado">
+    <div class="antes">
+      <span class="marca">Antes (Editor musical)</span>
+      <div class="fila">
+        <button class="btn-azul-antes">💾 Guardar</button>
+        <button class="btn-azul-antes">⬆ Exportar WAV</button>
+        <button class="btn-azul-antes">➕ Añadir</button>
+      </div>
+      <span class="marca">Antes (Multipista)</span>
+      <div class="fila">
+        <button class="btn-gris-antes">+ Importar audio…</button>
+        <button class="btn-gris-antes">Guardar</button>
+      </div>
+    </div>
+    <div class="despues">
+      <span class="marca">Después (ambas, igual que el resto)</span>
+      <div class="fila">
+        <button class="btn-std">💾 Guardar</button>
+        <button class="btn-std">⬆ Exportar WAV</button>
+        <button class="btn-std">➕ Añadir</button>
+      </div>
+      <div class="fila">
+        <button class="btn-std">+ Importar audio…</button>
+        <button class="btn-std">Guardar</button>
+        <button class="btn-primario">Nuevo proyecto</button>
+      </div>
+    </div>
+  </div>
+  <ul>
+    <li><span class="pro">✔</span> Cambio mínimo de color: la app no se transforma, solo se uniforma.</li>
+    <li><span class="pro">✔</span> El botón principal morado sigue destacando.</li>
+    <li><span class="con">✘</span> No pone morado ni letras blancas (si querías eso explícitamente, esta no es la tuya).</li>
+  </ul>
+</div>
+
+<!-- ================= PREGUNTA 2: PESTAÑAS MÓVILES ================= -->
+<h2>2 · Menú de pestañas en móvil (380 px)</h2>
+<p class="sub">Hoy las 13 pestañas miden 1427 px y se cortan a la derecha. Cada opción, dentro de una pantalla de móvil simulada:</p>
+
+<h3>HOY · se corta a la derecha (scroll horizontal)</h3>
+<div class="movil"><div class="pantalla">
+  <div class="cabecera">
+    <div class="logo-mov">🎵 Music<b>Detect</b>Studio</div>
+    <div class="pestanas-mov env-2B corte-2B">
+      <button class="tab-mov activo">📁 Proyecto</button>
+      <button class="tab-mov inactivo">📜 Reglamento</button>
+      <button class="tab-mov inactivo">🎧 Música</button>
+      <button class="tab-mov inactivo">📚 Biblioteca</button>
+      <button class="tab-mov inactivo">🎼 Multipista</button>
+      <button class="tab-mov inactivo">🎵 Editor musical</button>
+      <button class="tab-mov inactivo">📈 Análisis</button>
+      <button class="tab-mov inactivo">✂️ Composición</button>
+      <button class="tab-mov inactivo">✅ Validación</button>
+      <button class="tab-mov inactivo">🩰 Coreografía</button>
+      <button class="tab-mov inactivo">⚡ Mapa energía</button>
+      <button class="tab-mov inactivo">🏁 Resultado</button>
+      <button class="tab-mov inactivo">🛠 Admin</button>
+    </div>
+  </div>
+  <div class="contenido-falso"><div class="caja">Contenido de la sección</div></div>
+</div></div>
+<p class="nota"><span class="con">✘</span> «Editor musical» se parte por la mitad y «Análisis» ni se ve: da la impresión de estar roto. <span class="pro">✔</span> Ocupa solo una fila.</p>
+
+<h3>OPCIÓN 2A · Envolver en varias filas (se ven todas)</h3>
+<div class="movil"><div class="pantalla">
+  <div class="cabecera">
+    <div class="logo-mov">🎵 Music<b>Detect</b>Studio</div>
+    <div class="pestanas-mov env-2A">
+      <button class="tab-mov activo">📁 Proyecto</button>
+      <button class="tab-mov inactivo">📜 Reglamento</button>
+      <button class="tab-mov inactivo">🎧 Música</button>
+      <button class="tab-mov inactivo">📚 Biblioteca</button>
+      <button class="tab-mov inactivo">🎼 Multipista</button>
+      <button class="tab-mov inactivo">🎵 Editor musical</button>
+      <button class="tab-mov inactivo">📈 Análisis</button>
+      <button class="tab-mov inactivo">✂️ Composición</button>
+      <button class="tab-mov inactivo">✅ Validación</button>
+      <button class="tab-mov inactivo">🩰 Coreografía</button>
+      <button class="tab-mov inactivo">⚡ Mapa energía</button>
+      <button class="tab-mov inactivo">🏁 Resultado</button>
+      <button class="tab-mov inactivo">🛠 Admin</button>
+    </div>
+  </div>
+  <div class="contenido-falso"><div class="caja">Contenido de la sección</div></div>
+</div></div>
+<p class="nota"><span class="pro">✔</span> Se ven todas sin scroll y se puede pulsar cualquiera al instante. <span class="con">✘</span> La cabecera fija ocupa más alto (unas 3 filas ≈ 130 px) y resta sitio al contenido.</p>
+
+<h3>OPCIÓN 2B · Dejar el scroll + aviso de que hay más</h3>
+<div class="movil"><div class="pantalla">
+  <div class="cabecera">
+    <div class="logo-mov">🎵 Music<b>Detect</b>Studio</div>
+    <div class="pestanas-mov env-2B corte-2B" style="mask-image:none">
+      <button class="tab-mov activo">📁 Proyecto</button>
+      <button class="tab-mov inactivo">📜 Reglamento</button>
+      <button class="tab-mov inactivo">🎧 Música</button>
+      <button class="tab-mov inactivo">📚 Biblioteca</button>
+      <button class="tab-mov inactivo">🎼 Multipista</button>
+      <button class="tab-mov inactivo">🎵 Editor musical</button>
+      <button class="tab-mov inactivo">📈 Análisis</button>
+      <button class="tab-mov inactivo">✂️ Composición</button>
+      <button class="tab-mov inactivo">✅ Validación</button>
+      <button class="tab-mov inactivo">🩰 Coreografía</button>
+      <button class="tab-mov inactivo">⚡ Mapa energía</button>
+      <button class="tab-mov inactivo">🏁 Resultado</button>
+      <button class="tab-mov inactivo">🛠 Admin</button>
+    </div>
+  </div>
+  <div class="contenido-falso"><div class="caja">Contenido de la sección</div></div>
+</div></div>
+<p class="nota">Es como hoy pero con una sombra/degradado en el borde derecho (visible en la foto sobre «Composición») que invita a deslizar. <span class="pro">✔</span> Una sola fila. <span class="con">✘</span> Las pestañas de la derecha siguen sin verse hasta que deslizas.</p>
+
+<h3>OPCIÓN 2C · Solo iconos (nombre al pulsar)</h3>
+<div class="movil"><div class="pantalla">
+  <div class="cabecera">
+    <div class="logo-mov">🎵 Music<b>Detect</b>Studio</div>
+    <div class="pestanas-mov env-2C">
+      <button class="tab-mov activo solo-ico" title="Proyecto">📁</button>
+      <button class="tab-mov inactivo solo-ico" title="Reglamento">📜</button>
+      <button class="tab-mov inactivo solo-ico" title="Música">🎧</button>
+      <button class="tab-mov inactivo solo-ico" title="Biblioteca">📚</button>
+      <button class="tab-mov inactivo solo-ico" title="Multipista">🎼</button>
+      <button class="tab-mov inactivo solo-ico" title="Editor musical">🎵</button>
+      <button class="tab-mov inactivo solo-ico" title="Análisis">📈</button>
+      <button class="tab-mov inactivo solo-ico" title="Composición">✂️</button>
+      <button class="tab-mov inactivo solo-ico" title="Validación">✅</button>
+      <button class="tab-mov inactivo solo-ico" title="Coreografía">🩰</button>
+      <button class="tab-mov inactivo solo-ico" title="Mapa energía">⚡</button>
+      <button class="tab-mov inactivo solo-ico" title="Resultado">🏁</button>
+      <button class="tab-mov inactivo solo-ico" title="Admin">🛠</button>
+    </div>
+  </div>
+  <div class="contenido-falso"><div class="caja">Contenido de la sección</div></div>
+</div></div>
+<p class="nota"><span class="pro">✔</span> Cabe en una sola fila y queda muy limpio. <span class="con">✘</span> Hay que adivinar qué es cada icono (el nombre solo aparece al mantener pulsado, y en algunos móviles no se ve).</p>
+
+<p class="sub" style="margin-top:26px">Responde, por ejemplo: <b>«1A y 2A»</b> · <b>«1C y 2B»</b>… y lo aplico a la app con copia de seguridad.</p>
+
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Propuesta 3: Dos zonas equilibradas</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;padding:1rem;background:#fafafa;color:#222}
+.contenido{max-width:640px;margin:0 auto}
+.zonas{display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:start}
+.zona{background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:1rem}
+.zona h3{margin:0 0 .75rem;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:#888}
+.input-url{width:100%;box-sizing:border-box;padding:.5rem .75rem;border:1px solid #ccc;border-radius:4px;font-size:.9rem}
+.btn-cargar{width:100%;margin-top:.5rem;padding:.5rem;font-size:.85rem;border:none;border-radius:4px;background:#1db954;color:#fff;cursor:pointer}
+.aviso{display:none;padding:.5rem .75rem;border-radius:3px;font-size:.8rem;margin-top:.5rem}
+.aviso.mostrar{display:block}
+.aviso.yt{background:#fff3cd;border-left:3px solid #ffc107;color:#856404}
+.aviso.otro{background:#d1e7dd;border-left:3px solid #198754;color:#0f5132}
+.prev{min-height:110px;background:#f5f5f5;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#666;font-size:.82rem;text-align:center;padding:.5rem;margin-top:.5rem}
+.grupo{margin-bottom:.9rem}
+.grupo-t{font-size:.68rem;text-transform:uppercase;color:#999;margin-bottom:.4rem}
+.fila{display:flex;gap:.5rem;flex-wrap:wrap}
+.btn{flex:1;min-width:120px;padding:.5rem .6rem;font-size:.8rem;border:1px solid #ccc;border-radius:4px;background:#fff;cursor:pointer}
+.btn.principal{background:#1db954;color:#fff;border-color:#1db954}
+.btn.destino{background:#f8f9fa;border-color:#dee2e6}
+.btn.destino:hover{border-color:#1db954;background:#e8f5e9}
+@media(max-width:560px){.zonas{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="contenido">
+<div class="zonas">
+  <div class="zona" id="zona1"><h3>Fuente y previsualización</h3><input type="url" class="input-url" id="url" placeholder="https://www.youtube.com/watch?v=...">
+  <button class="btn-cargar" id="cargar">Cargar URL</button>
+  <div class="aviso yt" id="aviso-yt"><strong>YouTube:</strong> El vídeo está bien, pero YouTube no lo reproduce en páginas servidas desde una IP. <a href="#" id="enlace-alt">Ver en el navegador</a>.</div>
+  <div class="aviso otro" id="aviso-otro">URL de otra fuente, sin restricciones de IP.</div>
+  <div class="prev" id="prev">Aún no hay nada que previsualizar</div></div>
+  <div class="zona" id="zona2"><h3>Acciones</h3><div class="grupo">
+    <div class="grupo-t">Descargas</div>
+    <div class="fila">
+      <button class="btn principal" data-dl="mp3">Descargar en MP3</button>
+      <button class="btn" data-dl="video">Descargar vídeo</button>
+    </div>
+  </div>
+  <div class="grupo">
+    <div class="grupo-t">Añadir a…</div>
+    <div class="fila">
+      <button class="btn destino" data-destino="musica">Añadir a Música</button>
+      <button class="btn destino" data-destino="editor">Añadir al Editor musical</button>
+      <button class="btn destino" data-destino="multipista">Añadir a Multipista</button>
+      <button class="btn destino" data-destino="proyecto">Añadir al proyecto</button>
+    </div>
+  </div></div>
+</div>
+</div>
+<script>const avisoYT=document.getElementById('aviso-yt'),avisoOtro=document.getElementById('aviso-otro');
+const prev=document.getElementById('prev'),input=document.getElementById('url');
+function cargar(){
+  const u=input.value.trim(); if(!u)return;
+  const yt=/youtube\.com|youtu\.be/.test(u);
+  avisoYT.classList.toggle('mostrar',yt);
+  avisoOtro.classList.toggle('mostrar',!yt);
+  prev.textContent=yt?'URL de YouTube detectada. Usa el enlace alternativo para escucharlo.':'URL reconocida como fuente externa.';
+}
+document.getElementById('cargar').onclick=cargar;
+input.addEventListener('keyup',e=>{if(e.key==='Enter')cargar()});
+document.querySelectorAll('.btn.destino').forEach(b=>b.onclick=()=>{prev.textContent='Destino "'+b.dataset.destino+'" (simulación)';});</script>
+</body>
+</html>

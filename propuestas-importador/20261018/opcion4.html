@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Propuesta 4: Máximo aprovechamiento del espacio</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;padding:.75rem;background:#fafafa;color:#222}
+.contenido{max-width:520px;margin:0 auto;background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:.85rem}
+.barra{display:flex;gap:.4rem;align-items:stretch}
+.input-url{flex:1;min-width:0;padding:.45rem .6rem;border:1px solid #ccc;border-radius:4px;font-size:.88rem}
+.btn-cargar{padding:0 .9rem;font-size:.82rem;border:none;border-radius:4px;background:#1db954;color:#fff;cursor:pointer;white-space:nowrap}
+.aviso{display:none;padding:.45rem .6rem;border-radius:3px;font-size:.78rem;margin-top:.45rem}
+.aviso.mostrar{display:block}
+.aviso.yt{background:#fff3cd;border-left:3px solid #ffc107;color:#856404}
+.aviso.otro{background:#d1e7dd;border-left:3px solid #198754;color:#0f5132}
+.cuerpo{display:grid;grid-template-columns:120px 1fr;gap:.6rem;margin-top:.6rem}
+.prev{background:#f5f5f5;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#666;font-size:.72rem;text-align:center;padding:.4rem;min-height:84px}
+.lado{display:flex;flex-direction:column;gap:.4rem}
+.grupo-t{font-size:.65rem;text-transform:uppercase;letter-spacing:.04em;color:#999}
+.fila{display:flex;gap:.4rem;flex-wrap:wrap}
+.btn{flex:1;min-width:88px;padding:.42rem .5rem;font-size:.74rem;border:1px solid #ccc;border-radius:4px;background:#fff;cursor:pointer}
+.btn.principal{background:#1db954;color:#fff;border-color:#1db954}
+.btn.destino{background:#f8f9fa;border-color:#dee2e6}
+.btn.destino:hover{border-color:#1db954;background:#e8f5e9}
+@media(max-width:430px){.cuerpo{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="contenido">
+<div class="barra">
+  <input type="url" class="input-url" id="url" placeholder="https://www.youtube.com/watch?v=...">
+  <button class="btn-cargar" id="cargar">Cargar URL</button>
+</div>
+<div class="aviso yt" id="aviso-yt"><strong>YouTube:</strong> El vídeo está bien, pero YouTube no lo reproduce en páginas servidas desde una IP. <a href="#" id="enlace-alt">Ver en el navegador</a>.</div>
+<div class="aviso otro" id="aviso-otro">URL de otra fuente, sin restricciones de IP.</div>
+<div class="cuerpo">
+  <div class="prev" id="prev">Aún no hay nada que previsualizar</div>
+  <div class="lado">
+    <div>
+      <div class="grupo-t">Descargas</div>
+      <div class="fila">
+        <button class="btn principal" data-dl="mp3">Descargar en MP3</button>
+        <button class="btn" data-dl="video">Descargar vídeo</button>
+      </div>
+    </div>
+    <div>
+      <div class="grupo-t">Añadir a…</div>
+      <div class="fila">
+        <button class="btn destino" data-destino="musica">Añadir a Música</button>
+        <button class="btn destino" data-destino="editor">Añadir al Editor musical</button>
+        <button class="btn destino" data-destino="multipista">Añadir a Multipista</button>
+        <button class="btn destino" data-destino="proyecto">Añadir al proyecto</button>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<script>const avisoYT=document.getElementById('aviso-yt'),avisoOtro=document.getElementById('aviso-otro');
+const prev=document.getElementById('prev'),input=document.getElementById('url');
+function cargar(){
+  const u=input.value.trim(); if(!u)return;
+  const yt=/youtube\.com|youtu\.be/.test(u);
+  avisoYT.classList.toggle('mostrar',yt);
+  avisoOtro.classList.toggle('mostrar',!yt);
+  prev.textContent=yt?'URL de YouTube detectada. Usa el enlace alternativo para escucharlo.':'URL reconocida como fuente externa.';
+}
+document.getElementById('cargar').onclick=cargar;
+input.addEventListener('keyup',e=>{if(e.key==='Enter')cargar()});
+document.querySelectorAll('.btn.destino').forEach(b=>b.onclick=()=>{prev.textContent='Destino "'+b.dataset.destino+'" (simulación)';});</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+ "version": 1,
+ "nota": "Biblioteca de referencia del detector de tempo (punto 27.1). Un detector sin casos con el BPM anotado a mano es una opinión. Los casos sintéticos se generan por código y son el MEJOR caso posible; los reales son los que deciden si el detector sirve.",
+ "reales": [],
+ "ejemplo_real": {
+  "id": "tema-01",
+  "fichero": "audio/tema-01.mp3",
+  "bpm_real": 128,
+  "compas_real": "4/4",
+  "tolerancia_bpm": 1.0,
+  "nota": "Anotado a mano con metrónomo, comprobando tres golpes seguidos con la palmada."
+ }
+}

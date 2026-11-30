@@ -1,0 +1,68 @@
+# SkateDS
+
+Aplicación web **autoalojada** para la gestión y el análisis de patinaje:
+vídeo, música e inteligencia artificial, con panel de administración, manual de
+usuario y copias de seguridad cifradas.
+
+Versión actual: **15.20.38**
+
+## Qué hace
+
+- **Servidor web sin dependencias de framework**: `ThreadingHTTPServer` de la
+  biblioteca estándar de Python, con API propia (JSON) y estáticos.
+- **Panel de administración** (`flm_admin.py`, `flm_arranque.py`, `js/motores/roles.js`):
+  gestión de usuarios y roles, configuración y diagnostico del sistema.
+- **Motor de vídeo** con `yt-dlp` vendorizado en `motor/`: importar desde URL,
+  separar y convertir pistas, medir audio (FFmpeg vía `imageio-ffmpeg`).
+- **Proveedores de música con IA** (`nucleo_ia/`): varios proveedores
+  configurables; documentación en `LEEME-IA.md`.
+- **Copias de seguridad cifradas** (`backup.py`): copia local + fichero de
+  secretos cifrado con OpenSSL, subida a Google Drive con rclone, verificación
+  del archivo subido y rotación configurable. Los avisos por correo se envían
+  **una vez por incidencia**, no una por intento.
+- **Contenido**: manual de usuario (`manual/`), capturas, reglamentos,
+  `content-sheets` e importador de propuestas.
+- **Multiidioma**: castellano, catalán, euskera, gallego e inglés.
+
+## Estructura
+
+```
+servidor.py        Servidor, API y aplicación (punto de entrada)
+flm_admin.py       Panel de administración
+flm_arranque.py    Arranque y comprobaciones de salud
+backup.py          Copias de seguridad cifradas a la nube
+motor/             yt-dlp vendorizado (motor de descarga)
+nucleo_ia/         Proveedores de música con IA
+js/ css/ img/      Frontend
+manual/            Manual de usuario
+docs/ reglamentos/ content-sheets/ capturas/
+scripts/           Utilidades (rotación de copias, etc.)
+```
+
+## Requisitos
+
+- Python 3.10+
+- Dependencias declaradas en `requirements.txt` (`yt-dlp`, `certifi`) y
+  `imageio-ffmpeg` para el trabajo con audio/vídeo.
+- `openssl` y `rclone` solo si se usan las copias de seguridad cifradas.
+
+## Puesta en marcha
+
+```bash
+pip install -r requirements.txt
+python3 servidor.py
+```
+
+Al primer arranque la aplicación crea su propia configuración y sus datos de
+gestión; no se incluye ninguna credencial en el repositorio.
+
+## Copias de seguridad
+
+`backup.py` genera una copia local, cifra los secretos con OpenSSL, la sube con
+`rclone`, **verifica** lo subido y rota las copias antiguas. La configuración
+(activo/inactivo, destino, cadencia, retención, cifrado) se gestiona desde el
+panel de administración.
+
+## Licencia
+
+MIT. Consulta [LICENSE](LICENSE).

@@ -1,0 +1,24 @@
+# Datos de gestión y credenciales (nunca en el repositorio)
+datos/
+mds_datos/
+*.key
+*.enc
+smtp.json
+rclone.conf
+usuarios.json
+novedades.json
+latido.json
+
+# Temporales y basura
+__pycache__/
+*.pyc
+.DS_Store
+*.log
+*.tmp
+*.bak
+*.wip
+.backup_tmp/
+
+# Binarios que se descargan o se instalan, no se versionan
+node_modules/
+.venv/

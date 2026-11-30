@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"/>
+  <title>COUPLE STYLE AND FREE DANCE CONTENT SHEET</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    /* ── Theme tokens (defaults = Theme 1 Olive-Green) ── */
+    :root {
+      --hdr-a:     #6b7d00;
+      --hdr-b:     #89a000;
+      --hdr-c:     #9db200;
+      --band-a:    #6b7d00;
+      --band-b:    #9db200;
+      --col-a:     #0277bd;
+      --col-b:     #0288d1;
+      --hdr-text:  #fff;
+      --band-text: #fff;
+      --col-text:  #fff;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f0f2f5;
+      margin: 0;
+      padding: 12px;
+      color: #263238;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 2px 14px rgba(0,0,0,.09);
+      margin-bottom: 16px;
+      overflow: hidden;
+      max-width: 860px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    /* ── Header row ── */
+    .hdrrow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(135deg, var(--hdr-a) 0%, var(--hdr-b) 55%, var(--hdr-c) 100%);
+      color: var(--hdr-text);
+      font-size: clamp(14px, 3vw, 20px);
+      font-weight: 700;
+      letter-spacing: .3px;
+      padding: 12px 16px;
+      min-height: 52px;
+    }
+    .hdrrow img { height: 36px; width: auto; flex-shrink: 0; }
+
+    /* ── Elements band ── */
+    .elements-band {
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      color: var(--band-text);
+      background: linear-gradient(90deg, var(--band-a), var(--band-b));
+      padding: 8px 0;
+    }
+
+    /* ── Inputs / selects ── */
+    .input {
+      display: block;
+      width: 100%;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: clamp(13px, 2.5vw, 15px);
+      padding: 7px 10px;
+      margin: 0;
+      border: 1.5px solid #cfd8dc;
+      border-radius: 6px;
+      background: #fff;
+      color: #263238;
+      transition: border-color .2s, box-shadow .2s;
+      -webkit-appearance: none;
+    }
+    .input:focus {
+      border-color: var(--col-b);
+      box-shadow: 0 0 0 3px rgba(2,136,209,.15);
+      outline: none;
+    }
+    .select {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: clamp(13px, 2.5vw, 15px);
+      width: 100%;
+      padding: 7px 8px;
+      border: 1.5px solid #cfd8dc;
+      border-radius: 6px;
+      background: #fff;
+      color: #263238;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23546e7a' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 30px;
+    }
+    .select:focus { border-color: var(--col-b); outline: none; }
+
+    /* ── Competitor details ── */
+    .details-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 14px 16px 0;
+    }
+    @media (max-width: 520px) {
+      .details-grid { grid-template-columns: 1fr; }
+    }
+    .details-grid .label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      color: #546e7a;
+      margin-bottom: 4px;
+    }
+
+    .music-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 10px 16px 14px;
+    }
+    @media (max-width: 520px) {
+      .music-row { grid-template-columns: 1fr; }
+    }
+
+    /* ── Column header strip ── */
+    .col-headers {
+      display: grid;
+      grid-template-columns: 38px 80px 1fr 1fr;
+      gap: 0 4px;
+      padding: 0 16px;
+    }
+    .col-hdr {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .7px;
+      color: var(--col-text);
+      background: linear-gradient(90deg, var(--col-a), var(--col-b));
+      padding: 7px 8px;
+      text-align: center;
+    }
+    .col-hdr-left { text-align: left; }
+
+    /* ── Element rows ── */
+    .el-row {
+      display: grid;
+      grid-template-columns: 38px 80px 1fr 1fr;
+      gap: 0 4px;
+      align-items: center;
+      padding: 5px 16px;
+      border-bottom: 1px solid #e8ecf0;
+      transition: background .15s;
+    }
+    .el-row:hover           { background: #e3f2fd; }
+    .el-row.even            { background: #f8fafc; }
+    .el-row.even:hover      { background: #e3f2fd; }
+    .el-row:last-child      { border-bottom: none; margin-bottom: 12px; }
+    .el-num {
+      text-align: center;
+      font-weight: 700;
+      font-size: 15px;
+      color: #546e7a;
+      background: #eceff1;
+      border-radius: 4px;
+      padding: 6px 0;
+      align-self: center;
+    }
+
+    /* ── Warning text ── */
+    .warning-text {
+      color: #c62828;
+      background: #ffebee;
+      border-left: 3px solid #c62828;
+      padding: 6px 10px;
+      border-radius: 0 4px 4px 0;
+      font-size: 13px;
+      margin: 8px 16px;
+    }
+
+    /* ── Element code guide ── */
+    .guide-grid {
+      display: grid;
+      grid-template-columns: 90px 1fr;
+      gap: 4px 8px;
+      padding: 12px 16px 16px;
+    }
+    .guide-hdr {
+      grid-column: 1 / -1;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: var(--col-text);
+      background: linear-gradient(90deg, var(--col-a), var(--col-b));
+      padding: 6px 10px;
+      border-radius: 4px;
+      margin-bottom: 4px;
+    }
+    .guide-code {
+      font-weight: 700;
+      color: var(--col-a);
+      background: #e1f5fe;
+      border-radius: 3px;
+      padding: 3px 8px;
+      font-size: 13px;
+      text-align: center;
+      align-self: center;
+    }
+    .guide-desc { font-size: 13px; color: #37474f; align-self: center; }
+
+    /* ── Info text ── */
+    .info-body {
+      padding: 14px 16px 0;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #455a64;
+    }
+    .info-body p { margin: 4px 0; }
+
+    /* ── Action boxes ── */
+    .action-wrap  { max-width: 860px; margin: 0 auto; }
+    .action-box {
+      border-radius: 10px;
+      padding: 16px 20px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .action-box-green {
+      background: linear-gradient(135deg, #e8f5e9, #f1f8e9);
+      box-shadow: 0 2px 8px rgba(46,125,50,.12);
+    }
+    .action-box-orange {
+      background: linear-gradient(135deg, #fff3e0, #fbe9e7);
+      box-shadow: 0 2px 8px rgba(230,74,25,.10);
+    }
+    .action-box h3 { margin: 0 0 12px; font-size: 14px; color: #37474f; }
+
+    /* ── Buttons ── */
+    button {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 12px 28px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      letter-spacing: .3px;
+      transition: background .2s, transform .1s, box-shadow .2s;
+      touch-action: manipulation;
+      min-width: 160px;
+    }
+    button:active { transform: translateY(0); }
+
+    #download-button {
+      background: linear-gradient(135deg, #2e7d32, #388e3c);
+      color: #fff;
+      box-shadow: 0 3px 8px rgba(46,125,50,.3);
+    }
+    #download-button:hover {
+      background: linear-gradient(135deg, #1b5e20, #2e7d32);
+      transform: translateY(-1px);
+    }
+
+    #save-button, #restore-button {
+      background: linear-gradient(135deg, #e64a19, #f4511e);
+      color: #fff;
+      box-shadow: 0 3px 8px rgba(230,74,25,.3);
+      margin: 4px;
+    }
+    #save-button:hover, #restore-button:hover {
+      background: linear-gradient(135deg, #bf360c, #e64a19);
+      transform: translateY(-1px);
+    }
+
+    /* ── Hidden PDF table ── */
+    #ccontentsheet { display: none; }
+    .tblrow { font-size: 13px; font-weight: 500; }
+    .txtrow { font-size: 12px; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+<!-- ===================== ELEMENT CODE OPTIONS TEMPLATE ===================== -->
+<template id="options-template">
+  <option value="----">----</option>
+  <option value="HoSq">HoSq</option>
+  <option value="NHoSq">NHoSq</option>
+  <option value="Tr">Tr</option>
+  <option value="HClSq">HClSq</option>
+  <option value="ClSq">ClSq</option>
+  <option value="1SClSq">1SClSq</option>
+  <option value="PtSq">PtSq</option>
+  <option value="StLi">StLi</option>
+  <option value="RoLi">RoLi</option>
+  <option value="CliLi">CliLi</option>
+  <option value="ChoLif">ChoLif</option>
+  <option value="ChStS">ChStS</option>
+  <option value="OPS">OPS</option>
+</template>
+
+<!-- ===================== INSTRUCTION CARD ===================== -->
+<div class="card">
+  <div class="hdrrow" id="main-hdr">
+    <span>COUPLE STYLE &amp; FREE DANCE 2026</span>
+  </div>
+  <div class="info-body">
+    <p>Fill in all details for the skater and event using the form below.</p>
+    <p>For each element: enter the start time in mins:secs and select the code.</p>
+    <p>Optional notes may be added to assist the tech panel.</p>
+  </div>
+  <div class="info-body" style="padding-top:6px">
+    <p>Save the form using <strong>Download PDF</strong>. Do not print from the browser.</p>
+  </div>
+  <div class="guide-grid">
+    <div class="guide-hdr">Element Codes</div>
+    <div class="guide-code">HoSq</div>   <div class="guide-desc">Hold Footwork Sequence</div>
+    <div class="guide-code">NHoSq</div>  <div class="guide-desc">No Hold Footwork Sequence</div>
+    <div class="guide-code">Tr</div>     <div class="guide-desc">Travelling Sequence</div>
+    <div class="guide-code">HClSq</div>  <div class="guide-desc">Hold Cluster Sequence</div>
+    <div class="guide-code">ClSq</div>   <div class="guide-desc">No Hold Cluster Sequence</div>
+    <div class="guide-code">1SClSq</div> <div class="guide-desc">One Set Cluster Sequence</div>
+    <div class="guide-code">PtSq</div>   <div class="guide-desc">Pattern Sequence</div>
+    <div class="guide-code">StLi</div>   <div class="guide-desc">Stationary Lift</div>
+    <div class="guide-code">RoLi</div>   <div class="guide-desc">Rotational Lift</div>
+    <div class="guide-code">CliLi</div>  <div class="guide-desc">Combination Lift</div>
+    <div class="guide-code">ChoLif</div> <div class="guide-desc">Choreo Lift</div>
+    <div class="guide-code">ChStS</div>  <div class="guide-desc">Choreo Stop / Step / Pose</div>
+    <div class="guide-code">OPS</div>    <div class="guide-desc">One Partner Sequence</div>
+  </div>
+</div>
+
+<!-- ===================== STYLE + FREE DANCE CARD ===================== -->
+<div class="card">
+  <div class="hdrrow" id="content-hdr">
+    <span>COUPLE DANCE CONTENT SHEET 2026</span>
+  </div>
+
+  <div class="details-grid">
+    <div>
+      <div class="label">Competitors Name</div>
+      <input type="text" class="input" id="cs_competitor"
+             placeholder="Enter name…" autocomplete="off">
+    </div>
+    <div>
+      <div class="label">Category</div>
+      <input type="text" class="input" id="cs_category"
+             list="category-list" placeholder="Select or type…" autocomplete="off">
+      <datalist id="category-list">
+        <option value="Senior">
+        <option value="Junior">
+        <option value="Youth">
+        <option value="Cadet">
+        <option value="Espoir">
+        <option value="Minis">
+        <option value="Tots">
+      </datalist>
+    </div>
+    <div>
+      <div class="label">Representing</div>
+      <select class="select" id="cs_fedtype">
+        <option value="Representing">Representing</option>
+        <option value="Federation">Federation</option>
+        <option value="Region">Region</option>
+        <option value="State">State</option>
+        <option value="Club">Club</option>
+      </select>
+    </div>
+    <div>
+      <div class="label">Federation / Club</div>
+      <input type="text" class="input" id="cs_federation"
+             placeholder="Federation or club…" autocomplete="off">
+    </div>
+  </div>
+
+  <div class="music-row">
+    <div>
+      <div class="label">Style — Choreography / Music</div>
+      <input type="text" class="input" id="cs_music"
+             maxlength="40" placeholder="Music title…" autocomplete="off">
+    </div>
+    <div>
+      <div class="label">Free — Choreography / Music</div>
+      <input type="text" class="input" id="cf_music"
+             maxlength="40" placeholder="Music title…" autocomplete="off">
+    </div>
+  </div>
+
+  <div class="elements-band">ELEMENTS — STYLE DANCE</div>
+  <div class="col-headers">
+    <div class="col-hdr">#</div>
+    <div class="col-hdr">Time</div>
+    <div class="col-hdr">Code</div>
+    <div class="col-hdr col-hdr-left">Notes</div>
+  </div>
+  <div id="s-rows"></div>
+
+  <div class="elements-band" style="margin-top:8px">ELEMENTS — FREE DANCE</div>
+  <div class="col-headers">
+    <div class="col-hdr">#</div>
+    <div class="col-hdr">Time</div>
+    <div class="col-hdr">Code</div>
+    <div class="col-hdr col-hdr-left">Notes</div>
+  </div>
+  <div id="f-rows"></div>
+</div>
+
+<!-- ===================== ACTION BUTTONS ===================== -->
+<div class="action-wrap">
+  <div class="action-box action-box-green">
+    <h3>Save content sheet to PDF for submission</h3>
+    <button id="download-button">⬇ Download PDF</button>
+    <p id="browser-notice" style="display:none; margin:10px 0 0; font-size:12px;
+       color:#b71c1c; background:#ffebee; border-radius:6px; padding:8px 12px;">
+      ⚠ Microsoft Edge may produce a very large PDF file.
+      For best results please use <strong>Google Chrome</strong> or <strong>Firefox</strong>.
+    </p>
+  </div>
+  <div class="action-box action-box-orange">
+    <h3>Save / Restore form contents</h3>
+    <button id="save-button">💾 Save Contents</button>
+    <button id="restore-button">📂 Restore Contents</button>
+    <input hidden id="restoreFile" type="file" onchange="restoreContents()">
+  </div>
+</div>
+
+<!-- ===================== HIDDEN PDF TABLE ===================== -->
+<div id="ccontentsheet">
+  <table id="contenttable">
+    <colgroup>
+      <col style="width:36px">
+      <col style="width:58px">
+      <col style="width:68px">
+      <col>
+      <col style="width:150px">
+    </colgroup>
+    <tr>
+      <th colspan="3" style="border:none"></th>
+      <th colspan="2" style="border:none; text-align:center; font-size:16px; font-weight:700">
+        COUPLE DANCE CONTENT SHEET 2026
+      </th>
+    </tr>
+    <tr class="txtrow">
+      <th colspan="3">COMPETITORS NAME</th>
+      <th colspan="2" id="ds_competitor"></th>
+    </tr>
+    <tr class="txtrow">
+      <th colspan="3">CATEGORY</th>
+      <th colspan="2" id="ds_category"></th>
+    </tr>
+    <tr class="txtrow">
+      <th colspan="3" id="ds_fedtype">REPRESENTING</th>
+      <th colspan="2" id="ds_federation"></th>
+    </tr>
+    <tr class="txtrow">
+      <th colspan="3" style="background:#e3f2fd">CHOREOGRAPHY — STYLE</th>
+      <th colspan="2" id="ds_music" style="background:#e3f2fd"></th>
+    </tr>
+    <tr class="txtrow">
+      <th colspan="3" style="text-align:center; background:#1565c0; color:#fff">DECLARED</th>
+      <th colspan="2" style="text-align:center; background:#1565c0; color:#fff">STYLE ELEMENTS PERFORMED</th>
+    </tr>
+    <tr class="txtrow">
+      <th style="text-align:center">#</th>
+      <th>Time</th>
+      <th>Code</th>
+      <th>(Tech Panel)</th>
+      <th>Notes</th>
+    </tr>
+    <tr class="tblrow"><td style="text-align:center">1</td><td id="ds_time1"></td><td id="ds_code1"></td><td></td><td id="ds_notes1"></td></tr>
+    <tr class="tblrow"><td style="text-align:center">2</td><td id="ds_time2"></td><td id="ds_code2"></td><td></td><td id="ds_notes2"></td></tr>
+    <tr class="tblrow"><td style="text-align:center">3</td><td id="ds_time3"></td><td id="ds_code3"></td><td></td><td id="ds_notes3"></td></tr>
+    <tr class="tblrow"><td style="text-align:center">4</td><td id="ds_time4"></td><td id="ds_code4"></td><td></td><td id="ds_notes4"></td></tr>
+    <tr class="tblrow"><td style="text-align:center">5</td><td id="ds_time5"></td><td id="ds_code5"></td><td></td><td id="ds_notes5"></td></tr>
+    <tr class="txtrow">
+      <th colspan="3" style="background:#e8f5e9">CHOREOGRAPHY — FREE</th>
+      <th colspan="2" id="df_music" style="background:#e8f5e9"></th>
+    </tr>
+    <tr class="txtrow">
+      <th colspan="3" style="text-align:center; background:#1565c0; color:#fff">DECLARED</th>
+      <th colspan="2" style="text-align:center; background:#1565c0; color:#fff">FREE ELEMENTS PERFORMED</th>
+    </tr>
+    <tr class="txtrow">
+      <th style="text-align:center">#</th>
+      <th>Time</th>
+      <th>Code</th>
+      <th>(Tech Panel)</th>
+      <th>Notes</th>
+    </tr>
+    <tr class="tblrow"><td style="text-align:center">1</td><td id="df_time1"></td><td id="df_code1"></td><td></td><td id="df_notes1"></td></tr>
+    <tr class="tblrow"><td style="text-align:center">2</td><td id="df_time2"></td><td id="df_code2"></td><td></td><td id="df_notes2"></td></tr>
+    <tr class="tblrow"><td style="text-align:center">3</td><td id="df_time3"></td><td id="df_code3"></td><td></td><td id="df_notes3"></td></tr>
+    <tr class="tblrow"><td style="text-align:center">4</td><td id="df_time4"></td><td id="df_code4"></td><td></td><td id="df_notes4"></td></tr>
+    <tr class="tblrow"><td style="text-align:center">5</td><td id="df_time5"></td><td id="df_code5"></td><td></td><td id="df_notes5"></td></tr>
+    <tr class="tblrow"><td style="text-align:center">6</td><td id="df_time6"></td><td id="df_code6"></td><td></td><td id="df_notes6"></td></tr>
+  </table>
+</div>
+
+<!-- ===================== SCRIPTS ===================== -->
+<script>
+
+  /* ══════════════════════════════════════════════════════
+     THEME PALETTE — set ACTIVE_THEME to match discipline:
+       'couple'    → Green   (default for this file)
+       'precision' → Golden
+       'quartet'   → Orange
+       'pairs'     → Purple
+       'other'     → Blue
+  ══════════════════════════════════════════════════════ */
+
+  const THEMES = {
+    couple:    { hdr: ['#2e7d32','#43a047','#66bb6a'], band: ['#2e7d32','#43a047'], col: ['#1b5e20','#2e7d32'], text: '#fff', pdf: { hdr: [46,125,50],  col: [27,94,32]   } },
+    precision: { hdr: ['#f57f17','#f9a825','#fdd835'], band: ['#f57f17','#f9a825'], col: ['#ef6c00','#fb8c00'], text: '#4e2800', pdf: { hdr: [245,127,23], col: [239,108,0] } },
+    quartet:   { hdr: ['#bf360c','#e64a19','#ff7043'], band: ['#bf360c','#e64a19'], col: ['#d84315','#f4511e'], text: '#fff', pdf: { hdr: [191,54,12],  col: [216,67,21]  } },
+    pairs:     { hdr: ['#6a1b9a','#8e24aa','#ba68c8'], band: ['#6a1b9a','#8e24aa'], col: ['#5e35b1','#7e57c2'], text: '#fff', pdf: { hdr: [106,27,154], col: [94,53,177]  } },
+    other:     { hdr: ['#1565c0','#1976d2','#42a5f5'], band: ['#1565c0','#1976d2'], col: ['#0277bd','#29b6f6'], text: '#fff', pdf: { hdr: [21,101,192],  col: [2,119,189] } }
+  };
+
+  /* ---- SET DISCIPLINE HERE ---- */
+  const ACTIVE_THEME = 'couple';
+
+  /* ---- Apply theme tokens to :root ---- */
+  function applyTheme(key) {
+    const t = THEMES[key] || THEMES.couple;
+    const r = document.documentElement.style;
+    r.setProperty('--hdr-a',     t.hdr[0]);
+    r.setProperty('--hdr-b',     t.hdr[1]);
+    r.setProperty('--hdr-c',     t.hdr[2]);
+    r.setProperty('--band-a',    t.band[0]);
+    r.setProperty('--band-b',    t.band[1]);
+    r.setProperty('--col-a',     t.col[0]);
+    r.setProperty('--col-b',     t.col[1]);
+    r.setProperty('--hdr-text',  t.text);
+    r.setProperty('--band-text', t.text);
+    r.setProperty('--col-text',  t.text);
+    window._activeTheme = t;
+  }
+
+  applyTheme(ACTIVE_THEME);
+
+  /* ---- Logo loader ---- */
+  let logoData = null, logoType = 'PNG', logoAspect = 1;
+
+  (function () {
+    const img = new Image();
+    img.onload = function () {
+      logoAspect = img.naturalWidth / img.naturalHeight;
+      const c = document.createElement('canvas');
+      c.width  = img.naturalWidth;
+      c.height = img.naturalHeight;
+      c.getContext('2d').drawImage(img, 0, 0);
+      logoData = c.toDataURL('image/png');
+      ['main-hdr', 'content-hdr'].forEach(id => {
+        const h = document.getElementById(id);
+        const i = document.createElement('img');
+        i.src = 'logo.png';
+        i.style.cssText = 'height:36px;width:auto;flex-shrink:0';
+        h.prepend(i);
+      });
+    };
+    img.src = 'logo.png';
+  })();
+
+  /* ---- Select builder ---- */
+  const optTpl = document.getElementById('options-template').content;
+
+  function makeSelect(id) {
+    const s = document.createElement('select');
+    s.className = 'select';
+    s.id = id;
+    s.appendChild(document.importNode(optTpl, true));
+    return s;
+  }
+
+  /* ---- Time field mask (format: m:ss) ---- */
+  function applyMask(field) {
+    const mask  = field.dataset.mask.split('');
+    const strip = v => v.split('').filter(c => /\d/.test(c));
+    const apply = data =>
+      mask.map(c => c !== '_' ? c : data.length ? data.shift() : c).join('');
+    const changed = () => {
+      const s = field.selectionStart, e = field.selectionEnd;
+      field.value = apply(strip(field.value));
+      field.selectionStart = s;
+      field.selectionEnd   = e;
+    };
+    ['click', 'keyup', 'input'].forEach(ev => field.addEventListener(ev, changed));
+  }
+
+  /* ---- Build element rows ---- */
+  function buildRows(container, prefix, count) {
+    for (let i = 1; i <= count; i++) {
+      const row = document.createElement('div');
+      row.className = 'el-row' + (i % 2 === 0 ? ' even' : '');
+
+      const num = document.createElement('div');
+      num.className   = 'el-num';
+      num.textContent = i;
+
+      const t = document.createElement('input');
+      t.type        = 'text';
+      t.id          = prefix + 'time' + i;
+      t.className   = 'input';
+      t.placeholder = '0:00';
+      t.inputMode   = 'numeric';
+      t.dataset.mask = '_:__';
+      applyMask(t);
+
+      const s = makeSelect(prefix + 'code' + i);
+
+      const n = document.createElement('input');
+      n.type         = 'text';
+      n.id           = prefix + 'notes' + i;
+      n.className    = 'input';
+      n.placeholder  = 'Optional notes…';
+      n.autocomplete = 'off';
+
+      row.append(num, t, s, n);
+      container.appendChild(row);
+    }
+  }
+
+  buildRows(document.getElementById('s-rows'), 'cs_', 5);
+  buildRows(document.getElementById('f-rows'), 'cf_', 6);
+
+  /* ---- Helpers ---- */
+  const gv = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+  const cv = (t, f) => {
+    const te = document.getElementById(t), fe = document.getElementById(f);
+    if (te && fe) te.innerText = fe.value;
+  };
+  const san = () =>
+    (gv('cs_competitor') + '_' + gv('cs_category') + '_Couple_Style_Free')
+      .replace(/[\/:\\*?"<>|& ]/g, '_') || 'CoupleStyleFree';
+
+  /* ---- Generate PDF ---- */
+  function generatePDF() {
+
+    // Copy form values into hidden table
+    ['competitor', 'category', 'fedtype', 'federation', 'music'].forEach(k => cv('ds_' + k, 'cs_' + k));
+    for (let i = 1; i <= 5; i++) {
+      ['time', 'code', 'notes'].forEach(k => cv('ds_' + k + i, 'cs_' + k + i));
+    }
+    cv('df_music', 'cf_music');
+    for (let i = 1; i <= 6; i++) {
+      ['time', 'code', 'notes'].forEach(k => cv('df_' + k + i, 'cf_' + k + i));
+    }
+
+    const t     = window._activeTheme || THEMES.couple;
+    const NAVY  = t.pdf.hdr;
+    const BLUE  = t.pdf.col;
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+    const m  = 10;
+    const W  = 210;
+    const cW = W - m * 2;
+    let y = 10;
+
+    /* Header band */
+    function hdrBand(txt, y) {
+      doc.setFillColor(...NAVY);
+      doc.roundedRect(m, y, cW, 11, 2, 2, 'F');
+      let tx = m + 4;
+      if (logoData) {
+        try {
+          const lh = 9, lw = lh * logoAspect;
+          doc.addImage(logoData, logoType, m + 2, y + 1, lw, lh);
+          tx = m + lw + 4;
+        } catch (e) {}
+      }
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13);
+      doc.setTextColor(255, 255, 255);
+      doc.text(txt, tx, y + 7.5);
+      doc.setTextColor(0, 0, 0);
+      return y + 13;
+    }
+
+    /* Section band row */
+    function bandRow(txt, y) {
+      doc.setFillColor(...BLUE);
+      doc.rect(m, y, cW, 7, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.setTextColor(255, 255, 255);
+      doc.text(txt, W / 2, y + 5, { align: 'center' });
+      doc.setTextColor(0, 0, 0);
+      return y + 9;
+    }
+
+    /* Elements table */
+    function elemTable(startY, prefix, count) {
+      const rows = [];
+      for (let i = 1; i <= count; i++) {
+        rows.push([
+          String(i),
+          gv(prefix + 'time' + i),
+          gv(prefix + 'code' + i),
+          '',
+          gv(prefix + 'notes' + i)
+        ]);
+      }
+      doc.autoTable({
+        startY,
+        margin:     { left: m, right: m },
+        tableWidth: cW,
+        head: [[
+          { content: '#',            styles: { halign: 'center', fontStyle: 'bold', fillColor: BLUE, textColor: 255 } },
+          { content: 'Time',         styles: { fontStyle: 'bold', fillColor: BLUE, textColor: 255 } },
+          { content: 'Code',         styles: { fontStyle: 'bold', fillColor: BLUE, textColor: 255 } },
+          { content: '(Tech Panel)', styles: { fontStyle: 'bold', fillColor: BLUE, textColor: 255 } },
+          { content: 'Notes',        styles: { fontStyle: 'bold', fillColor: BLUE, textColor: 255 } }
+        ]],
+        body: rows,
+        theme: 'grid',
+        headStyles:         { fontSize: 9 },
+        bodyStyles:         { fontSize: 12, minCellHeight: 17, valign: 'middle' },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        columnStyles: {
+          0: { cellWidth: 12, halign: 'center' },
+          1: { cellWidth: 22 },
+          2: { cellWidth: 24 },
+          4: { cellWidth: 52 }
+        }
+      });
+      return doc.lastAutoTable.finalY + 5;
+    }
+
+    /* Build page */
+    y = hdrBand('COUPLE DANCE CONTENT SHEET 2026', y);
+
+    doc.setFont('helvetica', 'bold');   doc.setFontSize(9);
+    doc.text('NAME:', m, y + 4);
+    doc.setFont('helvetica', 'normal'); doc.text(gv('cs_competitor'), m + 13, y + 4);
+    doc.setDrawColor(180);              doc.line(m + 13, y + 4.5, m + 90, y + 4.5);
+
+    doc.setFont('helvetica', 'bold');   doc.text('CATEGORY:', m + 95, y + 4);
+    doc.setFont('helvetica', 'normal'); doc.text(gv('cs_category'), m + 118, y + 4);
+    doc.setDrawColor(180);              doc.line(m + 118, y + 4.5, W - m, y + 4.5);
+    doc.setDrawColor(0);
+    y += 8;
+
+    doc.setFont('helvetica', 'bold');   doc.text(gv('cs_fedtype').toUpperCase() + ':', m, y + 4);
+    doc.setFont('helvetica', 'normal'); doc.text(gv('cs_federation'), m + 26, y + 4);
+    doc.setDrawColor(180);              doc.line(m + 26, y + 4.5, m + 100, y + 4.5);
+    doc.setDrawColor(0);
+    y += 10;
+
+    y = bandRow('STYLE DANCE', y);
+    doc.setFont('helvetica', 'bold');   doc.setFontSize(9);
+    doc.text('MUSIC:', m, y + 4);
+    doc.setFont('helvetica', 'normal'); doc.text(gv('cs_music'), m + 16, y + 4);
+    doc.setDrawColor(180);              doc.line(m + 16, y + 4.5, W - m, y + 4.5);
+    doc.setDrawColor(0);
+    y += 8;
+
+    y = elemTable(y, 'cs_', 5);
+
+    y = bandRow('FREE DANCE', y);
+    doc.setFont('helvetica', 'bold');   doc.setFontSize(9);
+    doc.text('MUSIC:', m, y + 4);
+    doc.setFont('helvetica', 'normal'); doc.text(gv('cf_music'), m + 16, y + 4);
+    doc.setDrawColor(180);              doc.line(m + 16, y + 4.5, W - m, y + 4.5);
+    doc.setDrawColor(0);
+    y += 8;
+
+    elemTable(y, 'cf_', 6);
+    doc.save(san() + '.pdf');
+  }
+
+  /* ---- Save form to text file ---- */
+  function saveTextAsFile() {
+    const sFields = Array.from({ length: 5 }, (_, i) =>
+      ['cs_time', 'cs_code', 'cs_notes'].map(p => p + (i + 1))
+    ).flat();
+    const fFields = Array.from({ length: 6 }, (_, i) =>
+      ['cf_time', 'cf_code', 'cf_notes'].map(p => p + (i + 1))
+    ).flat();
+    const all = [
+      'cs_competitor', 'cs_category', 'cs_fedtype', 'cs_federation', 'cs_music',
+      ...sFields,
+      'cf_music',
+      ...fFields
+    ];
+    const themeStr = 'activeTheme=' + ACTIVE_THEME;
+    const a = document.createElement('a');
+    a.download = san() + '.txt';
+    a.href = URL.createObjectURL(
+      new Blob([themeStr + '\r\n' + all.map(id => id + '=' + gv(id)).join('\r\n')], { type: 'text/plain' })
+    );
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  /* ---- Restore form from text file ---- */
+  function restoreContents() {
+    const file = document.getElementById('restoreFile').files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      e.target.result.split(/[\r\n]+/g).forEach(line => {
+        const idx = line.indexOf('=');
+        if (idx < 0) return;
+        const key = line.slice(0, idx), val = line.slice(idx + 1);
+        if (key === 'activeTheme') { applyTheme(val); return; }
+        const el = document.getElementById(key);
+        if (el) el.value = val;
+      });
+    };
+    reader.readAsText(file);
+  }
+
+  /* ---- Event listeners ---- */
+  document.getElementById('download-button').addEventListener('click', generatePDF);
+  document.getElementById('save-button').addEventListener('click', saveTextAsFile);
+  document.getElementById('restore-button').addEventListener('click',
+    () => document.getElementById('restoreFile').click()
+  );
+
+  /* Edge browser warning */
+  if (navigator.userAgent.indexOf('Edg/') !== -1) {
+    document.getElementById('browser-notice').style.display = 'block';
+  }
+
+</script>
+</body>
+</html>

@@ -1,0 +1,179 @@
+{
+  "descripcion": "Content Sheets oficiales World Skate — copias locales BYTE-IDENTICAS (no modificar). MDS solo rellena sus campos al abrirlas.",
+  "fuente_indice_oficial": "https://www.sk8info.org.au/contentsheets.html",
+  "enlace_rfep": "https://fep.es/administracio/upload/competicio/content_sheets_2026.pdf",
+  "rfep_circular": "CIR039-26 — único formato válido: RFEP Web / Competiciones / Documentación Oficial 2026 (y opción two segment in 1 page para Danza)",
+  "ws_regla": "WS General 2027 §3.11 — Content Sheet del original de World Skate; una copia por patinador con la nomenclatura oficial",
+  "fecha_descarga": "2026-10-02",
+  "estado": "confirmado",
+  "hojas": [
+    {
+      "archivo": "shortProgramOnlyContent.html",
+      "etiqueta_indice": "Freeskate — Short Program as 1 page",
+      "actualizada": "17th Jan 2026",
+      "url": "https://www.sk8info.org.au/content/shortProgramOnlyContent.html",
+      "sha256_local": "2a9f13254745ca627e9c202fe8379e4abe9ffbb07822216da24d18a3d421008a",
+      "bytes": 23679,
+      "grupo": "Freeskate",
+      "titulo": "Short Program as 1 page"
+    },
+    {
+      "archivo": "freeProgramOnlyContent.html",
+      "etiqueta_indice": "Freeskate — Free Program as 1 page - 9 Elements",
+      "actualizada": "17th Jan 2026",
+      "url": "https://www.sk8info.org.au/content/freeProgramOnlyContent.html",
+      "sha256_local": "a4acef3faf7234598b52877b007529473530a7df05b1352290578ce9600f95fb",
+      "bytes": 24086,
+      "grupo": "Freeskate",
+      "titulo": "Free Program as 1 page - 9 Elements"
+    },
+    {
+      "archivo": "freeProgramOnlyContent12.html",
+      "etiqueta_indice": "Freeskate — Free Program as 1 page - 12 Elements",
+      "actualizada": "17th Jan 2026",
+      "url": "https://www.sk8info.org.au/content/freeProgramOnlyContent12.html",
+      "sha256_local": "eaf298c06a78c3fd35a45b22e567343747cb2b6525e01bbb1bb2aaf604c9b1ab",
+      "bytes": 24531,
+      "grupo": "Freeskate",
+      "titulo": "Free Program as 1 page - 12 Elements"
+    },
+    {
+      "archivo": "freeProgramOnlyContent13.html",
+      "etiqueta_indice": "Freeskate — Free Program as 1 page - 13 Elements",
+      "actualizada": "27th May 2026",
+      "url": "https://www.sk8info.org.au/content/freeProgramOnlyContent13.html",
+      "sha256_local": "27ac7d349a95ecbb580eb8879717b4ee4decc993488d9e6a490691d9e53cdc8b",
+      "bytes": 24679,
+      "grupo": "Freeskate",
+      "titulo": "Free Program as 1 page - 13 Elements"
+    },
+    {
+      "archivo": "shortandfreeProgramContent.html",
+      "etiqueta_indice": "Freeskate — Short and Free Programs as 1 page",
+      "actualizada": "17th Jan 2026",
+      "url": "https://www.sk8info.org.au/content/shortandfreeProgramContent.html",
+      "sha256_local": "f9fd7cbe1ea20560acea2655d76dfb87de2d159c4ff9582c1875a90825a53378",
+      "bytes": 27588,
+      "grupo": "Freeskate",
+      "titulo": "Short and Free Programs as 1 page"
+    },
+    {
+      "archivo": "pairsShortProgramOnlyContent.html",
+      "etiqueta_indice": "Pairs — Short Program as 1 page",
+      "actualizada": "17th Jan 2026",
+      "url": "https://www.sk8info.org.au/content/pairsShortProgramOnlyContent.html",
+      "sha256_local": "6e011d5038fb734e3b7c50bcd2c3ebd989ba918cd73d81bf56ad4a3d6dab805d",
+      "bytes": 25770,
+      "grupo": "Pairs",
+      "titulo": "Short Program as 1 page"
+    },
+    {
+      "archivo": "pairsFreeProgramOnlyContent.html",
+      "etiqueta_indice": "Pairs — Free Program as 1 page",
+      "actualizada": "17th Jan 2026",
+      "url": "https://www.sk8info.org.au/content/pairsFreeProgramOnlyContent.html",
+      "sha256_local": "e82ec2a9ffd4588f6123a6bfc15bade1892ae970d77addb7e94d0675de3a6bd4",
+      "bytes": 25790,
+      "grupo": "Pairs",
+      "titulo": "Free Program as 1 page"
+    },
+    {
+      "archivo": "pairsShortAndFreeProgramContent.html",
+      "etiqueta_indice": "Pairs — Short and Free Programs as 2 pages",
+      "actualizada": "17th Jan 2026",
+      "url": "https://www.sk8info.org.au/content/pairsShortAndFreeProgramContent.html",
+      "sha256_local": "9ca04ead5d32457d507fb8cd2ec07f2a5daa44a8e28e82b236a6f65200daca98",
+      "bytes": 29882,
+      "grupo": "Pairs",
+      "titulo": "Short and Free Programs as 2 pages"
+    },
+    {
+      "archivo": "soloStyleDanceOnlyContent.html",
+      "etiqueta_indice": "Solo Dance — Style Dance as 1 page",
+      "actualizada": "17th Jan 2026",
+      "url": "https://www.sk8info.org.au/content/soloStyleDanceOnlyContent.html",
+      "sha256_local": "2c48dfc85ebfb7b0a21ba121b77a00e31673ca5cb57abdc35c06d2d56ae18e28",
+      "bytes": 24276,
+      "grupo": "Solo Dance",
+      "titulo": "Style Dance as 1 page"
+    },
+    {
+      "archivo": "soloFreeDanceOnlyContent.html",
+      "etiqueta_indice": "Solo Dance — Free Dance as 1 page",
+      "actualizada": "17th Jan 2026",
+      "url": "https://www.sk8info.org.au/content/soloFreeDanceOnlyContent.html",
+      "sha256_local": "74b5b3552fc93505221aa9ca751aca189ace8bf23f8286b18a7a1ab23245b59e",
+      "bytes": 23883,
+      "grupo": "Solo Dance",
+      "titulo": "Free Dance as 1 page"
+    },
+    {
+      "archivo": "soloStyleAndFreeDanceContent.html",
+      "etiqueta_indice": "Solo Dance — Style Dance and Free Dance as 1 page",
+      "actualizada": "17th Jan 2026",
+      "url": "https://www.sk8info.org.au/content/soloStyleAndFreeDanceContent.html",
+      "sha256_local": "5b3db658b629ffd92dcb83f82a815290ed30490de4a96cd2ff8daec372f7db1e",
+      "bytes": 27048,
+      "grupo": "Solo Dance",
+      "titulo": "Style Dance and Free Dance as 1 page"
+    },
+    {
+      "archivo": "coupleStyleDanceOnlyContent.html",
+      "etiqueta_indice": "Dance — Style Dance as 1 page",
+      "actualizada": "17th Jan 2026",
+      "url": "https://www.sk8info.org.au/content/coupleStyleDanceOnlyContent.html",
+      "sha256_local": "9a24a9a22762f19a04fb5d1c1fc3fb3ecf0536c6f9bf811c5acb315c70021e7b",
+      "bytes": 24563,
+      "grupo": "Dance",
+      "titulo": "Style Dance as 1 page"
+    },
+    {
+      "archivo": "coupleFreeDanceOnlyContent.html",
+      "etiqueta_indice": "Dance — Free Dance as 1 page",
+      "actualizada": "17th Jan 2026",
+      "url": "https://www.sk8info.org.au/content/coupleFreeDanceOnlyContent.html",
+      "sha256_local": "a1ddfd8a834f62afaaf65f67655699cd87ff0856b5deb8265d64d6dd6c3115fc",
+      "bytes": 24294,
+      "grupo": "Dance",
+      "titulo": "Free Dance as 1 page"
+    },
+    {
+      "archivo": "coupleStyleAndFreeDanceContent.html",
+      "etiqueta_indice": "Dance — Style and Free Dance as 1 page",
+      "actualizada": "17th Jan 2026",
+      "url": "https://www.sk8info.org.au/content/coupleStyleAndFreeDanceContent.html",
+      "sha256_local": "bd376147c014f9e48044f9a52cc48bdf913d7763f4b4d4715bd9e863d7a5cc4d",
+      "bytes": 30347,
+      "grupo": "Dance",
+      "titulo": "Style and Free Dance as 1 page"
+    },
+    {
+      "archivo": "precisionContent.html",
+      "etiqueta_indice": "Precision — Precision Contents as 1 page",
+      "actualizada": "17th Jan 2026",
+      "url": "https://www.sk8info.org.au/content/precisionContent.html",
+      "sha256_local": "e7c18f1ebf0567fff1f418b234e3a2797faf825bd7f01507a6fa7509b3a2055d",
+      "bytes": 24840,
+      "grupo": "Precision",
+      "titulo": "Precision Contents as 1 page"
+    },
+    {
+      "archivo": "quartetsContent.html",
+      "etiqueta_indice": "Quartets — Quartets Contents as 1 page",
+      "actualizada": "17th Jan 2026",
+      "url": "https://www.sk8info.org.au/content/quartetsContent.html",
+      "sha256_local": "14e6bbbcbdb19af5278fe2d7931cd49e9344164c93eac486c810556bc05ca08e",
+      "bytes": 23441,
+      "grupo": "Quartets",
+      "titulo": "Quartets Contents as 1 page"
+    }
+  ],
+  "sin_hoja_oficial": [
+    {
+      "modalidad": "shows",
+      "estado": "pendiente",
+      "nota": "El índice oficial WS (16 hojas) NO incluye hoja para Show y el reglamento Show 2027 no menciona content sheets → pendiente de confirmar con CNPA/RFEP."
+    }
+  ],
+  "notas_actualizacion": "Opción de actualización de Planned Programs: comparar 'actualizada' con el índice oficial y re-descargar si hay versión más nueva."
+}

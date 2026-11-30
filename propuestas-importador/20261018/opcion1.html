@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>MusicDetectStudio — Propuesta 1: Compacta y lineal</title>
+  <style>
+    body {font-family: system-ui, sans-serif; margin: 0; padding: 1rem; background: #fafafa; color: #222;}
+    .contenido {max-width: 420px; margin: 0 auto;}
+    .fila {display: flex; flex-direction: column; gap: 0.5rem; align-items: stretch;}
+    .fila.horizontal {flex-direction: row; align-items: center; gap: 0.5rem; flex-wrap: wrap;}
+    .input-url {flex: 1; padding: 0.5rem 0.75rem; border: 1px solid #ccc; border-radius: 4px; font-size: 0.95rem;}
+    .btn-cargar {padding: 0 1rem; height: 2.8rem; font-size: 0.9rem; border: none; border-radius: 4px; background: #1db954; color: #fff; cursor: pointer;}
+    .btn-cargar:hover {background: #1ed760;}
+    .aviso-youtube {background: #fff3cd; border: 1px solid #ffeeba; color: #856404; padding: 0.5rem 0.75rem; border-radius: 4px; font-size: 0.85rem; margin: 0.5rem 0; display: none;}
+    .aviso-youtube.mostrar {display: block;}
+    .aviso-otro {background: #d1e7dd; border: 1px solid #badbcc; color: #0f5132; padding: 0.5rem 0.75rem; border-radius: 4px; font-size: 0.85rem; margin: 0.5rem 0; display: none;}
+    .aviso-otro.mostrar {display: block;}
+    .previsualizacion {border: 1px solid #e0e0e0; border-radius: 6px; padding: 1rem; margin: 0.5rem 0; min-height: 60px; background: #fafafa; color: #555; display: flex; align-items: center; justify-content: center;}
+    .contenedor-botones {display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; margin-top: 0.5rem;}
+    .btn-destino {flex: 1; min-width: 80px; padding: 0.4rem 0.6rem; font-size: 0.78rem; border: 1px solid #dee2e6; border-radius: 4px; background: #fff; cursor: pointer; white-space: nowrap;}
+    .btn-destino:hover {border-color: #1db954; background: #e8f5e9;}
+    .btn-destino[data-destino="musica"] {color: #1a73e8;}
+    .btn-destino[data-destino="editor"] {color: #34a853;}
+    .btn-destino[data-destino="multipista"] {color: #fbbc05;}
+    .btn-destino[data-destino="proyecto"] {color: #ea4335;}
+    .pie {margin-top: 1rem; font-size: 0.75rem; color: #666; text-align: center;}
+    @media (min-width: 480px) {.fila.horizontal > * {flex: 1;}}
+  </style>
+</head>
+<body>
+  <div class="contenido">
+    <!-- Campo URL y botón -->
+    <div class="fila horizontal">
+      <input type="url" class="input-url" id="url" placeholder="https://www.youtube.com/watch?v=...">
+      <button class="btn-cargar" id="cargar">Cargar URL</button>
+    </div>
+
+    <!-- Aviso condicional YouTube -->
+    <div class="aviso-youtube" id="aviso-youtube">
+      <strong>YouTube:</strong> El vídeo está bien, pero YouTube no lo reproduce desde una dirección IP. <a href="#" id="enlace-alternativo" target="_blank">Ver en el navegador</a>.
+    </div>
+    <div class="aviso-otro" id="aviso-otro" hidden>URL de otra fuente, sin restricciones de IP.</div>
+
+    <!-- Previsualización -->
+    <div class="previsualizacion" id="previsualizacion">Arrastrar aquí o hacer clic para previsualizar</div>
+
+    <!-- Botones de descarga -->
+    <div class="contenedor-botones">
+      <button class="btn-destino" data-destino="musica">Añadir a Música</button>
+      <button class="btn-destino" data-destino="editor">Añadir al Editor musical</button>
+      <button class="btn-destino" data-destino="multipista">Añadir a Multipista</button>
+      <button class="btn-destino" data-destino="proyecto">Añadir al proyecto</button>
+    </div>
+
+    <div class="pie">MusicDetectStudio — Importador de URL · Propuesta 1 (compacta y lineal)</div>
+  </div>
+
+  <script>
+    // Estados iniciales
+    const avisoYT = document.getElementById('aviso-youtube');
+    const avisoOtro = document.getElementById('aviso-otro');
+    const previsualizacion = document.getElementById('previsualizacion');
+    const btnCargar = document.getElementById('cargar');
+    const urlInput = document.getElementById('url');
+
+    // Simular reconocimiento de YouTube
+    function esURLYouTube(texto) {
+      return /youtube\.com|youtu\.be/.test(texto);
+    }
+
+    function simularCarga() {
+      const url = urlInput.value.trim();
+      if (!url) return;
+
+      if (esURLYouTube(url)) {
+        avisoYT.classList.add('mostrar');
+        avisoOtro.hidden = true;
+        previsualizacion.textContent = 'URL de YouTube detectada. El vídeo está disponible pero no se reproduce desde 127.0.0.1. Usa el enlace alternativo para escucharlo.';
+      } else {
+        avisoYT.hidden = true;
+        avisoOtro.classList.add('mostrar');
+        previsualizacion.textContent = 'URL reconocida como fuente externa. Sin restricciones de reproducción IP.';
+      }
+    }
+
+    btnCargar.addEventListener('click', simularCarga);
+    urlInput.addEventListener('keyup', (e) => { if (e.key === 'Enter') simularCarga(); });
+
+    // Hacer los destinos "activos" visualmente al hacer clic
+    document.querySelectorAll('.btn-destino').forEach(b => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.btn-destino').forEach(x => x.style.background = 'white');
+        b.style.background = '#e8f5e9';
+        previsualizacion.textContent = `Destino "${b.dataset.destino}" seleccionado. (Simulación — no hay acción real en esta vista previa)`;
+      });
+    });
+  </script>
+</body>
+</html>

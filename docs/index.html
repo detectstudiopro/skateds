@@ -1,0 +1,2103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkateDS — Manual General de Usuario</title>
+  <style>
+    :root {
+      --primary: #2c3e50;
+      --secondary: #34495e;
+      --accent: #e74c3c;
+      --light: #ecf0f1;
+      --success: #27ae60;
+      --warning: #f39c12;
+      --text: #2c3e50;
+      --text-light: #7f8c8d;
+      --border: #d5d8dc;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #fff;
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    /* === PORTADA === */
+    /* La portada es un estado más: se ve sola al entrar y al volver al
+       índice, y se oculta mientras se lee un capítulo. Así nunca se mezclan
+       portada y contenido en la misma pantalla. */
+    .portada {
+      min-height: 100vh;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2rem;
+    }
+
+    .portada.activo {
+      display: flex;
+    }
+
+    .portada h1 {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .portada .version {
+      margin: 1rem 0;
+      color: var(--text-light);
+      font-size: 1.1rem;
+    }
+
+    .portada .descripcion {
+      max-width: 800px;
+      margin: 2rem auto;
+      color: var(--text-light);
+      line-height: 1.8;
+      font-size: 1.1rem;
+    }
+
+    /* === ÍNDICE === */
+    .indice {
+      background: var(--light);
+      padding: 1rem 2rem;
+    }
+
+    .indice h2 {
+      margin-top: 0;
+      font-size: 1.5rem;
+      color: var(--primary);
+    }
+
+    .indice ul {
+      list-style: none;
+      padding: 0;
+      margin: 1rem 0;
+    }
+
+    .indice li {
+      margin: 0.5rem 0;
+    }
+
+    .indice a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+
+    .indice a:hover {
+      color: var(--accent);
+    }
+
+    .indice .sub {
+      margin-left: 2rem;
+      color: var(--text-light);
+      font-size: 0.95rem;
+    }
+
+    /* === CAPÍTULOS === */
+    /* En pantalla, un capítulo a la vez (navegación SPA controlada por JS).
+       Para el PDF se pasa un stylesheet de impresión que fuerza display:block. */
+    .capitulo {
+      display: none;
+      padding: 2rem;
+    }
+
+    .capitulo.activo {
+      display: block;
+    }
+
+    .capitulo h1 {
+      font-size: 1.75rem;
+      margin-top: 0;
+      color: var(--primary);
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 0.5rem;
+    }
+
+    .capitulo h2 {
+      font-size: 1.3rem;
+      color: var(--secondary);
+      margin-top: 2rem;
+    }
+
+    .capitulo h3 {
+      font-size: 1.1rem;
+      color: var(--primary);
+    }
+
+    .capitulo p {
+      margin-bottom: 1rem;
+    }
+
+    .capitulo ul, .capitolo ol {
+      margin: 1rem 0;
+      padding-left: 2rem;
+    }
+
+    .capitulo .nota {
+      background: var(--light);
+      padding: 0.5rem 1rem;
+      margin: 1rem 0;
+      border-radius: 4px;
+      font-size: 0.9rem;
+    }
+
+    .capitulo .advertencia {
+      background: #fff3cd;
+      border: 1px solid #ffeaa7;
+      padding: 0.5rem 1rem;
+      margin: 1rem 0;
+      border-radius: 4px;
+      color: #856404;
+    }
+
+    .capitulo .consejo {
+      background: #d1e7dd;
+      border: 1px solid #badbcc;
+      padding: 0.5rem 1rem;
+      margin: 1rem 0;
+      border-radius: 4px;
+      color: #0f5132;
+    }
+
+    /* === NAVEGACIÓN === */
+    .navegacion {
+      padding: 1rem 2rem;
+      background: var(--light);
+      margin-bottom: 1rem;
+    }
+
+    .navegacion a {
+      margin-right: 1rem;
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .navegacion a:hover {
+      text-decoration: underline;
+    }
+
+    .navegacion .actual {
+      color: var(--accent);
+      font-weight: bold;
+    }
+
+    /* === TABLA DE CONTENIDO FIJA === */
+    .toc {
+      position: fixed;
+      left: 2rem;
+      top: 2rem;
+      background: var(--light);
+      padding: 1rem;
+      border-radius: 8px;
+      height: fit-content;
+      max-height: 80vh;
+      overflow-y: auto;
+      width: 200px;
+    }
+
+    .toc h3 {
+      margin-top: 0;
+      font-size: 1.1rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toc ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .toc li {
+      margin: 0.25rem 0;
+    }
+
+    .toc a {
+      color: var(--primary);
+      text-decoration: none;
+      display: block;
+      padding: 0.5rem 1rem;
+      border-radius: 4px;
+      transition: background 0.2s;
+    }
+
+    .toc a:hover {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .toc .actual {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* === CAPTURES === */
+    .captura {
+      margin: 2rem 0;
+      page-break-inside: avoid;
+    }
+
+    .captura img {
+      max-width: 100%;
+      height: auto;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+
+    .captura .leyenda {
+      font-size: 0.85rem;
+      color: var(--text-light);
+      margin-top: 0.5rem;
+      text-align: center;
+    }
+
+    .captura .anotacion {
+      font-size: 0.8rem;
+      color: var(--primary);
+      margin-top: 0.5rem;
+    }
+
+    /* === BÚSQUEDA === */
+    .busqueda {
+      position: fixed;
+      right: 2rem;
+      top: 2rem;
+      background: var(--light);
+      padding: 1rem;
+      border-radius: 8px;
+      width: 250px;
+    }
+
+    .busqueda input {
+      width: 100%;
+      padding: 0.5rem;
+      margin-bottom: 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 1rem;
+    }
+
+    .busqueda ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .busqueda li {
+      margin: 0.25rem 0;
+      padding: 0.25rem 0.5rem;
+      background: #fff;
+      border-radius: 4px;
+    }
+
+    .busqueda a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    .busqueda a:hover {
+      text-decoration: underline;
+    }
+
+    /* === FIGURAS ANOTADAS ===
+       Recuadro relativo sobre la captura + círculos numerados colocados
+       en porcentaje (medidos sobre la captura real en el mismo tamaño
+       de ventana con el que se tomó). */
+    .figura {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+    }
+
+    .figura img { display: block; }
+
+    .figura .marca {
+      position: absolute;
+      width: 1.5em;
+      height: 1.5em;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      line-height: 1.5em;
+      text-align: center;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 0 2px #fff;
+    }
+
+    .lista-marcas {
+      font-size: 0.85rem;
+      color: var(--text);
+      margin-top: 0.4rem;
+      text-align: left;
+    }
+
+    .lista-marcas b { color: var(--accent); }
+
+    /* === TABLAS DE ESTADO (verificación y problemas) === */
+    .tabla-estado {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 1rem 0;
+      font-size: 0.92rem;
+    }
+
+    .tabla-estado th, .tabla-estado td {
+      border: 1px solid var(--border);
+      padding: 0.45rem 0.6rem;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .tabla-estado th { background: var(--light); }
+
+    .estado-ok { color: #0f5132; font-weight: 600; }
+    .estado-parcial { color: #8a5a00; font-weight: 600; }
+    .estado-no { color: #842029; font-weight: 600; }
+
+    /* === MÓVIL === */
+    @media (max-width: 900px) {
+      .toc, .busqueda {
+        position: static;
+        width: auto;
+        margin: 0 1rem;
+        max-height: none;
+      }
+      .capitulo { padding: 1.2rem; }
+      .portada h1 { font-size: 1.8rem; }
+      .navegacion { padding: 0.6rem 1rem; }
+      .navegacion a {
+        display: inline-block;
+        margin: 0.2rem 0.6rem 0.2rem 0;
+      }
+      .tabla-estado { font-size: 0.85rem; display: block; overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BÚSQUEDA -->
+  <div class="busqueda" id="busqueda">
+    <h3>Buscar en el manual</h3>
+    <input type="text" id="buscar-input" placeholder="Escribe un término...">
+    <ul id="buscar-resultados"></ul>
+  </div>
+
+  <!-- TOC -->
+  <div class="toc" id="toc">
+    <h3>Índice general</h3>
+    <ul></ul>
+  </div>
+
+  <!-- PORTADA -->
+  <div class="portada" id="portada">
+    <h1>SkateDS</h1>
+    <div class="version">Manual de usuario — versión 9.9.17</div>
+    <div class="version">Fecha de revisión: 25 de octubre de 2026 (2026-10-25)</div>
+    <div class="descripción">
+      Manual general de usuario para SkateDS versión 9.9.17, escrito a partir de la
+      aplicación real: cada capítulo corresponde a una pantalla existente y a tareas
+      concretas (crear un proyecto, aportar música, importar desde URL, editar, separar
+      voz e instrumental, validar contra el reglamento, coreografiar y exportar).
+      Las capturas son de la interfaz actual. El último capítulo indica qué se comprobó
+      de verdad, qué quedó sin verificar y qué capturas faltan.
+    </div>
+  </div>
+
+  <!-- ÍNDICE GENERAL -->
+  <div class="indice" id="indice-general" style="display:none">
+    <h2>Índice general</h2>
+    <ul></ul>
+  </div>
+
+  <!-- === CAPÍTULOS === -->
+
+  <!-- CAPÍTULO 0: ACCESO Y NAVEGACIÓN -->
+  <div class="capitulo" id="cap-acceso">
+    <h1>Acceso y navegación general</h1>
+    <div class="navegacion">
+      <a href="#cap-acceso">Acceso</a>
+      <a href="#cap-proyecto">Proyecto</a>
+      <a href="#cap-musica">Música</a>
+      <a href="#cap-importar">Importar</a>
+      <a href="#cap-separacion">Separación</a>
+      <a href="#cap-problemas">Problemas</a>
+      <a href="#cap-verificacion">Verificación</a>
+    </div>
+
+    <h2>Qué permite hacer</h2>
+    <p>Entrar en SkateDS con una cuenta (administrador, clave Pro o prueba gratuita) y
+    moverse por las doce áreas de trabajo desde la barra lateral. Todo funciona en el
+    navegador; los datos del proyecto se guardan en él (localStorage/IndexedDB) y el
+    audio no se sube a ningún servidor salvo que usted lo comparta expresamente.</p>
+
+    <h2>Cómo abrir la aplicación</h2>
+    <ol>
+      <li>Con la instalación local, arranque el servidor incluido:
+      <code>python3 servidor.py</code> (escucha en el puerto 8642) y abra
+      <code>http://localhost:8642/</code> en el navegador.</li>
+      <li>La primera pantalla pide <strong>Usuario</strong> y <strong>Clave</strong>.
+      Con la cuenta de administrador se ve además el panel <strong>Admin</strong>.</li>
+      <li>Si no tiene cuenta Pro, pulse <strong>«Probar gratis 7 días»</strong>: se abre
+      una sesión de prueba con todas las áreas menos Admin.</li>
+      <li>Las claves Pro se activan en la barra lateral con el campo
+      <strong>«Clave Pro»</strong> y el botón <strong>«Activar Pro»</strong>.</li>
+    </ol>
+
+    <h2>Captura real: pantalla de entrada</h2>
+    <div class="captura">
+      <div class="figura">
+        <img src="img/acceso.png" alt="Pantalla de entrada de SkateDS con campos Usuario y Clave, casillas y botones Entrar y Probar gratis 7 días">
+        <span class="marca" style="left:50%;top:28.5%">1</span>
+        <span class="marca" style="left:50%;top:38.2%">2</span>
+        <span class="marca" style="left:50%;top:55.5%">3</span>
+        <span class="marca" style="left:50%;top:77.9%">4</span>
+      </div>
+      <div class="lista-marcas">
+        <b>1</b> Usuario · <b>2</b> Clave (con casilla «Mostrar contraseña» y
+        «Recordar sesión 30 días») · <b>3</b> Entrar ·
+        <b>4</b> Probar gratis 7 días.
+      </div>
+      <div class="leyenda">Figura 1: Pantalla de entrada (captura real de la versión 9.9.17).</div>
+    </div>
+
+    <h2>Navegación general</h2>
+    <p>La barra lateral izquierda reúne, en este orden: <strong>Proyecto,
+    Reglamento, Música, Biblioteca, Multipista, Editor musical, Análisis,
+    Composición, Validación, Coreografía, Mapa energía y Resultado</strong>. Debajo
+    quedan el estado del proyecto («Sin proyecto» / nombre), el reglamento asociado,
+    el botón «Cerrar sesión» y, en sesión de prueba o Pro, «Hazte Pro» y «Activar Pro».</p>
+    <ul>
+      <li><strong>Idioma:</strong> desplegable con Español, Català, Galego y Euskera.
+      El cambio es inmediato y se recuerda entre sesiones.</li>
+      <li><strong>Modo:</strong> tema de la interfaz con tres valores —
+      <em>Auto</em> (sigue al sistema: claro de día, oscuro de noche),
+      <em>Día</em> y <em>Noche</em>.</li>
+      <li><strong>Versión:</strong> la barra lateral muestra siempre la versión
+      activa (aquí 9.9.17).</li>
+      <li>Cada área es una pantalla independiente; no se pierde nada al cambiar
+      de una a otra mientras el proyecto siga abierto.</li>
+    </ul>
+
+    <h2>Captura real: área de trabajo y barra lateral</h2>
+    <div class="captura">
+      <img src="img/navegacion.png" alt="Pantalla principal con la barra lateral (Proyecto, Reglamento, Música, Biblioteca, Multipista, Editor musical, Análisis, Composición, Validación…) y la versión 9.9.17">
+      <div class="leyenda">Figura 2: Área de trabajo al entrar (panel Proyecto) con la barra lateral completa.</div>
+    </div>
+
+    <h2>Si algo no funciona</h2>
+    <ul>
+      <li><strong>«Tu prueba gratuita ha caducado»</strong>: la sesión free caduca a los
+      7 días; introduzca una clave Pro en «Clave Pro» y pulse «Activar Pro», o entre
+      con la cuenta de administrador.</li>
+      <li><strong>No recuerda la sesión:</strong> marque «Recordar sesión (30 días)»
+      en la pantalla de entrada.</li>
+      <li><strong>La pantalla queda en blanco o pide entrar otra vez:</strong> puede que
+      la sesión haya caducado; vuelva a entrar. Si el servidor no está arrancado,
+      la página no cargará: arranque <code>python3 servidor.py</code>.</li>
+      <li><strong>Olvidé la contraseña:</strong> solo el administrador puede
+      restablecerla (capítulo <a href="#cap-admin">Admin</a>).</li>
+    </ul>
+
+    <h2>Enlaces relacionados</h2>
+    <ul>
+      <li><a href="#cap-proyecto">Proyecto</a> — Primeros pasos con un proyecto.</li>
+      <li><a href="#cap-problemas">Solución de problemas</a> — Errores frecuentes.</li>
+      <li><a href="#cap-verificacion">Verificación del manual</a> — Qué se probó.</li>
+    </ul>
+
+    <a href="#indice-general" class="volver-indice">← Volver al índice</a>
+  </div>
+
+  <!-- CAPÍTULO 1: INICIO Y PRIMEROS PASOS -->
+  <div class="capitulo" id="cap-proyecto">
+    <h1 data-i18n="proyecto.titulo">Proyecto</h1>
+    <div class="navegacion">
+      <a href="#cap-acceso">Acceso</a>
+      <a href="#cap-proyecto">Proyecto</a>
+      <a href="#cap-musica">Música</a>
+      <a href="#cap-importar">Importar</a>
+      <a href="#cap-reglamento">Reglamento</a>
+      <a href="#cap-resultado">Resultado</a>
+      <a href="#cap-verificacion">Verificación</a>
+    </div>
+
+    <h2>¿Qué es y para qué sirve?</h2>
+    <p>El proyecto es el contenedor principal donde se agrupan todos los elementos
+    de un trabajo: la temporada (reglamento), la modalidad, la categoría, el programa
+    y la música asociada. Cada proyecto queda asociado permanentemente al reglamento
+    que se eligió al crearlo.</p>
+
+    <h2>Dónde se encuentra</h2>
+    <p>Es la sección activa al iniciar la aplicación (identificada por el indicador
+    <code>class="seccion activo"</code> en la barra de navegación).</p>
+
+    <h2>Qué elementos contiene</h2>
+    <ul>
+      <li><button id="btn-crear">Nuevo proyecto</button> — Crea un proyecto nuevo y
+      habilita los selectores de temporada, tipo, modalidad y categoría.</li>
+      <li><button id="btn-cargar">Abrir…</button> — Abre un proyecto guardado previamente.</li>
+      <li><button id="btn-guardar">Guardar</button> — Guarda el proyecto actual en
+      el navegador (localStorage).</li>
+      <li><button id="btn-guardar-servidor">Guardar copia en el servidor</button> — Guarda
+      una copia del proyecto en el servidor local (pide consentimiento la primera vez).</li>
+      <li><button id="btn-exportar-proyecto">Exportar proyecto</button> — Exporta el
+      proyecto actual a un archivo JSON.</li>
+      <li><button id="btn-importar-proyecto">Importar proyecto</button> — Recupera un
+      proyecto desde su archivo JSON.</li>
+      <li><button id="btn-borrar-proyecto">Borrar proyecto</button> — Borra el proyecto
+      actual (requiere confirmación; no hay deshacer).</li>
+      <li><button id="btn-restablecer-pantalla">↺ Restablecer esta pantalla</button> — Restablece
+      la vista actual sin borrar el proyecto.</li>
+      <li><button id="btn-restablecer-todo">↺ Restablecer todo menos el proyecto</button> — Restablece
+      toda la aplicación manteniendo el proyecto.</li>
+    </ul>
+
+    <div class="nota">
+      <strong>Datos del proyecto (se habilitan al crear uno):</strong>
+      Nombre del proyecto (<code>inp-nombre</code>), Temporada (<code>sel-temporada</code>),
+      Tipo de reglamento (<code>sel-tipo</code>), Modalidad (<code>sel-modalidad</code>),
+      Categoría (<code>sel-categoria</code>) y Programa (<code>sel-programa</code>);
+      según la modalidad se añaden Patinador/a, Club, Federación y Sexo, que se usan
+      para el nombre oficial del archivo.
+    </div>
+    <p>
+      <textarea id="txt-concepto" rows="3" placeholder="Ej.: Quiero una música que empiece misteriosa…" style="width:100%"></textarea>
+      <span class="ayuda">Concepto artístico: alimenta los criterios musicales, la estructura y las propuestas. No sustituye la decisión del entrenador ni del coreógrafo.</span>
+    </p>
+
+    <h2>Pasos para crear un proyecto por primera vez</h2>
+    <ol>
+      <li>Pulse <strong><button id="btn-crear">Nuevo proyecto</button></strong>.</li>
+      <li>En el campo <strong>Nombre del proyecto</strong>, escriba un nombre descriptivo.</li>
+      <li>Seleccione la <strong>Temporada</strong> (año reglamentario) en el selector.</li>
+      <li>Seleccione el <strong>Tipo de reglamento</strong>.</li>
+      <li>Seleccione la <strong>Modalidad</strong> (Libre, Parejas, Solo Dance, etc.).</li>
+      <li>Seleccione la <strong>Categoría</strong> (Juvenil, Senior, etc.).</li>
+      <li>Seleccione el <strong>Programa</strong> (tipo de competencia específica).</li>
+      <li>El resto de los selectores (Patinador, Club, Federación, Sexo) quedarán habilitados.</li>
+      <li>Complete los datos del patinador, club, federación y sexo según la nomenclatura de World Skate.</li>
+      <li>Escriba el concepto artístico si es opcional.</li>
+    </ol>
+
+    <h2>Requisitos previos</h2>
+    <ul>
+      <li>Navegador web actual (Chrome, Firefox, Safari, Edge).</li>
+      <li>El proyecto se guarda en localStorage del navegador; cambiar de navegador o
+      borrar datos del usuario eliminará el proyecto.</li>
+    </ul>
+
+    <h2>Resultado esperado</h2>
+    <p>El proyecto se crea y queda asociado al reglamento elegido. Los selectores de
+    datos del patinador se habilitan y pueden completarse. El proyecto se persiste en
+    localStorage y puede exportarse como JSON o abrirse nuevamente desde el menú.</p>
+
+    <h2>Capturas reales de referencia</h2>
+    <div class="captura">
+      <img src="img/proyecto_nuevo.png" alt="Proyecto nuevo - pantalla de creación">
+      <div class="leyenda">Figura 1: Pantalla de creación de proyecto nuevo</div>
+    </div>
+
+    <h2>Notas y advertencias</h2>
+    <ul>
+      <li>Si borra los datos del navegador (cache, localStorage), el proyecto se perderá.</li>
+      <li>La exportación a servidor (botón <code>Guardar copia en el servidor</code>) requiere
+      consentimiento explícito la primera vez, ya que envía el proyecto fuera de este equipo.</li>
+      <li>El botón <code>Borrar proyecto</code> es irreversible; no hay deshacer.</li>
+    </ul>
+
+    <h2>Enlaces relacionados</h2>
+    <ul>
+      <li><a href="#cap-musica">Música</a> — Para añadir y analizar música.</li>
+      <li><a href="#cap-reglamento">Reglamento</sub> — Para elegir o cambiar el reglamento.</li>
+      <li><a href="#indice-general">Índice general</a> — Para navegar a otro capítulo.</li>
+    </ul>
+
+    <a href="#indice-general" class="volver-indice">← Volver al índice</a>
+  </div>
+
+  <!-- CAPÍTULO 2: MÚSICA -->
+  <div class="capitulo" id="cap-musica">
+    <h1 data-i18n="musica.titulo">Música</h1>
+    <div class="navegacion">
+      <a href="#cap-proyecto">Proyecto</a>
+      <a href="#cap-musica">Música</a>
+      <a href="#cap-analisis">Análisis</a>
+      <!-- ... etc -->
+    </div>
+
+    <h2>Qué es y para qué sirve</h2>
+    <p>En esta sección se aporta la música (archivos MP3), se describe la idea artística
+    y se inicia el análisis determinista (BPM, compás, silencios, secciones). El análisis
+    alimenta las propuestas de fragmentos para composición y la verificación de compatibilidad
+    con el programa reglamentario.</p>
+
+    <h2>Dónde se encuentra</h2>
+    <p>Accesible desde la sección principal mediante el selector de áreas o pestañas.</p>
+
+    <h2>Qué elementos contiene</h2>
+    <ul>
+      <li><input type="file" id="inp-audio" accept="audio/*" multiple>
+      — Añade uno o varios archivos MP3 a la biblioteca.</li>
+      <li><textarea id="txt-idea" rows="4" placeholder="Misterio → tensión → liberación…">
+      </textarea> — Describe la idea artística general.</li>
+      <li><button id="btn-guardar-idea">Guardar idea</button> — Guarda la idea en el proyecto.</li>
+      <li><p class="ayuda" id="musica.cAyuda">Si tienes canciones y idea, ambas conviven: el análisis trabaja sobre los temas y el concepto orienta la selección.</p></li>
+      <li><button id="btn-analizar" class="primario">Analizar todos los temas</button> — Procesa todos
+      los temas añadidos y genera BPM, compás, silencios y secciones.</li>
+      <div id="estado-analisis"></div>
+    </ul>
+
+    <h2>Pasos para añadir música y describir una idea</h2>
+    <ol>
+      <li>Pulse <strong><button id="btn-crear">Nuevo proyecto</button></strong> (si aún no hay uno) y complete
+      los datos básicos (temporada, modalidad, categoría, programa, patinador, etc.).</li>
+      <li>En la sección <strong>Música</strong>, arrastre uno o varios archivos MP3 o use
+      <input type="file" id="inp-audio" accept="audio/*" multiple> para seleccionarlos.</li>
+      <li>Los archivos aparecerán en la <strong>lista de temas</strong>.</li>
+      <li>En el campo <strong>Describir una idea</strong>, escriba los criterios musicales
+      (ej.: "Misterio → tensión → liberación").</li>
+      <li>Pulse <button id="btn-guardar-idea">Guardar idea</button> para asociar la idea al proyecto.</li>
+      <li>Pulse <button id="btn-analizar" class="primario">Analizar todos los temas</button>.
+      El proceso determinante calculará BPM, compás, silencios y secciones naturales.</li>
+      <li>El resultado aparecerá en el reloj musical y en los momentos propuestos.</li>
+    </ol>
+
+    <h2>Requisitos previos</h2>
+    <ul>
+      <li>Archivos de audio en formato MP3 (recomendado) u otros formatos compatibles con
+      la API Web Audio.</li>
+      <li>El análisis es determinista y no requiere conexión a internet.</li>
+    </ul>
+
+    <h2>Resultado esperado</h2>
+    <p>Los temas se añaden a la biblioteca, la idea artística se guarda y el análisis
+    genera los datos deterministas (BPM, compás, silencios, secciones). Estos datos
+    se utilizan posteriormente en los capítulos de composición,validación y coreografía.</p>
+
+    <h2>Capturas reales de referencia</h2>
+    <div class="captura">
+      <img src="img/musica_aportar.png" alt="Música - aportar archivos">
+      <div class="leyenda">Figura 2: Sección «Música»: paneles A (aportar música), B (describir una idea) y C (ambas), con el editor musical integrado.</div>
+    </div>
+
+    <h2>Notas y advertencias</h2>
+    <ul>
+      <li>El aviso de descarga se muestra antes de cualquier descarga desde una fuente
+      externa: "La pieza musical procede de una fuente externa a MDS. Este texto se enseña
+      ANTES de descargar nada y hay que confirmar expresamente."</li>
+      <li>No hay descarga automática en toda la aplicación; todo requiere confirmación
+      explícita del usuario.</li>
+      <li>La idea artística es orientativa; la decisión final corresponde al entrenador
+      y al coreógrafo.</li>
+    </ul>
+
+    <h2>Enlaces relacionados</h2>
+    <ul>
+      <li><a href="#cap-analisis">Análisis</a> — Para ver y usar los resultados del análisis.</li>
+      <li><a href="#cap-biblioteca">Biblioteca</sub> — Para gestionar la biblioteca externa.</li>
+      <li><a href="#indice-general">Índice general</a> — Para navegar a otro capítulo.</li>
+    </ul>
+
+    <a href="#indice-general" class="volver-indice">← Volver al índice</a>
+  </div>
+
+  <!-- CAPÍTULO 3: BIBLIOTECA -->
+  <div class="capitulo" id="cap-biblioteca">
+    <h1>Biblioteca</h1>
+    <div class="navegacion">
+      <a href="#cap-proyecto">Proyecto</a>
+      <a href="#cap-musica">Música</a>
+      <a href="#cap-biblioteca">Biblioteca</a>
+    </div>
+
+    <h2>Qué es y para qué sirve</h2>
+    <p>La biblioteca permite gestionar músicas provenientes de fuentes externas (Google
+    Drive, HTTP/URL) y las músicas que el usuario haya añadido a "Mis músicas". SkateDS
+    trabaja con la música de fuentes externas: guarda la procedencia y los metadatos que
+    la fuente da, y no dice si es libre de derechos porque no lo sabe. La música no se
+    guarda en el servidor.</p>
+
+    <h2>Dónde se encuentra</h2>
+    <p>Accesible desde el menú lateral o mediante el selector de áreas.</p>
+
+    <h2>Elementos y controles de la Biblioteca</h2>
+    <ul>
+      <li><strong>Tipo de fuente:</strong> <select id="biblio-modalidad-seleccion" disabled>…</select> — Selección entre <em>Todas las fuentes</em>, <em>Archivos locales</em>, <em>Google Drive</em>, <em>HTTP/URL</em>.</li>
+      <li><button id="biblio-consultar">Consultar la fuente</button> — Carga el catálogo disponible.</li>
+      <li><button id="biblio-snapshot">Guardar instantánea</button> — Guarda una instantánea del catálogo.</li>
+      <li><input type="search" id="biblio-buscar" placeholder="Buscar dentro del catálogo"> — Entrada de búsqueda.</li>
+      <li><button id="biblio-buscar-btn">Buscar</button> — Ejecuta la búsqueda.</li>
+      <li><button id="biblio-importar-url">Importar desde URL</button> — Abre el diálogo para introducir una URL aprobada.</li>
+      <li><button id="biblio-importar">Añadir archivos</button> — Añade archivos locales a <strong>Mis músicas</strong>.</li>
+      <li>La lista de <strong>Mis músicas</strong> se muestra en <code>#biblio-lista-mias</code> y permanece en este navegador.</li>
+    </ul>
+
+    <h2>Aviso de descarga (importante)</h2>
+    <div id="biblio-aviso-descarga" style="display:none;background:#fff3cd;border:1px solid #ffc107;padding:6px 10px;margin-top:8px;color:#856404;border-radius:4px">
+      <div id="biblio-aviso-contenido"></div>
+      <div style="margin-top:12px">
+        <button id="biblio-descarga-no" style="margin-right:8px">Cancelar</button>
+        <button id="biblio-descarga-si" class="primario" style="margin-left:0">Continuar con la descarga</button>
+      </div>
+    </div>
+    <p class="ayuda" data-i18n="biblioteca.ayuda">Biblioteca externa y tus propias músicas, por separado. SkateDS trabaja con la música de fuentes externas: guarda la procedencia y los metadatos que la fuente da, y no dice si es libre de derechos porque no lo sabe. La música no se guarda en el servidor.</p>
+
+    <h2>Pasos para consultar e importar una fuente</h2>
+    <ol>
+      <li>Seleccione el tipo de fuente en el selector (<em>Todas las fuentes</em>,
+      <em>Archivos locales</em>, <em>Google Drive</em>, <em>HTTP/URL</em>).</li>
+      <li>Si selecciona Google Drive, asegúrese de que la carpeta es pública o tiene
+      acceso compartido.</li>
+      <li>Pulse <button id="biblio-consultar">Consultar la fuente</button>.</li>
+      <li>El catálogo disponible se cargará en la lista de piezas.</li>
+      <li>Use <input type="search"> y <button id="biblio-buscar-btn">Buscar</button> para
+      encontrar una pieza específica.</li>
+      <li>Cuando encuentre la pieza, revise el aviso de descarga que aparecerá arriba.</li>
+      <li><strong>Importante:</strong> Lea el aviso. Confirmé expresamente si desea proceder
+      con la descarga pulseando <button id="biblio-descarga-si">Continuar con la descarga</button>.</li>
+      <li>Si desea cancelar, pulse <button id="biblio-descarga-no">Cancelar</button>.</li>
+      <li>Si desea importar, pulse <button id="biblio-importar">Añadir archivos</button> para
+      añadirla a "Mis músicas".</li>
+    </ol>
+
+    <h2>Requisitos previos</h2>
+    <ul>
+      <li>Conexión a internet para consultar fuentes externas (Google Drive, HTTP/URL).</li>
+      <li>Las fuentes de Google Drive deben ser carpetas públicas o tener permisos de compartición.</li>
+      <li>Las URLs deben ser de dominios permitidos (la aplicación solo lee catálogos de
+      dominios permitidos para evitar acceso a redes internas).</li>
+    </ul>
+
+    <h2>Resultado esperado</h2>
+    <p>El catálogo de la fuente se carga y las piezas disponibles aparecen en la lista.
+    Las piezas pueden buscarse por nombre y añadirse a "Mis músicas" para permanecer
+    en el navegador (localStorage/IndexedDB).</p>
+
+        <h2>Capturas reales de referencia</h2>
+    <div class="captura">
+      <img src="img/biblioteca.png" alt="Sección «Biblioteca»: fuente externa (consultar, instantánea, buscar, importar) y «Mis músicas».">
+      <div class="leyenda">Figura 3: Sección «Biblioteca»: fuente externa (consultar, instantánea, buscar, importar) y «Mis músicas».</div>
+    </div>
+
+    <h2>Notas y advertencias</h2>
+    <ul>
+      <li><strong>Advertencia destructiva:</strong> Los archivos añadidos a "Mis músicas"
+      se almacenan solo en este navegador. Desinstalar la aplicación o borrar los datos
+      del navegador eliminará permanently todas las músicas añadidas.</li>
+      <li>SkateDS no administra, controla ni verifica la fuente; no puede garantizar la
+      disponibilidad, titularidad, licencia, derechos de autor o procedencia de la música.</li>
+      <li>El aviso de descarga debe confirmarse explícitamente; no hay descargas automáticas.</li>
+      <li>Si una fuente exige acceso que SkateDS no tiene (ej.: Google Drive sesión
+      iniciada), mostrará el mensaje: "La fuente exige acceso que SkateDS no tiene."</li>
+    </ul>
+
+    <h2>Enlaces relacionados</h2>
+    <ul>
+      <li><a href="#cap-musica">Música</a> — Para añadir música desde la biblioteca.</li>
+      <li><a href="#indice-general">Índice general</a> — Para navegar a otro capítulo.</li>
+    </ul>
+
+    <a href="#indice-general" class="volver-indice">← Volver al índice</a>
+  </div>
+
+    <!-- CAPÍTULO 3A: IMPORTAR -->
+  <div class="capitulo" id="cap-importar">
+    <h1>Importar música (dispositivo, URL y fuentes)</h1>
+    <div class="navegacion">
+      <a href="#cap-proyecto">Proyecto</a>
+      <a href="#cap-musica">Música</a>
+      <a href="#cap-biblioteca">Biblioteca</a>
+      <a href="#cap-importar">Importar</a>
+      <a href="#cap-resultado">Resultado</a>
+    </div>
+
+    <h2>Qué ofrece</h2>
+    <p>Importar permite: (a) desde dispositivos (Arrastrar/soltar o botón “Añadir archivos” en la Biblioteca); (b) desde una URL mediante el diálogo “Importar desde URL”; (c) consultar y importar fuentes externas con acceso público (Google Drive, HTTP, etc.).</p>
+
+    <h2>Pasos para usar la función de importación</h2>
+    <ol>
+      <li>Para archivos locales, pulse <strong>Añadir archivos</strong> en la Biblioteca y seleccione los archivos; los se guardarán en <strong>Mis músicas</strong>.</li>
+      <li>Para una URL, pulse <strong>Importar desde URL</strong> y pegue la URL aprobada; pulse <strong>Continuar con la descarga</strong> para descargar y añadirla a <strong>Mis músicas</strong>.</li>
+      <li>Para fuentes externas, use el selector <strong>Tipo de fuente</strong>, pulse <strong>Consultar la fuente</button> y luego <strong>Importar</strong> una pieza de la lista; aparecerá un aviso de descarga antes de añadirla a <strong>Mis músicas</strong>.</li>
+    </ol>
+
+    <h2>Capturas de uso</h2>
+    <div class="captura">
+      <div class="figura">
+        <img src="img/importar_url.png" alt="Diálogo Importar desde URL con campos URL, Comprobar y opciones de descarga">
+        <span class="marca" style="left:43%;top:27.6%">1</span>
+        <span class="marca" style="left:77.9%;top:27.6%">2</span>
+        <span class="marca" style="left:61.4%;top:42.5%">3</span>
+        <span class="marca" style="left:77.1%;top:42.5%">4</span>
+        <span class="marca" style="left:61.4%;top:59.5%">5</span>
+        <span class="marca" style="left:77.1%;top:59.5%">6</span>
+        <span class="marca" style="left:61.4%;top:67.6%">7</span>
+        <span class="marca" style="left:77.1%;top:67.6%">8</span>
+        <span class="marca" style="left:82%;top:87.5%">9</span>
+      </div>
+      <div class="lista-marcas"><b>1</b> Campo URL · <b>2</b> Comprobar · <b>3</b> Descarga MP3 · <b>4</b> Descarga Vídeo · <b>5</b> Añadir a Música · <b>6</b> Añadir al Editor Musical · <b>7</b> Añadir a Multipista · <b>8</b> Añadir al Proyecto · <b>9</b> Cancelar download.</div>
+      <div class="leyenda">Figura 4: Diálogo de “Importar desde URL” con botones de descarga y opciones.</div>
+    </div>
+
+    <h2>Enlaces relacionados</h2>
+    <ul>
+      <li><a href="#cap-biblioteca">Biblioteca</a> — Ver cómo consultar fuentes externas.</li>
+      <li><a href="#cap-resultado">Resultado</a> — Exportaciones una vez importada la música.</li>
+    </ul>
+
+    <a href="#indice-general" class="volver-indice">← Volver al índice</a>
+  </div>
+  <!-- CAPÍTULO 4: ANÁLISIS -->
+  <div class="capitulo" id="cap-analisis">
+    <h1>Análisis</h1>
+    <div class="navegacion">
+      <a href="#cap-proyecto">Proyecto</a>
+      <a href="#cap-musica">Música</a>
+      <a href="#cap-analisis">Análisis</a>
+    </div>
+
+    <h2>Qué es y para qué sirve</h2>
+    <p>El análisis determinista procesa los temas musicales para extraer BPM (bpm por
+    minuto), compás, silencios, secciones naturales y momentos de intensidad. El resultado
+    se utiliza para propuestas de fragmentos en composición y para verificar compatibilidad
+    con el programa reglamentario.</p>
+
+    <h2>Dónde se encuentra</h2>
+    <p>Accesible desde la sección Música después de añadir temas y pulsar "Analizar todos los temas".</p>
+
+    <h2>Qué elementos contiene</h2>
+    <ul>
+      <li><div id="tabla-analisis">
+        <p class="ayuda" data-i18n="analisis.queTengoVacio">Añade y analiza temas en la sección Música.</p>
+      </div></li>
+      <li><div id="reloj-musical">
+        <p class="ayuda" data-i18n="analisis.relojVacio">Analiza un tema para ver su reloj musical.</p>
+      </div></li>
+      <li><div class="caja">
+        <p class="ayuda" data-i18n="analisis.momentosAyuda">Dime cuánto dura el elemento que buscas y te propongo los trozos de música con más intensidad, con su motivo. La decisión es tuya.</p>
+        <div class="fila">
+          <label for="inp-momentos-dur" data-i18n="analisis.momentosDur">Segundos que necesita el elemento</label>
+          <input type="number" id="inp-momentos-dur" min="1" max="120" step="0.5" value="8">
+          <button type="button" id="btn-momentos" class="primario" data-i18n="analisis.momentosBuscar">Buscar momentos</button>
+        </div>
+      </div></li>
+      <li><div id="momentos-propuestos"></div></li>
+      <li><div id="fragmentos-propuestos">
+        <p class="ayuda" data-i18n="analisis.quePuedoVacio">Tras analizar, aparecerán fragmentos utilizables con sus puntos de corte naturales.</p>
+      </div></li>
+      <li><button id="btn-ir-composicion" class="mini" data-i18n="composicion.ir">Ir a Composición →</button></li>
+      <li><div id="encaje">
+        <p class="ayuda" data-i18n="analisis.encajaVacio">Selecciona programa en Proyecto y analiza música: se calculará ✓ Compatible / ⚠ Adaptable / ✕ No compatible con datos objetivos.</p>
+      </div></li>
+    </ul>
+
+    <h2>Pasos para buscar momentos y evaluar compatibilidad</h2>
+    <ol>
+      <li>Ensure a project has been created (capítulo <a href="#cap-proyecto">Proyecto</a>) and music has been added (capítulo <a href="#cap-musica">Música</a>).</li>
+      <li>En la sección <strong>Análisis</strong>, indique cuántos segundos necesita el elemento que busca
+        en <input type="number" id="inp-momentos-dur" min="1" max="120" step="0.5" value="8">.</li>
+      <li>Pulse <button id="btn-momentos" class="primario">Buscar momentos</button>.</li>
+      <li>Los momentos propuestos aparecerán en <div id="momentos-propuestos"></div> con su intensidad
+      y motivo.</li>
+      <li>Revise la lista de fragmentos propositos en <div id="fragmentos-propuestos"></div>.</li>
+      <li>Pulse <button id="btn-ir-composicion" class="mini">Ir a Composición →</button> para ir al capítulo de composición y añadir los fragmentos seleccionados.</li>
+      <li>Para verificar compatibilidad con el programa, asegúrese de haber seleccionado el programa en <a href="#cap-proyecto">Proyecto</a>, entonces el apartado <strong>¿Encaja con mi programa?</strong> mostrará el resultado.</li>
+    </ol>
+
+    <h2>Requisitos previos</h2>
+    <ul>
+      <li>Los temas deben haber sido añadidos en el capítulo Música y analizarse.</li>
+      <li>El análisis es determinista y local (no requiere internet).</li>
+    </ul>
+
+    <h2>Resultado esperado</h2>
+    <p>Aparecerán momentos propuestos con intensidad y motivo, y fragmentos utilizables
+    con puntos de corte naturales. El apartado <strong>¿Encaja con mi programa?</strong> mostrará
+    <span style="color:green">✓ Compatible</span>, <span style="color:orange">⚠ Adaptable</span> o
+    <span style="color:red">✕ No compatible</span> según el reglamento seleccionado.</p>
+
+    <h2>Capturas reales de referencia</h2>
+    <div class="captura">
+      <img src="img/analisis_momentos.png" alt="Análisis - momentos propuestos">
+      <div class="leyenda">Figura 4: Sección «Análisis»: «¿Qué tengo?», «Reloj musical», «¿Qué puedo hacer?» y «¿Encaja con mi programa?».</div>
+    </div>
+
+    <h2>Notas y advertencias</h2>
+    <ul>
+      <li>El BPM automático es una propuesta; si no es el correcto, se corrige a mano
+      en el reloj musical y el resto de la app lo verá.</li>
+      <li>La validación objetiva no depende de la IA; la IA solo puede explicar o resumir.</li>
+      <li>Si el resultado dice "No compatible", los datos objetivos (duración, compás)
+      no cumplen las reglas del reglamento seleccionado.</li>
+    </ul>
+
+    <h2>Enlaces relacionados</h2>
+    <ul>
+      <li><a href="#cap-musica">Música</a> — Para volver a los temas analizados.</li>
+      <li><a href="#cap-composicion">Composición</a> — Para añadir los fragmentos propuestos.</li>
+      <li><a href="#indice-general">Índice general</a> — Para navegar a otro capítulo.</li>
+    </ul>
+
+    <a href="#indice-general" class="volver-indice">← Volver al índice</a>
+  </div>
+
+  <!-- CAPÍTULO 5: MULTIPISTA -->
+  <div class="capitulo" id="cap-multipista">
+    <h1>Multipista SkateDS</h1>
+    <div class="navegacion">
+      <a href="#cap-proyecto">Proyecto</a>
+      <a href="#cap-musica">Música</a>
+      <a href="#cap-analisis">Análisis</a>
+      <a href="#cap-multipista">Multipista</a>
+    </div>
+
+    <h2>Qué es y para qué sirve</h2>
+    <p>Editor multipista local: carga MP3, visualiza formas de onda reales y reproduce
+    pistas coordinadas. Funciona como una versión simplificada de Audacity para ensamblar
+    y coordinar pistas de audio.</p>
+
+    <h2>Dónde se encuentra</h2>
+    <p>Accesible desde el menú principal. Al entrar, se muestra el aviso de Safari si
+    el navegador es Safari y no hay Web MIDI de dispositivos (aunque los archivos .mid
+    sí se pueden leer).</p>
+
+    <h2>Barra de menú (como en Audacity)</h2>
+    <ul>
+      <li><strong>Archivo:</b> Nueva, Guardar, Abrir, Importar, Exportar WAV.</li>
+      <li><strong>Editar:</strong> Deshacer, Rehacer, Cortar, Copiar, Pegar, Eliminar, Silenciar.</li>
+      <li><strong>Seleccionar:</strong> Modo de selección de notas/pases.</li>
+      <li><strong>Ver:</strong> Mostrar/ocultar elementos de la vista.</li>
+      <li><strong>Transporte:</strong> Rewinder (◀◀), Play (▶), Pause (❚❚), Stop (■), Forward (▶▶), Inicio (⏮), Fin (⏭).</li>
+      <li><strong>Pistas:</strong> Gestión de pistas (añadir, separar, exportar).</li>
+      <li><strong>Generar:</strong> Efectos y herramientas varias.</li>
+      <li><strong>Analizar:</strong> Análisis de audio.</li>
+      <li><strong>Audio:</strong> Dispositivos de audio y configuración.</li>
+      <li><strong>Herramientas:</strong> Atajos de teclado.</li>
+      <li><strong>Extra:</strong> Ver registro de operaciones.</li>
+      <li><strong>Ayuda:</strong> Manual y diagnóstico.</li>
+    </ul>
+
+    <h2>Barra de transporte y herramientas</h2>
+    <h3>Control de playback</h3>
+    <ul>
+      <li><button id="multiplay-ir-inicio">⏮ Ir al inicio</button> — Vuelve al instante 0:00.000.</li>
+      <li><button id="multiplay-rewind">◀◀ Rewobinar</button> — Rebobina la reprodución.</li>
+      <li><button id="multiplay-play">▶ Reproducir</button> — Reproduce/para la sesión.</li>
+      <li><button id="multiplay-pause">❚❚ Pausa</button> — Pausa la reproducción.</li>
+      <li><button id="multiplay-stop">■ Detener</button> — Detiene la reproducción y vuelve al inicio.</li>
+      <li><button id="multiplay-forward">▶▶ Adelantar</button> - Avanza rápidamente.</li>
+      <li><button id="multiplay-ir-fin">⏭ Ir al final</button> - Va al final de la sesión.</li>
+    </ul>
+
+    <h3>Posición y volumen</h3>
+    <p><span id="multiplay-tiempo">0:00.000</span> — Posición temporal actual.</p>
+    <label for="multiplay-volumen-maestro">Vol</label>
+    <input type="range" id="multiplay-volumen-maestro" min="0" max="1.5" step="0.01" value="1">
+    <span id="multiplay-vol-valor">0.0 dB</span>
+
+    <h3>Herramientas</h3>
+    <ul>
+      <li><button class="aud-herr aud-activa" data-herr="seleccion">Selección</button> — Modo por defecto.</li>
+      <li><button class="aud-herr" data-herr="mover">Mover</button> — Mover selecciones.</li>
+      <li><button class="aud-herr" data-herr="dibujo">Dibujo</button> — Modo dibujo.</li>
+      <li><button class="aud-herr" data-herr="envolvente">Envolvente</button> — Modo envolvente.</li>
+      <li><button class="aud-herr" data-herr="fundido">Fundido</button> — Modo fundido.</li>
+    </ul>
+
+    <h3>Zoom</h3>
+    <button id="multiplay-zoom-out">−</button>
+    <span id="multiplay-zoom-level">100%</span>
+    <button id="multiplay-zoom-in">+</button>
+    <button id="multiplay-zoom-fit">Ver todo</button>
+    <button id="multiplay-zoom-ancla">Anclar</button>
+
+    <h2>Pistas</h2>
+    <div id="multiplay-pistas"></div>
+    <p>Se pueden añadir pistas mediante:</p>
+    <ul>
+      <li><button id="multiplay-nueva">Nueva</button> — Crear una sesión nueva.</li>
+      <li><button id="multiplay-guardar">Guardar</button> — Guardar la sesión actual.</li>
+      <li><button id="multiplay-abrir">Abrir</button> — Abrir una sesión guardada.</li>
+      <li><button id="multiplay-agregar">＋ Importar audio…</button> — Cargar archivo MP3/WAV.</li>
+      <li><button id="multiplay-biblioteca">＋ De la biblioteca</button> — Usar música de la biblioteca.</li>
+      <li><button id="multiplay-cargar-proyecto">📂 Del proyecto</button> — Cargar del proyecto actual.</li>
+      <li><button id="multiplay-nueva-pista">＋ Pista vacía</button> — Añadir una pista vacía.</li>
+      <li><button id="multiplay-separar">Separar voz e instrumental</button> — Separar la pista activa en voz e instrumental.</li>
+      <li><button id="multiplay-exportar">⬇ Exportar WAV</button> — Exportar la sesión completa a WAV.</li>
+    </ul>
+
+    <h2>Aviso Safari</h2>
+    <div id="multiplay-safari-aviso" class="aud-est-libre" style="background:#fff3cd;border:1px solid #ffc107;padding:6px 10px;margin-top:8px;color:#856404;border-radius:4px;display:none" data-i18n="safari.importacion" data-i18n-html="safari.importacion">
+      Web MIDI no disponible en Safari; usar importación WAV/AIFF.
+    </div>
+
+    <h2>Panel MIDI</h2>
+    <div id="midi-panel-multipista">
+      Panel de reproducción y visualización de notas MIDI.
+    </div>
+
+    <h2>Requisitos previos</h2>
+    <ul>
+      <li>Archivos de audio MP3 o WAV.</li>
+      <li>En Safari, Web MIDI de dispositivos no está disponible; usar archivos .mid importados.</li>
+      <li>La separación voz/e instrumental requiere motor de separación (puede no estar disponible en equipos con poca memoria).</li>
+    </ul>
+
+    <h2>Resultado esperado</h2>
+    <p>Carga y reproduce pistas de audio coordinadas. Las formas de onda se muestran
+    visualmente. Se pueden separar pistas voz/instrumental (si el motor está disponible).
+    Se pueden exportar a archivo WAV.</p>
+
+        <h2>Capturas reales de referencia</h2>
+    <div class="captura">
+      <img src="img/multipista.png" alt="Sección «Multipista»: barra de menús estilo Audacity, transporte, herramientas y pistas.">
+      <div class="leyenda">Figura 6: Sección «Multipista»: barra de menús estilo Audacity, transporte, herramientas y pistas.</div>
+    </div>
+
+    <h2>Notas y advertencias</h2>
+    <ul>
+      <li>En Safari, el aviso de Web MIDI se muestra automáticamente; la funcionalidad de
+      dispositivos MIDI no está disponible, pero la lectura de archivos .mid sí funciona.</li>
+      <li>La separación voz/e instrumental puede no estar disponible en equipos con memoria
+      limitada (8 GB o menos recomendado contrainstalación de motores adicionales).</li>
+      <li>Los cambios son no destructivos; se guarda una lista de operaciones y se puede
+      deshacer/rehacer indefinidamente.</li>
+    </ul>
+
+    <h2>Enlaces relacionados</h2>
+    <ul>
+      <li><a href="#cap-editor">Editor musical</a> — Para editar composiciones detalladas.</li>
+      <li><a href="#indice-general">Índice general</a> — Para navegar a otro capítulo.</li>
+    </ul>
+
+    <a href="#indice-general" class="volver-indice">← Volver al índice</a>
+  </div>
+
+    <!-- CAPÍTULO 6A: SEPARACIÓN DE VOZ E INSTRUMENTAL -->
+  <div class="capitulo" id="cap-separacion">
+    <h1>Separación de voz e instrumental</h1>
+    <div class="navegacion">
+      <a href="#cap-proyecto">Proyecto</a>
+      <a href="#cap-musica">Música</a>
+      <a href="#cap-biblioteca">Biblioteca</a>
+      <a href="#cap-analisis">Análisis</a>
+      <a href="#cap-multipista">Multipista</a>
+      <a href="#cap-separacion">Separación</a>
+      <a href="#cap-resultado">Resultado</a>
+    </div>
+
+    <h2>Qué es y para qué sirve</h2>
+    <p>La separación de voz e instrumental convierte un MP3 o WAV en dos pistas separadas utilizando el motor de separación incluido (puede requerir una descarga de casi 53 MB y una instalación de la dependencia). El motor no está siempre presente (exige memoria de 8 GB en Windows 7/8, Linux 18+ o macOS 10.12+).</p>
+
+    <h2>Cómo usarla</h2>
+    <ol>
+      <li>Desde la barra de pistas de Multipista, haga clic en <strong>Separar voz e instrumental</strong> de la pista activa.</li>
+      <li>La interfaz mostrará un aviso: “Separar voz e instrumental…”, que tarda unos segundos en generar las dos pistas.</li>
+      <li>Si el motor está disponible, aparecerán las dos nuevas pistas, una con la voz y la otra con la instrumental.</li>
+      <li>Si el motor no está presente, ya se avisará con un mensaje “El motor de separación no está disponible”. Se puede descargar manualmente desde la sección de opciones de registro o en el portal del desarrollador.</li>
+    </ol>
+
+    <h2>Captura</h2>
+    <div class="captura">
+      <div class="figura">
+        <img src="img/separacion.png" alt="Botón Separar voz e instrumental y aviso de progreso.">
+        <span class="marca" style="left:78%;top:54%;"></span>
+      </div>
+      <div class="leyenda">Figura 7: Botón y mensaje de separación. Cuando el motor está activo, la vista muestra la de las pistas separadas.</div>
+    </div>
+
+    <h2>Enlaces relacionados</h2>
+    <ul>
+      <li><a href="#cap-multipista">Multipista</a> — Uso en la sección de pistas.</li>
+      <li><a href="#cap-resultado">Resultado</a> — Exportar volumen o audio final después de la separación.</li>
+    </ul>
+
+    <a href="#indice-general" class="volver-indice">← Volver al índice</a>
+  </div>
+  <!-- CAPÍTULO 6: EDITOR MUSICAL -->
+  <div class="capitulo" id="cap-editor">
+    <h1>Editor musical</h1>
+    <div class="navegacion">
+      <a href="#cap-proyecto">Proyecto</a>
+      <a href="#cap-musica">Música</a>
+      <a href="#cap-editor">Editor musical</a>
+    </div>
+
+    <h2>Qué es y para qué sirve</h2>
+    <p>Editor musical no destructivo: guarda una lista de operaciones sobre los MP3 originals.
+    Todas las operaciones son no destructivas (ver js/motores/montaje.js), así que el MP3
+    original no se toca nunca y deshacer es restar un número. Puedes deshacer y rehacer
+    sin límite, y crear versiones sin copiar el audio.</p>
+
+    <h2>Dónde se encuentra</h2>
+    <p>Accesible desde la sección principal. Al entrar, muestra la pantalla de carga si no
+    hay composición cargada.</p>
+
+    <h2>Barra de transporte</h2>
+    <ul>
+      <li><button id="em-inicio">⏮ Al principio</button> — Ir al inicio.</li>
+      <li><button id="em-rewind">◀◀ Atrás</button> — Rebobinar.</li>
+      <li><button id="em-play">▶ Reproducir</button> — Reproducir.</li>
+      <li><button id="em-pausa">❚❚ Pausa</button> — Pausar.</li>
+      <li><button id="em-stop">■ Detener</button> — Detener.</li>
+      <li><button id="em-forward">▶▶ Adelante</button> — Avance rápido.</li>
+      <li><button id="em-fin">⏭ Al final</button> — Ir al final.</li>
+      <li><button id="em-play-sel">▶ Reproducir selección</button> — Reproducir solo la selección.</li>
+      <label for="em-vol-monitor">Volumen de escucha</label>
+      <input type="range" id="em-vol-monitor" min="0" max="2" step="0.05" value="1">
+    </ul>
+
+    <h2>Operaciones de edición</h2>
+    <ul>
+      <li><button id="em-cortar">Cortar</button> — Cortar el intervalo seleccionado.</li>
+      <li><button id="em-copiar">Copiar</button> — Copiar.</li>
+      <li><button id="em-pegar">Pegar</button> — Pegar.</li>
+      <li><button id="em-eliminar">Eliminar</button> — Eliminar.</li>
+      <li><button id="em-silenciar">Silenciar</button> — Silenciar pista. <strong>Nota:</strong> en la versión actual el botón se muestra sin texto (solo el icono) debido a un error de etiqueta en el código HTML; funciona pero la etiqueta no aparece. El botón “Solo” no se muestra en la interfaz; su funcionalidad está en el panel de pistas de Multipista.</li>
+      <li><button id="em-dividir">Dividir</button> — Dividir pista.</li>
+      <li><button id="em-deshacer">Deshacer</button> — Deshacer última operación.</li>
+      <li><button id="em-rehacer">Rehacer</button> — Rehacer operación deshecha.</li>
+    </ul>
+
+    <h2>Fundidos</h2>
+    <button id="em-fade-in">Fundido de entrada</button>
+    <button id="em-fade-out">Fundido de salida</button>
+    <input type="number" id="em-fade-dur" min="0" step="0.1" value="1.5" title="Duración del fundido (s)">
+    <p>Duración del fundido en segundos (default: 1.5 s).</p>
+
+    <h2>Zoom y vista</h2>
+    <button id="em-zoom-in">+</button>
+    <button id="em-zoom-out">−</button>
+    <button id="em-ajustar">Ver todo</button>
+
+    <h2>Gestión de pistas</h2>
+    <ul>
+      <li><button id="em-anadir-pista">+ Pista</button> — Añadir nueva pista.</li>
+      <li><button id="em-importar-mp3">Importar MP3</button> — Importar archivo de audio.</li>
+      <li><input type="file" id="em-file" accept="audio/mpeg,audio/mp3,audio/*" multiple style="display:none"></li>
+      <li><button id="em-guardar">Guardar</button> — Guardar composición.</li>
+      <li><button id="em-cargar">Cargar composición</button> — Cargar una composición guardada.</li>
+      <select id="em-composiciones">
+        <option value="">—</option>
+        <!-- Llenado por JS -->
+      </select>
+      <button id="em-exportar-wav">Exportar WAV</button>
+      <button id="em-exportar-mp3">Exportar MP3</button>
+    </ul>
+
+    <h2>Contenedor principal</h2>
+    <div>
+      <canvas id="em-regla" class="em-regla"></canvas> — Regla de tiempo visual.
+      <div id="em-marcadores">
+        <div data-i18n="em.marcadores">Marcadores</div>
+        <canvas id="em-marcadores-canvas" class="em-marcadores-canvas"></canvas>
+      </div> — Marcadores coreográficos.
+      <div id="em-pistas" class="em-pistas"></div> — Pistas del editor.
+    </div>
+
+    <div id="em-lateral">
+      <h3 data-i18n="menu.pistas">Pistas</h3>
+      <div id="em-info-pista" class="ayuda">Selecciona una pista</div>
+      <label data-i18n="em.pista.volumen">Volumen <input type="range" id="em-pista-vol" min="0" max="2" step="0.01" value="1"></label>
+      <label data-i18n="em.pista.pan">Pan <input type="range" id="em-pista-pan" min="-1" max="1" step="0.01" value="0"></label>
+      <button id="em-pista-silencio" data-i18n-title="menu.editar.silenciar" title="Silenciar">Silenciar</button>
+      <button id="em-pista-solo" data-i18n-title="em.pista.solo" title="Solo">Solo</label>
+      <label data-i18n="em.pista.altura">Altura <input type="range" id="em-pista-altura" min="2.5" max="60" step="0.5" value="7"></label>
+      <hr>
+      <h3 data-i18n="em.seleccion">Selección</h3>
+      <div id="em-seleccion">—</div>
+      <label data-i18n="em.inicio">Inicio <input type="number" id="em-sel-ini" step="0.1" value="0"></label>
+      <label data-i18n="em.fin">Fin <input type="number" id="em-sel-fin" step="0.1" value="0"></label>
+      <button id="em-aplicar-seleccion" data-i18n-title="em.aplicar">Aplicar</button>
+      <button id="em-limpiar-seleccion" data-i18n-title="em.limpiarSeleccion" title="Limpiar selección">Limpiar selección</button>
+    </div>
+
+    <div id="em-ayuda" data-i18n="em.ayuda">
+      Arrastra archivos MP3 aquí. También por el botón «Importar audio…».
+      Acceso rápido: espacio para play/pausa; Delete elimina el intervalo seleccionado.
+    </div>
+
+    <h2>Requisitos previos</h2>
+    <ul>
+      <li>Archivos MP3 de audio.</li>
+      <li>El editor es no destructivo: el MP3 original nunca se modifica.</li>
+      <li>Deshacer/rehacer ilimitado; las operaciones se guardan en localStorage.</li>
+    </ul>
+
+    <h2>Resultado esperado</h2>
+    <p>La composición se edita con fundidos, cortes, división de pistas y ajustes de
+    volumen/pan/altura. Se puede exportar a WAV (sin pérdida) o MP3 (requiere codificador LAME).</p>
+
+        <h2>Capturas reales de referencia</h2>
+    <div class="captura">
+      <img src="img/editor_musical.png" alt="Sección «Editor musical»: barra de transporte, operaciones de edición y fundidos.">
+      <div class="leyenda">Figura 7: Sección «Editor musical»: barra de transporte, operaciones de edición y fundidos.</div>
+    </div>
+
+    <h2>Notas y advertencias</h2>
+    <ul>
+      <li>Todas las operaciones son no destructivas; el archivo MP3 original permanece intacto.</li>
+      <li>Deshacer/rehacer está ilimitado mientras la sesión esté activa en este navegador.</li>
+      <li>La exportación a MP3 requiere el codificador LAME, que se incluye en la aplicación.</li>
+      <li>Los marcadores coreográficos se guardan pero pueden no ser visibles hasta que el
+      canvas esté completamente cargado.</li>
+    </ul>
+
+    <h2>Enlaces relacionados</h2>
+    <ul>
+      <li><a href="#cap-multipista">Multipista</a> — Para trabajo con múltiples pistas.</li>
+      <li><a href="#indice-general">Índice general</a> — Para navegar a otro capítulo.</li>
+    </ul>
+
+    <a href="#indice-general" class="volver-indice">← Volver al índice</a>
+  </div>
+
+  <!-- CAPÍTULO 7: REGLAMENTO -->
+  <div class="capitulo" id="cap-reglamento">
+    <h1>Reglamento</h1>
+    <div class="navegacion">
+      <a href="#cap-proyecto">Proyecto</a>
+      <a href="#cap-musica">Música</a>
+      <a href="#cap-reglamento">Reglamento</a>
+    </div>
+
+    <h2>Qué es y para qué sirve</h2>
+    <p>El apartado de reglamento sirve para consultar y actualizar los datos reglamentarios
+    de la aplicación. No es parte del proceso musical directo, sino un área de consulta
+    y mantenimiento de datos oficiales.</p>
+
+    <h2>Dónde se encuentra</h2>
+    <p>Accesible desde el menú principal.</p>
+
+    <h2>Controles principales</h2>
+    <ul>
+      <li><button id="btn-cargar-reglamentos" class="primario">🔄 Actualizar datos</button> —
+      Carga los reglamentos más recientes desde las fuentes oficiales.</li>
+      <div id="aviso-novedades-reglamento"></div>
+
+      <li>El reglamento elegido del proyecto: muestra con qué reglamento está trabajando
+      el proyecto actual (temporada, federación, modalidad, categoría).</li>
+
+      <dl>
+        <dt><strong>Versión utilizada:</strong></dt>
+        <dd>Muestra la temporada elegida en el proyecto. Se selecciona en la sección
+        <a href="#cap-proyecto">Proyecto</a>.</dd>
+
+        <dt><strong>Rangos de duración:</strong></dt>
+        <dd>Tabla que muestra los rangos de duración permitidos por categoría, modalidad
+        y programa (RFEP World Skate).</dd>
+
+        <dt><strong>Nomenclatura de archivos y programas:</strong></dt>
+        <dd>El formato oficial: <code>PLP-DC-NOMBRE Y APELLIDO-CLUB-CATEGORÍA-MODALIDAD-FEDERACIÓN.pdf</code>
+        (ej.: <code>PLP-DC-ANA MILLÁN GIMENO-CP Utebo-JUVENIL-FREE-F-Aragonesa.pdf</code>).</dd>
+
+        <dt><strong>Información pendiente:</strong></dt>
+        <dd>Datos que no han podido confirmarse con fuentes oficiales. El motor los trata
+        como "sin dato" hasta que la fuente oficial lo confirme. Nunca se inventa nada.</dd>
+
+        <dt><strong>Fuentes oficiales:</strong></dt>
+        <dd>Comparación entre RFEP, World Skate, índice de Content Sheets y federaciones
+        con URL. La aplicación nunca da "sin novedades" sin haber podido mirar.</dd>
+      </dl>
+
+    <h2>Aviso importante</h2>
+    <p><em>Consulta para cualquier usuario. Este apartado no es parte del proceso musical:
+    está aquí para mirar los datos y actualizarlos cuando cambien.</em></p>
+
+    <h2>Pasos para actualizar y consultar reglamentos</h2>
+    <ol>
+      <li>Pulse <button id="btn-cargar-reglamentos" class="primario">🔄 Actualizar datos</button>.</li>
+      <li>Espere a que la aplicación cargue los reglamentos desde las fuentes oficiales.</li>
+      <li>Si el proyecto aún no tiene un reglamento elegido, el mensaje indicará:
+        "Este proyecto todavía no ha elegido reglamento. Elígelo en la sección Proyecto:
+        temporada, federación, modalidad y categoría."</li>
+      <li>Elija la temporada (año) en la sección Proyecto para que el reglamento quede asociado.</li>
+      <li>Revise los rangos de duración en el bloque <strong>Rangos de duración</strong> para
+      verificar que sus pistas cumplen las reglas.</li>
+      <li>Consulte la nomenclatura oficial para nombrar sus archivos de salida.</li>
+      <li>Revise la información pendiente para saber qué datos aún no están confirmados.</li>
+      <li>Para fuentes detalladas, use el bloque <strong>Fuentes oficiales</strong> para comparar
+      RFEP, World Skate, Content Sheets y federaciones.</li>
+    </ol>
+
+    <h2>Requisitos previos</h2>
+    <ul>
+      <li>Conexión a internet para actualizar datos desde fuentes oficiales.</li>
+      <li>Las fuentes oficiales incluyen RFEP, World Skate, Content Sheets y federaciones.</li>
+    </ul>
+
+    <h2>Resultado esperado</h2>
+    <p>Los datos reglamentarios se actualizan y el proyecto queda asociado a la temporada
+    elegida. Los rangos de duración se muestran correctamente y la nomenclatura sigue el
+    formato oficial de World Skate / RFEP.</p>
+
+        <h2>Capturas reales de referencia</h2>
+    <div class="captura">
+      <img src="img/reglamento.png" alt="Sección «Reglamento»: reglamento del proyecto y sus apartados en bloque desplegables.">
+      <div class="leyenda">Figura 8: Sección «Reglamento»: reglamento del proyecto y sus apartados en bloque desplegables.</div>
+    </div>
+
+    <h2>Notas y advertencias</h2>
+    <ul>
+      <li>La información pendiente no se inventa; si no hay datos oficiales, el motor los
+      trata como "sin dato".</li>
+      <li>Nunca se muestra "sin novedades" sin haber podido consultar la fuente.</li>
+      <li>Los cambios en los reglamentos pueden afectar a la validación y compatibilidad
+      de las composiciones existentes.</li>
+    </ul>
+
+    <h2>Enlaces relacionados</h2>
+    <ul>
+      <li><a href="#cap-proyecto">Proyecto</a> — Para elegir el reglamento para un proyecto.</li>
+      <li><a href="#indice-general">Índice general</a> — Para navegar a otro capítulo.</li>
+    </ul>
+
+    <a href="#indice-general" class="volver-indice">← Volver al índice</a>
+  </div>
+
+  <!-- CAPÍTULO 8: COMPOSICIÓN -->
+  <div class="capitulo" id="cap-composicion">
+    <h1>Composición</h1>
+    <div class="navegacion">
+      <a href="#cap-proyecto">Proyecto</a>
+      <a href="#cap-musica">Música</a>
+      <a href="#cap-analisis">Análisis</a>
+      <a href="#cap-composicion">Composición</a>
+    </div>
+
+    <h2>Qué es y para qué sirve</h2>
+    <p>En esta sección se ensamblan los fragmentos musicales seleccionados para crear
+    la composición final. Se pueden añadir fragmentos con rangos de tiempo específicos,
+    ajustar fundidos y obtener propuestas de adaptación cuando la duración no encaja en
+    el rango reglamentario.</p>
+
+    <h2>Dónde se encuentra</h2>
+    <p>Accesible desde el menú principal después de añadir música y análisis.</p>
+
+    <h2>Qué elementos contiene</h2>
+    <ul>
+      <li><div class="rejilla-4">
+        <label data-i18n="composicion.tema">Tema
+          <select id="sel-tema-frag"><option value="">—</option></select>
+        </label>
+        <label data-i18n="composicion.desde">Desde (s) <input type="number" id="inp-frag-ini" value="0" min="0" step="0.1"></label>
+        <label data-i18n="composicion.hasta">Hasta (s) <input type="number" id="inp-frag-fin" value="30" min="0" step="0.1"></label>
+        <label class="espacio-arriba"><button id="btn-add-frag" class="primario" data-i18n="composicion.anadir">Añadir</button></label>
+      </div></li>
+      <div class="botones">
+        <label class="campo-corto" data-i18n="composicion.segundosFundido">Fundido (s)
+          <input type="number" id="inp-fade" value="0.6" min="0" max="5" step="0.1">
+        </label>
+        <button id="btn-fades" data-i18n="composicion.fundidos">Fundidos automáticos</button>
+        <button id="btn-sin-fades" data-i18n="composicion.sinFundidos">Quitar fundidos</button>
+        <button id="btn-adaptar" class="primario" data-i18n="composicion.adaptar">Adaptar a duración reglamentaria</button>
+      </div>
+
+      <li><div id="lista-composicion">
+        <p class="ayuda" data-i18n="composicion.sinFragmentos">Sin fragmentos.</p>
+      </div></li>
+      <p class="ayuda" data-i18n="composicion.escuchaAyuda">Escucha cada trozo suelto con ▶ y ajusta el fundido de entrada y el de salida por separado: hay cambios que entran mejor cortando y otros que piden un fundido largo.</p>
+
+      <li><div id="dur-composicion"></div></li>
+
+      <li><div id="propuestas-adaptacion">
+        <p class="ayuda" data-i18n="composicion.propuestasVacio">Pulsa «Adaptar» cuando la duración no encaje en el rango.</p>
+      </div></li>
+
+      <li><div class="caja">
+        <h2 data-i18n="composicion.escucha">Escucha</h2>
+        <div class="botones">
+          <button id="btn-play-comp" data-i18n="composicion.reproducir">▶ Reproducir composición</button>
+          <button id="btn-stop-comp" data-i18n="composicion.parar">■ Parar</button>
+        </div>
+      </div></li>
+    </ul>
+
+    <h2>Pasos para añadir fragmentos y adaptar la composición</h2>
+    <ol>
+      <li>Seleccione un <strong>Tema</strong> en el selector (de los temas añadidos y analizados en los capítulos anteriores).</li>
+      <li>Defina el <strong>Desde (s)</strong> — el instante inicial en segundos (default: 0).</li>
+      <li>Defina el <strong>Hasta (s)</strong> — el instante final en segundos (default: 30).</li>
+      <li>Pulse <button id="btn-add-frag" class="primario">Añadir</button> para incluir el fragmento en la composición.</li>
+      <li>Repita los pasos 1-4 para añadir más fragmentos.</li>
+      <li>Si es necesario, ajuste la <strong>Duración del fundido</strong> (en segundos, default: 0.6 s).</li>
+      <li>Pulse <button id="btn-fades">Fundidos automáticos</button> para aplicar fundidos a todos los fragmentos.</li>
+      <li>Oppure, pulse <button id="btn-sin-fades">Quitar fundidos</button> para removerlos.</li>
+      <li>Si la duración total no encaja en el rango reglamentario, pulse <button id="btn-adaptar" class="primario">Adaptar a duración reglamentaria</button>.</li>
+    </ol>
+
+    <h2>Requisitos previos</h2>
+    <ul>
+      <li>Los temas deben haber sido añadidos en el capítulo Música y analizarse en el capítulo Análisis.</li>
+      <li>Conocer la duración reglamentaria permitida para la modalidad y categoría del proyecto.</li>
+    </ul>
+
+    <h2>Resultado esperado</h2>
+    <p>Los fragmentos se añaden a la lista de composición. Si pulsa <button id="btn-adaptar" class="primario">Adaptar</button>,
+    la composición se ajusta automáticamente al rango permitido. Puede escuchar la composición
+    completa con <button id="btn-play-comp">▶ Reproducir composición</button> y parar con
+    <button id="btn-stop-comp">■ Parar</button>.</p>
+
+        <h2>Capturas reales de referencia</h2>
+    <div class="captura">
+      <img src="img/composicion.png" alt="Sección «Composición»: añadir fragmento, fundidos y adaptación a la duración reglamentaria.">
+      <div class="leyenda">Figura 9: Sección «Composición»: añadir fragmento, fundidos y adaptación a la duración reglamentaria.</div>
+    </div>
+
+    <h2>Notas y advertencias</h2>
+    <ul>
+      <li>Los fundidos automáticos pueden no ser adecuados para todos los tipos de transición;
+      use <button id="btn-sin-fades">Quitar fundidos</button> si necesita ediciones limpias.</li>
+      <li>La adaptación a duración reglamentaria ajusta los cortes y fundidos; revise el
+      resultado antes de exportar.</li>
+      <li>Los fragmentos se conservan en el proyecto y persisten en localStorage.</li>
+    </ul>
+
+    <h2>Enlaces relacionados</h2>
+    <ul>
+      <li><a href="#cap-analisis">Análisis</a> — Para ver los momentos y fragments propuestos.</li>
+      <li><a href="#cap-validacion">Validación</a> — Para verificar la composición final.</li>
+      <li><a href="#indice-general">Índice general</a> — Para navegar a otro capítulo.</li>
+    </ul>
+
+    <a href="#indice-general" class="volver-indice">← Volver al índice</a>
+  </div>
+
+  <!-- CAPÍTULO 9: VALIDACIÓN -->
+  <div class="capitulo" id="cap-validacion">
+    <h1>Validación</h1>
+    <div class="navegacion">
+      <a href="#cap-proyecto">Proyecto</a>
+      <a href="#cap-musica">Música</a>
+      <a href="#cap-analisis">Análisis</a>
+      <a href="#cap-composicion">Composición</a>
+      <a href="#cap-validacion">Validación</a>
+    </div>
+
+    <h2>Qué es y para qué sirve</h2>
+    <p>La validación reglamentaria es determinista: parte del reglamento aplicado, aplica
+    las reglas y produce resultados objetivos. La IA solo puede explicar o resumir, nunca
+    decide si la composición cumple o no.</p>
+
+    <h2>Dónde se encuentra</h2>
+    <p>Accesible desde el menú principal después de crear un proyecto, añadir música y composición.</p>
+
+    <h2>Qué elementos contiene</h2>
+    <ul>
+      <li><button id="btn-validar" class="primario">Validar composición</button> — Inicia la validación.</li>
+      <li><div id="resumen-validacion"></div> — Resumen de los resultados.</li>
+      <li><div id="detalle-validacion"></div> — Detalle por regla de qué pasa o falla.</li>
+      <li><div id="explicacion-ia" style="display:none">
+        <h2 data-i18n="validacion.explicacion">Explicación (IA)</h2>
+        <div id="texto-ia"></div>
+        <p><span data-i18n="validacion.motor">Motor de IA:</span> <span id="nombre-motor-ia" data-i18n="validacion.motorNoConfig">no configurado</span>. <span data-i18n="validacion.motorPie">La validación objetiva no depende de esto.</span></p>
+      </div></li>
+    </ul>
+
+    <h2>Pasos para validar una composición</h2>
+    <ol>
+      <li>Asegúrese de haber creado un proyecto (capítulo <a href="#cap-proyecto">Proyecto</a>), añadido música (capítulo <a href="#cap-musica">Música</a>) y creado una composición (capítulo <a href="#cap-composicion">Composición</a>.</li>
+      <li>Pulse <button id="btn-validar" class="primario">Validar composición</button>.</li>
+      <li>Espere a que el resumen aparezca en <div id="resumen-validacion"></div>.</li>
+      <li>Revise el detalle en <div id="detalle-validacion"></div> para ver qué reglas cumplen y cuáles no.</li>
+      <li>Si lo desea, pulse para mostrar la <strong>Explicación (IA)</strong> que ofrece un resumen textual.</li>
+    </ol>
+
+    <h2>Requisitos previos</h2>
+    <ul>
+      <li>Proyecto configurado con temporada, modalidad y categoría.</li>
+      <li>Música añadida y analizada.</li>
+      <li>Composición creada con los fragmentos deseados.</li>
+    </ul>
+
+    <h2>Resultado esperado</h2>
+    <p>El resumen mostrará <span style="color:green">✓ Compatible</span>, <span style="color:orange">⚠ Adaptable</span> o
+    <span style="color:red">✕ No compatible</span> según las reglas del reglamento seleccionado.
+    El detalle mostrará qué reglas específicas cumplen o fallan. La explicación de la IA
+    (si está configurada) ofrecerá un resumen textual, pero la validación objetiva no
+    depende de la IA.</p>
+
+        <h2>Capturas reales de referencia</h2>
+    <div class="captura">
+      <img src="img/validacion.png" alt="Sección «Validación»: validar composición, resumen y detalle por regla.">
+      <div class="leyenda">Figura 10: Sección «Validación»: validar composición, resumen y detalle por regla.</div>
+    </div>
+
+    <h2>Notas y advertencias</h2>
+    <ul>
+      <li><strong>La IA solo puede explicar o resumir; nunca decide si la composición cumple.</strong> La validación objetiva es determinista y basada en reglas.</li>
+      <li>Si el motor de IA no está configurado, mostrará "no configurado" pero la validación objetiva seguirá funcionando.</li>
+      <li>Los resultados "Adaptable" significan que la composición puede ajustarse para cumplir, mientras que "No compatible" significa que los datos objetivos no cumplen las reglas.</li>
+    </ul>
+
+    <h2>Enlaces relacionados</h2>
+    <ul>
+      <li><a href="#cap-composicion">Composición</a> — Para volver a la composición validada.</li>
+      <li><a href="#indice-general">Índice general</a> — Para navegar a otro capítulo.</li>
+    </ul>
+
+    <a href="#indice-general" class="volver-indice">← Volver al índice</a>
+  </div>
+
+  <!-- CAPÍTULO 10: COREOGRAPHÍA -->
+  <div class="capitulo" id="cap-coreografia">
+    <h1>Coreografía — línea temporal musical</h1>
+    <div class="navegacion">
+      <a href="#cap-proyecto">Proyecto</a>
+      <a href="#cap-musica">Música</a>
+      <a href="#cap-analisis">Análisis</a>
+      <a href="#cap-composicion">Composición</a>
+      <a href="#cap-validacion">Validación</a>
+      <a href="#cap-coreografia">Coreografía</a>
+    </div>
+
+    <h2>Qué es y para qué sirve</h2>
+    <p>Permite crear y editar la línea temporal coreográfica, anclando elementos coreográficos
+    a cambios musicales reales (frases, silencios, cambios de energía). La IA propone
+    posiciones; el usuario acepta o mueve.</p>
+
+    <h2>Dónde se encuentra</h2>
+    <p>Accesible desde el menú principal.</p>
+
+    <h2>Línea temporal visual</h2>
+    <ul>
+      <li><label><input type="checkbox" id="chk-tl-secciones" checked> Secciones musicales</label> — Muestra/oculta las secciones musicales identificadas.</li>
+      <li><label><input type="checkbox" id="chk-tl-energia" checked> Curva de energía</label> — Muestra/oculta la curva de energía.</li>
+      <li><label><input type="checkbox" id="chk-tl-marcadores" checked> Marcadores musicales</label> — Muestra/oculta los marcadores musicales.</li>
+      <li><label><input type="checkbox" id="chk-tl-elementos" checked> Elementos coreográficos</label> — Muestra/oculta los elementos coreográficos añadidos.</li>
+      <div class="timeline-zoom">
+        <label>Zoom</label>
+        <input type="range" id="tl-zoom" min="0.5" max="5" step="0.1" value="1">
+        <span id="tl-zoom-val">100%</span>
+      </div>
+    </ul>
+
+    <h2>Contenedor de la timeline</h2>
+    <div>
+      <div id="tl-ruler">Ruler temporal</div>
+      <div id="tl-main">
+        <svg id="tl-svg" class="timeline-svg"></svg> — Área de dibujo visual.
+        <div id="tl-cursor" class="tl-cursor" hidden></div> — Cursor de posición.
+      </div>
+      <div id="tl-labels">Etiquetas</div>
+      <div id="tl-legend">Leyenda</div>
+    </div>
+
+    <h2>Propuestas de posiciones</h2>
+    <button id="btn-propuestas">Proponer posiciones de elementos</button>
+    <div id="lista-propuestas"></div>
+    <p class="ayuda">La propuesta se apoya en cambios musicales reales (frases, silencios, cambios de energía). La IA propone; tú aceptas o mueves.</p>
+
+    <h2>Añadir elemento manualmente</h2>
+    <div class="rejilla-4">
+      <label data-i18n="coreo.tipo">Tipo
+        <select id="sel-tipo-elem">
+          <option value="Inicio" data-i18n="tipo.inicio">Inicio</option>
+          <option value="Elemento" data-i18n="tipo.elemento">Elemento</option>
+          <option value="Transición" data-i18n="tipo.transicion">Transición</option>
+          <option value="Traveling" data-i18n="tipo.traveling">Traveling</option>
+          <option value="Secuencia" data-i18n="tipo.secuencia">Secuencia</option>
+          <option value="Clímax" data-i18n="tipo.climax">Clímax</option>
+          <option value="Cambio" data-i18n="tipo.cambio">Cambio</option>
+          <option value="Final" data-i18n="tipo.final">Final</option>
+        </select>
+      </label>
+      <label data-i18n="coreo.inicio">Inicio (s) <input type="number" id="inp-elem-ini" value="0" min="0" step="0.5"></label>
+      <label data-i18n="coreo.duracion">Duración (s) <input type="number" id="inp-elem-dur" value="10" min="0" step="0.5"></label>
+      <label class="espacio-arriba"><button id="btn-add-elem" data-i18n="composicion.anadir">Añadir</button></label>
+    </div>
+    <div class="rejilla-4">
+      <label data-i18n="coreo.retraso">Retraso música → primer movimiento (s)
+        <input type="number" id="inp-retraso-inicio" min="0" max="60" step="0.5" placeholder="—">
+      </label>
+    </div>
+    <p class="ayuda">MUS-03/MUS-06: máx. 10 s (15 s en Shows/Cuartetos) desde que suena la música hasta el primer movimiento. Decláralo tú y la validación lo comprueba.</p>
+
+    <h2>Pasos para añadir y proponer elementos coreográficos</h2>
+    <ol>
+      <li>Use los checkboxes de la <strong>línea temporal</strong> para mostrar u ocultar secciones, energía o marcadores.</li>
+      <li>Si desea propuestas automáticas, pulse <button id="btn-propuestas">Proponer posiciones de elementos</button>.</li>
+      <li>Las propuestas aparecerán en <div id="lista-propuestas"></div> basándose en cambios musicales reales.</li>
+      <li>Para añadir un elemento manualmente, seleccione el <strong>Tipo</strong> (Inicio, Elemento, Transición, Traveling, Secuencia, Clímax, Cambio, Final).</li>
+      <li>Indique el <strong>Inicio (s)</strong> — instante en segundos desde el inicio de la música.</li>
+      <li>Indique la <strong>Duración (s)</strong> — cuánto dura el elemento.</li>
+      <li>Opcional: indique el <strong>Retraso música → primer movimiento (s)</strong> — máximo 10 s (15 s en Shows/Cuartetos).</li>
+      <li>Pulse <button id="btn-add-elem">Añadir</button> para incluir el elemento en la línea temporal.</li>
+    </ol>
+
+    <h2>Requisitos previos</h2>
+    <ul>
+      <li>La música debe haber sido añadida y analizada.</li>
+      <li>El proyecto debe tener un reglamento elegido (en la sección Proyecto).</li>
+    </ul>
+
+    <h2>Resultado esperado</h2>
+    <p>Los elementos coreográficos aparecen en la línea temporal. Las propuestas se basan
+    en cambios musicales reales. Los retrasos respetan el límite de 10 s (15 s en Shows/Cuartetos)
+    según la regla MUS-03/MUS-06. La validación comprobará el cumplimiento.</p>
+
+        <h2>Capturas reales de referencia</h2>
+    <div class="captura">
+      <img src="img/coreografia.png" alt="Sección «Coreografía»: línea temporal musical, propuestas y elementos manuales.">
+      <div class="leyenda">Figura 11: Sección «Coreografía»: línea temporal musical, propuestas y elementos manuales.</div>
+    </div>
+
+    <h2>Notas y advertencias</h2>
+    <ul>
+      <li>La propuesta de la IA se basa en cambios musicales reales; pueden necesitar ajuste manual.</li>
+      <li>El retraso música → primer movimiento tiene un límite regulatorio; excederlo puede
+      hacer la composición "No compatible".</li>
+      <li>Los elementos se guardan en el proyecto y persisten en localStorage.</li>
+    </ul>
+
+    <h2>Enlaces relacionados</h2>
+    <ul>
+      <li><a href="#cap-validacion">Validación</a> — Para verificar el cumplimiento regulatorio.</li>
+      <li><a href="#indice-general">Índice general</a> — Para navegar a otro capítulo.</li>
+    </ul>
+
+    <a href="#indice-general" class="volver-indice">← Volver al índice</a>
+  </div>
+
+  <!-- CAPÍTULO 11: MAPA DE ENERGÍA -->
+  <div class="capitulo" id="cap-mapa">
+    <h1>⚡ Mapa de energía</h1>
+    <div class="navegacion">
+      <a href="#cap-proyecto">Proyecto</a>
+      <a href="#cap-musica">Música</a>
+      <a href="#cap-analisis">Análisis</a>
+      <a href="#cap-composicion">Composición</a>
+      <a href="#cap-validacion">Validación</a>
+      <a href="#cap-coreografia">Coreografía</a>
+      <a href="#cap-mapa">Mapa de energía</a>
+    </div>
+
+    <h2>Qué es y para qué sirve</h2>
+    <p>Mapa interactivo de energía de toda tu biblioteca musical. Navega, filtra y exporta
+    regiones de alta/baja energía para su uso en composición o análisis.</p>
+
+    <h2>Filtros</h2>
+    <div class="rejilla-4">
+      <label data-i18n="mapaEnergia.fuente">Fuente
+        <select id="mapa-fuente">
+          <option value="todas" data-i18n="mapaEnergia.todas">Todas las fuentes</option>
+          <option value="local" data-i18n="mapaEnergia.local">Archivos locales</option>
+          <option value="drive" data-i18n="mapaEnergia.drive">Google Drive</option>
+          <option value="http" data-i18n="mapaEnergia.http">HTTP/URL</option>
+        </select>
+      </label>
+      <label data-i18n="mapaEnergia.genero">Género
+        <select id="mapa-genero" multiple data-i18n-ph="mapaEnergia.todos">
+          <option value="" data-i18n="mapaEnergia.todos">Todos</option>
+        </select>
+      </label>
+      <label data-i18n="mapaEnergia.tempo">Tempo (BPM)
+        <input type="number" id="mapa-tempo-min" min="40" max="300" data-i18n-ph="mapaEnergia.tempoMin" placeholder="Mín" style="width: 60px;">
+        <input type="number" id="mapa-tempo-max" min="40" max="300" data-i18n-ph="mapaEnergia.tempoMax" placeholder="Máx" style="width: 60px;">
+      </label>
+      <label data-i18n="mapaEnergia.energia">Energía media
+        <input type="range" id="mapa-energia-min" min="0" max="1" step="0.05" value="0">
+        <input type="range" id="mapa-energia-max" min="0" max="1" step="0.05" value="1">
+      </label>
+    </div>
+
+    <h2>Mapa interactivo</h2>
+    <div class="timeline-container">
+      <div class="timeline-controls">
+        <label class="checkbox-inline">
+          <input type="checkbox" id="chk-map-secciones" checked> Secciones
+        </label>
+        <label class="checkbox-inline">
+          <input type="checkbox" id="chk-map-energia" checked> Curva energía
+        </label>
+        <label class="checkbox-inline">
+          <input type="checkbox" id="chk-map-marcadores" checked> Marcadores
+        </label>
+        <label class="checkbox-inline">
+          <input type="checkbox" id="chk-map-piezas" checked> Piezas
+        </label>
+        <div class="timeline-zoom">
+          <label>Zoom</label>
+          <input type="range" id="map-zoom" min="0.5" max="5" step="0.1" value="1">
+          <span id="map-zoom-val">100%</span>
+        </div>
+      </div>
+      <div>
+        <div id="map-ruler">Ruler</div>
+        <div id="map-main">
+          <svg id="map-svg" class="timeline-svg"></svg>
+          <div id="map-cursor" class="tl-cursor" hidden></div>
+        </div>
+        <div id="map-labels">Etiquetas</div>
+      </div>
+      <div id="map-legend">Leyenda</div>
+    </div>
+
+    <h2>Exportación de regiones</h2>
+    <div class="botones">
+      <button id="btn-map-actualizar">Actualizar mapa</button>
+      <button id="btn-map-exportar">Exportar regiones</button>
+      <button id="btn-map-export-alta">Exportar alta energía (WAV)</button>
+      <button id="btn-map-export-baja">Exportar baja energía (WAV)</button>
+      <button id="btn-map-export-json">Exportar JSON (metadatos)</button>
+    </div>
+    <div id="map-export-status" class="ayuda"></div>
+
+    <h2>Pasos para filtrar y exportar regiones</h2>
+    <ol>
+      <li>Seleccione la <strong>Fuente</strong> (todas, locales, Google Drive u HTTP/URL).</li>
+      <li>Aplique filtros de <strong>Género</strong>, <strong>Tempo (BPM)</strong> y <strong>Energía media</strong> usando los sliders y inputs.</li>
+      <li>Use los checkboxes para mostrar u ocultar <strong>Secciones</strong>, <strong>Curva de energía</strong>, <strong>Marcadores</strong> y <strong>Piezas</strong> en el mapa.</li>
+      <li>Ajuste el <strong>Zoom</strong> con el slider para navegación detallada.</li>
+      <li>Pulse <button id="btn-map-actualizar">Actualizar mapa</button> para recargar con los filtros aplicados.</li>
+      <li>Pulse uno de los botones de exportación:</p>
+      <ul>
+        <li><button id="btn-map-export-alta">Exportar alta energía (WAV)</button> — Exporta las regiones identificadas como alta energía.</li>
+        <li><button id="btn-map-export-baja">Exportar baja energía (WAV)</button> — Exporta las regiones identificadas como baja energía.</li>
+        <li><button id="btn-map-export-json">Exportar JSON (metadatos)</button> — Exporta los metadatos de las regiones filtradas.</li>
+      </ul>
+    </ol>
+
+    <h2>Requisitos previos</h2>
+    <ul>
+      <li>La biblioteca debe tener música añadida y analizada.</li>
+      <li>El análisis determinista debe haber generado los datos de BPM y secciones.</li>
+    </ul>
+
+    <h2>Resultado esperado</h2>
+    <p>El mapa se muestra con las regiones que cumplen los filtros aplicados. Puede
+    navegar y seleccionar regiones específicas. La exportación genera archivos WAV (las
+    regiones seleccionadas) o un archivo JSON con los metadatos (fuente, BPM, energía,
+    marca temporal, etc.).</p>
+
+        <h2>Capturas reales de referencia</h2>
+    <div class="captura">
+      <img src="img/mapa_energia.png" alt="Sección «Mapa de energía»: filtros, mapa interactivo y exportación de regiones.">
+      <div class="leyenda">Figura 12: Sección «Mapa de energía»: filtros, mapa interactivo y exportación de regiones.</div>
+    </div>
+
+    <h2>Notas y advertencias</h2>
+    <ul>
+      <li>Los filtros de energía y BPM son sensibles; ajuste los valores gradualmente para
+      obtener los resultados deseados.</li>
+      <li>La exportación a WAV renderiza las regiones seleccionadas; asegúrese de que las
+      regiones seleccionadas son auditivamente relevantes.</li>
+      <li>Los metadatos exportados en JSON incluyen: fuente, género, BPM medio, energía media,
+      marca temporal y nombre de la pieza.</li>
+    </ul>
+
+    <h2>Enlaces relacionados</h2>
+    <ul>
+      <li><a href="#cap-resultado">Resultado</a> — Para exportar el audio final.</li>
+      <li><a href="#indice-general">Índice general</a> — Para navegar a otro capítulo.</li>
+    </ul>
+
+    <a href="#indice-general" class="volver-indice">← Volver al índice</a>
+  </div>
+
+  <!-- CAPÍTULO 12: RESULTADO -->
+  <div class="capitulo" id="cap-resultado">
+    <h1>Resultado</h1>
+    <div class="navegacion">
+      <a href="#cap-proyecto">Proyecto</a>
+      <a href="#cap-musica">Música</a>
+      <a href="#cap-analisis">Análisis</a>
+      <a href="#cap-composicion">Composición</a>
+      <a href="#cap-validacion">Validación</a>
+      <a href="#cap-coreografia">Coreografía</a>
+      <a href="#cap-mapa">Mapa de energía</a>
+      <a href="#cap-resultado">Resultado</a>
+    </div>
+
+    <h2>Qué es y para qué sirve</h2>
+    <p>En esta sección se encuentra el resumen final del trabajo completado y las opciones
+    de exportación: audio (MP3/WAV), proyecto completo y Content Sheet oficial (Planned
+    Programs) de World Skate.</p>
+
+    <h2>Dónde se encuentra</h2>
+    <p>Accesible desde el menú principal después de completar proyecto, música, composición
+    y validación.</p>
+
+    <h2>Exportación de audio</h2>
+    <ul>
+      <li><button id="btn-exportar-audio" class="primario">⬇ Exportar audio final (MP3)</button> —
+      Renderiza la composición (recortes + fundidos) en local y genera un archivo MP3.</li>
+      <li><button id="btn-exportar-audio-wav" class="mini">⬇ WAV (sin pérdida)</button> —
+      Exporta la composición renderizada a archivo WAV sin pérdida de calidad.</li>
+      <li><button id="btn-exportar-json">⬇ Exportar proyecto completo</button> —
+      Exporta todo el proyecto (configuración, música, composición, validaciones) a un archivo JSON.</li>
+    </ul>
+    <p class="ayuda" data-i18n="resultado.exportAyuda">La exportación de audio renderiza la composición (recortes + fundidos) en local. MP3: el codificador LAME está incluido y funciona en la mayoría de navegadores, aunque en entornos con restricciones de WebAssembly el botón puede estar inactivo.</p>
+
+    <h2>Content Sheet oficial (Planned Programs)</h2>
+    <ul>
+      <li><button id="btn-planned-abrir" class="primario">🧾 Abrir y rellenar Content Sheet oficial</button> —
+      Abre la copia local byte-idéntica del formulario oficial de World Skate. Rellena patinador,
+      categoría, entidad y música desde el proyecto. «Representing» y las filas de elementos
+      (Time/Code/Notes) se completan con códigos oficiales; SkateDS no los rellena para no
+      inventar.</li>
+      <li><button id="btn-planned-json">⬇ Planned Programs (JSON auxiliar)</button> —
+      Descarga un archivo JSON auxiliar con los datos del Planned Program.</li>
+      <li><button id="btn-compartir-proyecto">☁ Compartir proyecto con el administrador</button> —
+      Comparte el proyecto con el administrador del sistema (rol admin).</li>
+    </ul>
+    <p class="ayuda" data-i18n="resultado.plannedAyuda">Abre la copia local byte-idéntica del formulario oficial de World Skate y rellena patinador, categoría, entidad y música desde el proyecto. «Representing» y las filas de elementos (Time/Code/Notes) se completan en el formulario con los códigos oficiales: SkateDS no los rellena para no inventar. La hoja oficial es el único documento válido (RFEP CIR039-26 · WS §3.11): guarda con su botón «Download PDF». Fuente y actualizaciones: content-sheets/manifest.json vs índice oficial.</p>
+
+    <h2>Requisitos previos</h2>
+    <ul>
+      <li>Proyecto completado con todos los datos (temporada, modalidad, categoría, programa).</li>
+      <li>Música añadida, analizada y compuesta.</li>
+      <li>Validación realizada (opcional, pero recomendada).</li>
+    </ul>
+
+    <h2>Resultado esperado</h2>
+    <p>Los botones de exportación generarán los archivos solicitados. El Content Sheet
+    oficial se abrirá como una copia local rellenable. Los datos se ajusten a la nomenclatura
+    oficial: <code>PLP-DC-NOMBRE Y APELLIDO-CLUB-CATEGORÍA-MODALIDAD-FEDERACIÓN.pdf</code>.</p>
+
+        <h2>Capturas reales de referencia</h2>
+    <div class="captura">
+      <img src="img/resultado.png" alt="Sección «Resultado»: exportación de audio/proyecto y Planned Programs (Content Sheet oficial).">
+      <div class="leyenda">Figura 13: Sección «Resultado»: exportación de audio/proyecto y Planned Programs (Content Sheet oficial).</div>
+    </div>
+
+    <h2>Notas y advertencias</h2>
+    <ul>
+      <li><strong>MP3: pendiente de codificador.</strong> La aplicación incluye el codificador LAME, pero su disponibilidad depende de la configuración del navegador.</li>
+      <li>El Content Sheet oficial es el documento válido según RFEP CIR039-26 · WS §3.11; guárdelo siempre con el botón «Download PDF» del formulario.</li>
+      <li>SkateDS no rellena los códigos oficiales (Time/Code/Notes); estos deben completarse manualmente en el formulario con los códigos del reglamento WS de la modalidad.</li>
+      <li>Compartir proyecto con el administrador envía los datos fuera de este equipo; requiere consentimiento.</li>
+    </ul>
+
+    <h2>Enlaces relacionados</h2>
+    <ul>
+      <li><a href="#cap-proyecto">Proyecto</a> — Para revisar o completar datos del proyecto.</li>
+      <li><a href="#cap-validacion">Validación</a> — Para verificar la composición antes de exportar.</li>
+      <li><a href="#indice-general">Índice general</a> — Para navegar a otro capítulo.</li>
+    </ul>
+
+    <a href="#indice-general" class="volver-indice">← Volver al índice</a>
+  </div>
+
+  <!-- CAPÍTULO 13: ADMIN (solo rol admin) -->
+  <div class="capitulo" id="cap-admin">
+    <h1>Admin (rol de administrador)</h1>
+    <div class="navegacion">
+      <a href="#cap-proyecto">Proyecto</a>
+      <a href="#cap-admin">Admin</a>
+    </div>
+
+    <p><em>Solo visible para el administrador. Uso de IA, errores, claves Pro, solicitudes y configuración.</em></p>
+
+    <dl>
+      <dt><strong>Uso de la IA:</strong></dt>
+      <dd>Bloque que muestra el estado actual del uso de IA en la aplicación. Carga datos dinámicamente.</dd>
+
+      <dt><strong>Errores recientes:</strong></dt>
+      <dd>Lista de errores recientes detectados en la aplicación.</dd>
+
+      <dt><strong>Proyectos de los usuarios:</strong></dt>
+      <dd>Gestión de proyectos de todos los usuarios (solo admin).</dd>
+
+      <dt><strong>Reglamentos del sistema:</strong></dt>
+      <dd>Configuración y mantenimiento de los reglamentos del sistema.</dd>
+
+      <dt><strong>Usuarios:</strong></dt>
+      <dd>Gestión de usuarios y sus roles.</dd>
+
+      <dt><strong>Claves Pro:</strong></dt>
+      <dd>Creación y gestión de claves de acceso Pro.</dd>
+
+      <dt><strong>Solicitudes de Pro:</strong></dt>
+      <dd>Gestión de solicitudes de acceso Pro.</dd>
+
+      <dt><strong>Correo (SMTP):</strong></dt>
+      <dd>Configuración del servicio de correo para envíos del sistema.</dd>
+
+      <dt><strong>Copias de seguridad:</strong></dt>
+      <dd>Interfaz para gestionar y crear copias de seguridad de la aplicación.</dd>
+
+      <dt><strong>Fuentes de Biblioteca:</strong></dt>
+      <dd>Configuración de las fuentes externas desde las que SkateDS lee los catálogos musicales.</dd>
+    </dl>
+
+    <h3>Configurar fuentes de biblioteca (admin)</h3>
+    <div id="admin-biblioteca-fuentes" class="caja">
+      <h3 data-i18n="biblioteca.configTitulo">Configurar las fuentes externas</h3>
+      <p data-i18n="biblioteca.configAyuda">Pega en cada fila la dirección de la carpeta pública o del manifiesto de tu fuente. Puedes añadir cuantas quieras. SkateDS solo las lee para saber qué hay; no descarga la música, y no guarda ninguna clave ni tu sesión de Google.</p>
+      <div id="biblio-config-lista"></div>
+      <div class="editor-panel-fila">
+        <button type="button" id="biblio-config-anadir" data-i18n="biblioteca.anadirFuente">Añadir fuente</button>
+        <button type="button" id="biblio-config-guardar" class="primario" data-i18n="biblioteca.guardarConfig">Guardar</button>
+      </div>
+      <div id="biblio-config-estado" class="ayuda"></div>
+    </div>
+
+    <h2>Requisitos previos</h2>
+    <ul>
+      <li>Rol de administrador en la aplicación.</li>
+      <li>Acceso a la configuración del sistema.</li>
+    </ul>
+
+    <h2>Resultado esperado</h2>
+    <p>El administrador puede configurar y gestionar todas las funciones del sistema:
+    uso de IA, errores, claves, usuarios, fuentes y backup.</p>
+
+    <h2>Notas y advertencias</h2>
+    <ul>
+      <li>Solo usuarios con rol de administrador pueden acceder a esta sección.</li>
+      <li>La configuración de fuentes solo lee catálogos; no guarda credenciales ni sesiones.</li>
+      <li>Las copias de seguridad deben gestionarse con cuidado; no hay validación automática de la integridad.</li>
+    </ul>
+
+    <h2>Enlaces relacionados</h2>
+    <ul>
+      <li><a href="#indice-general">Índice general</a> — Para navegar a otro capítulo.</li>
+    </ul>
+
+    <a href="#indice-general" class="volver-indice">← Volver al índice</a>
+  </div>
+
+  <!-- BÚSQUEDA Y NAVEGACIÓN SCRIPT -->
+  <script>
+    // Toc (Tabla de Contenido)
+    document.addEventListener('DOMContentLoaded', function() {
+      const toc = document.getElementById('toc');
+      const capitulos = document.querySelectorAll('.capitulo');
+      const links = toc.querySelectorAll('a');
+
+      // Construir TOC dinámicamente (sin entrada fija: el bucle ya añade
+      // todos los capítulos, una entrada previa duplicaría «Proyecto»)
+      let tocHtml = '';
+      capitulos.forEach(cap => {
+        const id = cap.getAttribute('id');
+        const h1 = cap.querySelector('h1');
+        if (id && h1) {
+          const titulo = h1.textContent.trim() || 'Capítulo';
+          tocHtml += `<li><a href="#${id}">${titulo}</a></li>`;
+        }
+      });
+      toc.querySelector('ul').innerHTML = tocHtml;
+
+      // Estado inicial: con hash (#cap-xxx) se abre ESE capítulo; sin hash se
+      // abre la portada. La portada también es un estado (.portada.activo).
+      const hashInicial = (window.location.hash || '').replace('#', '');
+      if (hashInicial && document.getElementById(hashInicial)) {
+        mostrarCapitulo(hashInicial);
+      } else {
+        document.getElementById('portada').classList.add('activo');
+      }
+
+      // Resaltar capítulo actual en TOC
+      function actualizarTOC() {
+        const scrollY = window.scrollY || window.pageYOffset;
+        const ventanaAltura = window.innerHeight;
+        
+        capitulos.forEach(cap => {
+          const pos = cap.offsetTop;
+          const altura = cap.offsetHeight;
+          if (scrollY >= pos - 20 && scrollY < pos + altura - 20) {
+            links.forEach(a => a.classList.remove('actual'));
+            const link = toc.querySelector(`a[href="#${cap.id}"]`);
+            if (link) link.classList.add('actual');
+          }
+        });
+      }
+
+      window.addEventListener('scroll', actualizarTOC);
+      window.addEventListener('resize', actualizarTOC);
+      actualizarTOC();
+
+      /* Navegación a cualquier capítulo por DELEGACIÓN DE EVENTOS.
+         Un único listener en `document` intercepta TODOS los enlaces internos
+         a capítulos (índice, barra de navegación de cada capítulo y enlaces
+         «relacionados»), no solo los del índice. Con listeners por elemento
+         los 90 enlaces restantes saltaban a un hash cuyo destino está en
+         display:none y parecía que no ocurría nada. */
+      function mostrarCapitulo(id) {
+        const target = document.getElementById(id);
+        if (!target) return false;
+        capitulos.forEach(c => c.classList.remove('activo'));
+        document.getElementById('portada').classList.remove('activo');
+        target.classList.add('activo');
+        // Scroll explícito: el salto nativo al hash se hace cuando los
+        // capítulos aún están ocultos y deja la página en una posición vacía.
+        window.scrollTo(0, 0);
+        return true;
+      }
+
+      document.addEventListener('click', function(e) {
+        const a = e.target && e.target.closest ? e.target.closest('a[href^="#cap-"]') : null;
+        if (!a) return;
+        const id = a.getAttribute('href').substring(1);
+        if (!document.getElementById(id)) return;
+        e.preventDefault();
+        mostrarCapitulo(id);
+        // Limpia el hash para que no quede una marca de navegación inútil
+        if (window.history && history.replaceState) {
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+      });
+
+      // Botones "Volver al índice"
+      const volverIndice = document.querySelectorAll('.volver-indice');
+      volverIndice.forEach(btn => {
+        btn.addEventListener('click', function(e) {
+          e.preventDefault();
+          capitulos.forEach(c => c.classList.remove('activo'));
+          document.getElementById('portada').classList.add('activo');
+          // Scroll al inicio
+          window.scrollTo({top: 0, behavior: 'smooth'});
+        });
+      });
+
+      // Búsqueda
+      const buscarInput = document.getElementById('buscar-input');
+      const buscarResultado = document.getElementById('buscar-resultados');
+      const todosLosTextos = document.querySelectorAll('h1, h2, h3, p');
+
+      buscarInput.addEventListener('input', function() {
+        const termino = this.value.toLowerCase();
+        buscarResultado.innerHTML = '';
+        
+        if (!termino) return;
+
+        todosLosTextos.forEach(elem => {
+          if (elem.textContent.toLowerCase().includes(termino)) {
+            const li = document.createElement('li');
+            const enlace = document.createElement('a');
+            enlace.href = '#' + elem.parentElement.id;
+            enlace.textContent = elem.textContent.trim().substring(0, 100);
+            li.appendChild(enlace);
+            buscarResultado.appendChild(li);
+          }
+        });
+      });
+    });
+  </script>
+
+</body>
+</html>

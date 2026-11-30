@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Estilos de iconos — Editor musical</title>
+<style>
+  body { font-family:'Segoe UI',system-ui,sans-serif; background:#f4f2f8; color:#222; margin:0; padding:22px; }
+  h1 { font-size:20px; margin:0 0 4px; color:#5b3fe0; }
+  .intro { color:#555; margin:0 0 18px; font-size:13.5px; }
+  section.estilo { background:#fff; border:1px solid #e3dff2; border-radius:12px; padding:14px 16px; margin:0 0 16px; }
+  h2 { font-size:15px; margin:0 0 2px; display:flex; align-items:center; gap:8px; }
+  .chip { background:#7c5cff; color:#fff; border-radius:6px; padding:1px 8px; font-size:13px; }
+  .chip.gris { background:#999; }
+  .desc { color:#666; font-size:12.5px; margin:2px 0 10px; }
+  .barra { background:#efefef; border:1px solid #c9c9c9; border-radius:6px; padding:6px 8px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:6px 0; }
+  .tp { border:1px solid #b9b9b9; background:#e3e3e3; border-radius:4px; padding:3px 9px; font-size:13px; }
+  .tp.play { background:#27ae60; color:#fff; border-color:#27ae60; }
+  .tp.pa { background:#f39c12; color:#fff; border-color:#f39c12; }
+  .tp.st { background:#e74c3c; color:#fff; border-color:#e74c3c; }
+  button.dem { display:inline-flex; align-items:center; gap:5px; border:1px solid #b9b9b9; background:#c5d1ea; border-radius:4px; padding:4px 9px; font-size:12px; font-family:inherit; color:#000; cursor:default; }
+  button.dem svg { width:18px; height:18px; flex:0 0 auto; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  section.antes button.dem svg { width:15px; height:15px; color:#000; stroke-width:1.3; }
+
+  /* A — duotono (el actual) */
+  .est-A svg { stroke:#7c5cff; stroke-width:2; }
+  .est-A svg .ac2 { stroke:#21c8a5; }
+  .est-A svg .rel { fill:#21c8a5; stroke:none; }
+  .est-A svg .rell { fill:#21c8a5; fill-opacity:.3; stroke:none; }
+  .est-A svg .relp { fill:#7c5cff; fill-opacity:.14; stroke:none; }
+
+  /* B — contorno fino */
+  .est-B svg { stroke:#6b46e5; stroke-width:1.5; }
+  .est-B svg .ac2 { stroke:#21c8a5; }
+  .est-B svg .rel { fill:#21c8a5; stroke:none; }
+  .est-B svg .rell { fill:#21c8a5; fill-opacity:.25; stroke:none; }
+  .est-B svg .relp { fill:#6b46e5; fill-opacity:.1; stroke:none; }
+
+  /* C — grueso */
+  .est-C svg { stroke:#5b3fe0; stroke-width:2.6; }
+  .est-C svg .ac2 { stroke:#0ea88e; }
+  .est-C svg .rel { fill:#0ea88e; stroke:none; }
+  .est-C svg .rell { fill:#0ea88e; fill-opacity:.35; stroke:none; }
+  .est-C svg .relp { fill:#5b3fe0; fill-opacity:.18; stroke:none; }
+
+  /* D — loseta morada, glifo blanco */
+  .est-D button.dem { background:#fff; border-color:#d8d2ee; }
+  .est-D button.dem svg { stroke:#fff; stroke-width:2; background:linear-gradient(135deg,#8b6cff,#5b3fe0); border-radius:7px; padding:4px; box-sizing:border-box; }
+  .est-D button.dem svg .ac2 { stroke:rgba(255,255,255,.7); }
+  .est-D button.dem svg .rel { fill:#fff; stroke:none; }
+  .est-D button.dem svg .rell { fill:rgba(255,255,255,.35); stroke:none; }
+  .est-D button.dem svg .relp { fill:rgba(255,255,255,.18); stroke:none; }
+
+  /* E — suave lavanda */
+  .est-E svg { stroke:#5b3fe0; stroke-width:2; }
+  .est-E svg .ac2 { stroke:#21c8a5; }
+  .est-E svg .rel { fill:#21c8a5; stroke:none; }
+  .est-E svg .rell { fill:#b9a6ff; fill-opacity:.55; stroke:none; }
+  .est-E svg .relp { fill:#d7ccff; fill-opacity:.8; stroke:none; }
+</style></head><body>
+<h1>Iconos del Editor musical — 5 estilos para escoger</h1>
+<p class="intro">Misma barra de botones dibujada con 5 estilos distintos. Todos usan la paleta de la app (morado/lila <b>#7c5cff</b> + turquesa <b>#21c8a5</b>). Dime la letra que quieras (o mezcla: p.ej. «D para sesión y A para edición»).</p>
+
+  <section class="estilo antes">
+    <h2><span class="chip gris">·</span> ANTES (lo que hay ahora)</h2>
+    <p class="desc">Los dibujos actuales, para comparar.</p>
+    <div class="barra">
+<button class="dem" title="playSel"><svg class="em-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3l7 5-7 5z" fill="currentColor"/><path d="M13 2.5v11" stroke="currentColor" stroke-width="1.6"/></svg></button>
+<button class="dem" title="cortar"><svg class="em-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 1.5l5.5 8.5M10 1.5L4.5 10" stroke="currentColor" stroke-width="1.3" fill="none"/><circle cx="4.2" cy="12.3" r="1.8" stroke="currentColor" stroke-width="1.2" fill="none"/><circle cx="11.8" cy="12.3" r="1.8" stroke="currentColor" stroke-width="1.2" fill="none"/></svg></button>
+<button class="dem" title="copiar"><svg class="em-ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="8" height="9.5" stroke="currentColor" stroke-width="1.2" fill="none"/><rect x="5.5" y="4.5" width="8" height="9.5" stroke="currentColor" stroke-width="1.2" fill="#efefef"/></svg></button>
+<button class="dem" title="pegar"><svg class="em-ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2.5" width="10" height="11.5" stroke="currentColor" stroke-width="1.2" fill="none"/><rect x="6" y="1" width="4" height="2.6" stroke="currentColor" stroke-width="1" fill="currentColor"/><path d="M5.5 7h5M5.5 9.5h5" stroke="currentColor" stroke-width="1"/></svg></button>
+<button class="dem" title="silenciar"><svg class="em-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h2.5L8 3v10L4.5 10H2z" fill="currentColor"/><path d="M10.5 5.5l4 5M14.5 5.5l-4 5" stroke="currentColor" stroke-width="1.3"/></svg></button>
+<button class="dem" title="eliminar"><svg class="em-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.8 9h5.4l.8-9" stroke="currentColor" stroke-width="1.2" fill="none"/><path d="M6.8 7v4M9.2 7v4" stroke="currentColor" stroke-width="1"/></svg></button>
+<button class="dem" title="dividir"><svg class="em-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v14" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 1.5"/><path d="M5 8H1.5M1.5 8l2-2M1.5 8l2 2M11 8h3.5M14.5 8l-2-2M14.5 8l2 2" stroke="currentColor" stroke-width="1.2" fill="none" transform="translate(-0.5)"/></svg></button>
+<button class="dem" title="deshacer"><svg class="em-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 7h6.5a3.5 3.5 0 010 7H6" stroke="currentColor" stroke-width="1.4" fill="none"/><path d="M5.5 4L2.5 7l3 3" stroke="currentColor" stroke-width="1.4" fill="none"/></svg></button>
+<button class="dem" title="rehacer"><svg class="em-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 7H6.5a3.5 3.5 0 000 7H10" stroke="currentColor" stroke-width="1.4" fill="none"/><path d="M10.5 4l3 3-3 3" stroke="currentColor" stroke-width="1.4" fill="none"/></svg></button>
+<button class="dem" title="zoomAcercar"><svg class="em-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.3" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M10.2 10.2L14 14" stroke="currentColor" stroke-width="1.5"/><path d="M5 6.8h3.6M6.8 5v3.6" stroke="currentColor" stroke-width="1.2"/></svg></button>
+<button class="dem" title="zoomAlejar"><svg class="em-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.3" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M10.2 10.2L14 14" stroke="currentColor" stroke-width="1.5"/><path d="M5 6.8h3.6" stroke="currentColor" stroke-width="1.2"/></svg></button>
+<button class="dem" title="ajustar"><svg class="em-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8h13" stroke="currentColor" stroke-width="1.2"/><path d="M4 5.5L1.5 8 4 10.5M12 5.5L14.5 8 12 10.5" stroke="currentColor" stroke-width="1.2" fill="none"/><path d="M1.5 3v10M14.5 3v10" stroke="currentColor" stroke-width="1"/></svg></button>
+    </div>
+  </section>
+  <section class="estilo est-A">
+    <h2><span class="chip">A</span> Duotono (propuesta actual)</h2>
+    <p class="desc">Trazo morado con acentos turquesa. El estilo de las apps modernas tipo Lucide/Notion.</p>
+    <div class="barra">
+      <span class="tp">&#9198; &#9664;&#9664;</span><span class="tp play">&#9654;</span><span class="tp pa">&#10073;&#10073;</span><span class="tp st">&#9632;</span><span class="tp">&#9664;&#9664; &#9197;</span>
+    </div>
+    <div class="barra">
+<button class="dem" title="playSel"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="rel" d="M6 4.5v15l12-7.5z"/><path d="M6 4.5v15l12-7.5z"/><path class="ac2" d="M21 4.5v15"/></svg></button>
+<button class="dem" title="cortar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><circle class="rell" cx="6" cy="6" r="3"/><circle class="rell" cx="6" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88"/><path d="M14.47 14.48 20 20"/><path d="m8.12 8.12 3.88 3.88"/></svg></button>
+<button class="dem" title="copiar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><rect class="relp" x="9" y="9" width="12" height="12" rx="2.5"/><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+<button class="dem" title="pegar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect class="rell" x="8" y="2" width="8" height="4.5" rx="1.2"/><rect x="8" y="2" width="8" height="4.5" rx="1.2"/><path d="M8.5 12.5h7"/><path class="ac2" d="M8.5 16.5h4.5"/></svg></button>
+<button class="dem" title="eliminar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="rell" d="M3 6h18l-1 14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2L3 6z"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="m5 6 1 14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-14"/><path d="M9.5 11v6"/><path class="ac2" d="M14.5 11v6"/></svg></button>
+<button class="dem" title="silenciar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="relp" d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M11 5 6 9H2v6h4l5 4V5z"/><path class="ac2" d="m16.5 9.5 5 5"/><path class="ac2" d="m21.5 9.5-5 5"/></svg></button>
+<button class="dem" title="dividir"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v3"/><path d="M12 18.5v3"/><path class="ac2" d="M8.5 8.5v7"/><path class="ac2" d="M15.5 8.5v7"/><path d="M2.5 12h5"/><path d="m5.5 9 2.5 3-2.5 3"/><path d="M21.5 12h-5"/><path d="m18.5 9-2.5 3 2.5 3"/></svg></button>
+<button class="dem" title="deshacer"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="relp" d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/></svg></button>
+<button class="dem" title="rehacer"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></button>
+<button class="dem" title="zoomAcercar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><circle class="relp" cx="11" cy="11" r="7"/><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.3-4.3"/><path d="M11 8.2v5.6"/><path class="ac2" d="M8.2 11h5.6"/></svg></button>
+<button class="dem" title="zoomAlejar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><circle class="relp" cx="11" cy="11" r="7"/><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.3-4.3"/><path class="ac2" d="M8.2 11h5.6"/></svg></button>
+    </div>
+    <div class="barra">
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ac2" d="M3 20.5h18"/><circle class="rel" cx="4" cy="19" r="1.8"/><path d="M4 19c8.5 0 7.5-13 17-13"/></svg><span>Fundido entrada</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ac2" d="M3 20.5h18"/><circle class="rel" cx="4" cy="5" r="1.8"/><path d="M4 5c8.5 0 7.5 13 17 13"/></svg><span>Fundido salida</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M21 16v3a2 2 0 0 1-2 2h-3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path class="ac2" d="M8.5 12h7"/><path class="ac2" d="m11 9.5-2.5 2.5 2.5 2.5"/><path class="ac2" d="m13 9.5 2.5 2.5-2.5 2.5"/></svg><span>Ver todo</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><circle class="relp" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M12 8v8"/><path class="ac2" d="M8 12h8"/></svg><span>+ Pista</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M12 15V3"/><path class="ac2" d="m7 8 5-5 5 5"/></svg><span>Importar MP3</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path class="ac2" d="M12 12.5v5"/><path class="ac2" d="M9.5 15h5"/></svg><span>Nueva composición</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="rell" d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path class="ac2" d="M7 3v5h7"/></svg><span>Guardar</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.5a2 2 0 0 1-1.6-.8L9.4 3.6A2 2 0 0 0 7.8 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/><path class="ac2" d="M7.5 12.5h9"/></svg><span>Cargar composición</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10"/><path class="ac2" d="m7.5 9.5 4.5 4.5 4.5-4.5"/><path d="M4 20h16"/><path d="M7 16.5v2"/><path class="ac2" d="M12 15.5v3"/><path d="M17 16.5v2"/></svg><span>Exportar WAV</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle class="rel" cx="16.5" cy="16" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span>Exportar MP3</span></button>
+    </div>
+  </section>
+
+  <section class="estilo est-B">
+    <h2><span class="chip">B</span> Contorno fino elegante</h2>
+    <p class="desc">Trazo fino (1.5), monocromo morado. Más discreto y "premium", como los ajustes de macOS.</p>
+    <div class="barra">
+      <span class="tp">&#9198; &#9664;&#9664;</span><span class="tp play">&#9654;</span><span class="tp pa">&#10073;&#10073;</span><span class="tp st">&#9632;</span><span class="tp">&#9664;&#9664; &#9197;</span>
+    </div>
+    <div class="barra">
+<button class="dem" title="playSel"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="rel" d="M6 4.5v15l12-7.5z"/><path d="M6 4.5v15l12-7.5z"/><path class="ac2" d="M21 4.5v15"/></svg></button>
+<button class="dem" title="cortar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><circle class="rell" cx="6" cy="6" r="3"/><circle class="rell" cx="6" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88"/><path d="M14.47 14.48 20 20"/><path d="m8.12 8.12 3.88 3.88"/></svg></button>
+<button class="dem" title="copiar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><rect class="relp" x="9" y="9" width="12" height="12" rx="2.5"/><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+<button class="dem" title="pegar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect class="rell" x="8" y="2" width="8" height="4.5" rx="1.2"/><rect x="8" y="2" width="8" height="4.5" rx="1.2"/><path d="M8.5 12.5h7"/><path class="ac2" d="M8.5 16.5h4.5"/></svg></button>
+<button class="dem" title="eliminar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="rell" d="M3 6h18l-1 14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2L3 6z"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="m5 6 1 14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-14"/><path d="M9.5 11v6"/><path class="ac2" d="M14.5 11v6"/></svg></button>
+<button class="dem" title="silenciar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="relp" d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M11 5 6 9H2v6h4l5 4V5z"/><path class="ac2" d="m16.5 9.5 5 5"/><path class="ac2" d="m21.5 9.5-5 5"/></svg></button>
+<button class="dem" title="dividir"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v3"/><path d="M12 18.5v3"/><path class="ac2" d="M8.5 8.5v7"/><path class="ac2" d="M15.5 8.5v7"/><path d="M2.5 12h5"/><path d="m5.5 9 2.5 3-2.5 3"/><path d="M21.5 12h-5"/><path d="m18.5 9-2.5 3 2.5 3"/></svg></button>
+<button class="dem" title="deshacer"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="relp" d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/></svg></button>
+<button class="dem" title="rehacer"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></button>
+<button class="dem" title="zoomAcercar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><circle class="relp" cx="11" cy="11" r="7"/><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.3-4.3"/><path d="M11 8.2v5.6"/><path class="ac2" d="M8.2 11h5.6"/></svg></button>
+<button class="dem" title="zoomAlejar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><circle class="relp" cx="11" cy="11" r="7"/><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.3-4.3"/><path class="ac2" d="M8.2 11h5.6"/></svg></button>
+    </div>
+    <div class="barra">
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ac2" d="M3 20.5h18"/><circle class="rel" cx="4" cy="19" r="1.8"/><path d="M4 19c8.5 0 7.5-13 17-13"/></svg><span>Fundido entrada</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ac2" d="M3 20.5h18"/><circle class="rel" cx="4" cy="5" r="1.8"/><path d="M4 5c8.5 0 7.5 13 17 13"/></svg><span>Fundido salida</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M21 16v3a2 2 0 0 1-2 2h-3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path class="ac2" d="M8.5 12h7"/><path class="ac2" d="m11 9.5-2.5 2.5 2.5 2.5"/><path class="ac2" d="m13 9.5 2.5 2.5-2.5 2.5"/></svg><span>Ver todo</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><circle class="relp" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M12 8v8"/><path class="ac2" d="M8 12h8"/></svg><span>+ Pista</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M12 15V3"/><path class="ac2" d="m7 8 5-5 5 5"/></svg><span>Importar MP3</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path class="ac2" d="M12 12.5v5"/><path class="ac2" d="M9.5 15h5"/></svg><span>Nueva composición</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="rell" d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path class="ac2" d="M7 3v5h7"/></svg><span>Guardar</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.5a2 2 0 0 1-1.6-.8L9.4 3.6A2 2 0 0 0 7.8 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/><path class="ac2" d="M7.5 12.5h9"/></svg><span>Cargar composición</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10"/><path class="ac2" d="m7.5 9.5 4.5 4.5 4.5-4.5"/><path d="M4 20h16"/><path d="M7 16.5v2"/><path class="ac2" d="M12 15.5v3"/><path d="M17 16.5v2"/></svg><span>Exportar WAV</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle class="rel" cx="16.5" cy="16" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span>Exportar MP3</span></button>
+    </div>
+  </section>
+
+  <section class="estilo est-C">
+    <h2><span class="chip">C</span> Grueso y contundente</h2>
+    <p class="desc">Trazo grueso (2.6), muy visible de lejos y en pantallas pequeñas.</p>
+    <div class="barra">
+      <span class="tp">&#9198; &#9664;&#9664;</span><span class="tp play">&#9654;</span><span class="tp pa">&#10073;&#10073;</span><span class="tp st">&#9632;</span><span class="tp">&#9664;&#9664; &#9197;</span>
+    </div>
+    <div class="barra">
+<button class="dem" title="playSel"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="rel" d="M6 4.5v15l12-7.5z"/><path d="M6 4.5v15l12-7.5z"/><path class="ac2" d="M21 4.5v15"/></svg></button>
+<button class="dem" title="cortar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><circle class="rell" cx="6" cy="6" r="3"/><circle class="rell" cx="6" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88"/><path d="M14.47 14.48 20 20"/><path d="m8.12 8.12 3.88 3.88"/></svg></button>
+<button class="dem" title="copiar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><rect class="relp" x="9" y="9" width="12" height="12" rx="2.5"/><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+<button class="dem" title="pegar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect class="rell" x="8" y="2" width="8" height="4.5" rx="1.2"/><rect x="8" y="2" width="8" height="4.5" rx="1.2"/><path d="M8.5 12.5h7"/><path class="ac2" d="M8.5 16.5h4.5"/></svg></button>
+<button class="dem" title="eliminar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="rell" d="M3 6h18l-1 14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2L3 6z"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="m5 6 1 14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-14"/><path d="M9.5 11v6"/><path class="ac2" d="M14.5 11v6"/></svg></button>
+<button class="dem" title="silenciar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="relp" d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M11 5 6 9H2v6h4l5 4V5z"/><path class="ac2" d="m16.5 9.5 5 5"/><path class="ac2" d="m21.5 9.5-5 5"/></svg></button>
+<button class="dem" title="dividir"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v3"/><path d="M12 18.5v3"/><path class="ac2" d="M8.5 8.5v7"/><path class="ac2" d="M15.5 8.5v7"/><path d="M2.5 12h5"/><path d="m5.5 9 2.5 3-2.5 3"/><path d="M21.5 12h-5"/><path d="m18.5 9-2.5 3 2.5 3"/></svg></button>
+<button class="dem" title="deshacer"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="relp" d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/></svg></button>
+<button class="dem" title="rehacer"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></button>
+<button class="dem" title="zoomAcercar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><circle class="relp" cx="11" cy="11" r="7"/><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.3-4.3"/><path d="M11 8.2v5.6"/><path class="ac2" d="M8.2 11h5.6"/></svg></button>
+<button class="dem" title="zoomAlejar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><circle class="relp" cx="11" cy="11" r="7"/><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.3-4.3"/><path class="ac2" d="M8.2 11h5.6"/></svg></button>
+    </div>
+    <div class="barra">
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ac2" d="M3 20.5h18"/><circle class="rel" cx="4" cy="19" r="1.8"/><path d="M4 19c8.5 0 7.5-13 17-13"/></svg><span>Fundido entrada</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ac2" d="M3 20.5h18"/><circle class="rel" cx="4" cy="5" r="1.8"/><path d="M4 5c8.5 0 7.5 13 17 13"/></svg><span>Fundido salida</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M21 16v3a2 2 0 0 1-2 2h-3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path class="ac2" d="M8.5 12h7"/><path class="ac2" d="m11 9.5-2.5 2.5 2.5 2.5"/><path class="ac2" d="m13 9.5 2.5 2.5-2.5 2.5"/></svg><span>Ver todo</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><circle class="relp" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M12 8v8"/><path class="ac2" d="M8 12h8"/></svg><span>+ Pista</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M12 15V3"/><path class="ac2" d="m7 8 5-5 5 5"/></svg><span>Importar MP3</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path class="ac2" d="M12 12.5v5"/><path class="ac2" d="M9.5 15h5"/></svg><span>Nueva composición</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="rell" d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path class="ac2" d="M7 3v5h7"/></svg><span>Guardar</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.5a2 2 0 0 1-1.6-.8L9.4 3.6A2 2 0 0 0 7.8 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/><path class="ac2" d="M7.5 12.5h9"/></svg><span>Cargar composición</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10"/><path class="ac2" d="m7.5 9.5 4.5 4.5 4.5-4.5"/><path d="M4 20h16"/><path d="M7 16.5v2"/><path class="ac2" d="M12 15.5v3"/><path d="M17 16.5v2"/></svg><span>Exportar WAV</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle class="rel" cx="16.5" cy="16" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span>Exportar MP3</span></button>
+    </div>
+  </section>
+
+  <section class="estilo est-D">
+    <h2><span class="chip">D</span> Glifo blanco sobre loseta morada</h2>
+    <p class="desc">Cada icono en su cuadrado redondeado con degradado morado. Muy "app actual" (iOS/Ajustes).</p>
+    <div class="barra">
+      <span class="tp">&#9198; &#9664;&#9664;</span><span class="tp play">&#9654;</span><span class="tp pa">&#10073;&#10073;</span><span class="tp st">&#9632;</span><span class="tp">&#9664;&#9664; &#9197;</span>
+    </div>
+    <div class="barra">
+<button class="dem" title="playSel"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="rel" d="M6 4.5v15l12-7.5z"/><path d="M6 4.5v15l12-7.5z"/><path class="ac2" d="M21 4.5v15"/></svg></button>
+<button class="dem" title="cortar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><circle class="rell" cx="6" cy="6" r="3"/><circle class="rell" cx="6" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88"/><path d="M14.47 14.48 20 20"/><path d="m8.12 8.12 3.88 3.88"/></svg></button>
+<button class="dem" title="copiar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><rect class="relp" x="9" y="9" width="12" height="12" rx="2.5"/><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+<button class="dem" title="pegar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect class="rell" x="8" y="2" width="8" height="4.5" rx="1.2"/><rect x="8" y="2" width="8" height="4.5" rx="1.2"/><path d="M8.5 12.5h7"/><path class="ac2" d="M8.5 16.5h4.5"/></svg></button>
+<button class="dem" title="eliminar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="rell" d="M3 6h18l-1 14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2L3 6z"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="m5 6 1 14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-14"/><path d="M9.5 11v6"/><path class="ac2" d="M14.5 11v6"/></svg></button>
+<button class="dem" title="silenciar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="relp" d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M11 5 6 9H2v6h4l5 4V5z"/><path class="ac2" d="m16.5 9.5 5 5"/><path class="ac2" d="m21.5 9.5-5 5"/></svg></button>
+<button class="dem" title="dividir"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v3"/><path d="M12 18.5v3"/><path class="ac2" d="M8.5 8.5v7"/><path class="ac2" d="M15.5 8.5v7"/><path d="M2.5 12h5"/><path d="m5.5 9 2.5 3-2.5 3"/><path d="M21.5 12h-5"/><path d="m18.5 9-2.5 3 2.5 3"/></svg></button>
+<button class="dem" title="deshacer"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="relp" d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/></svg></button>
+<button class="dem" title="rehacer"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></button>
+<button class="dem" title="zoomAcercar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><circle class="relp" cx="11" cy="11" r="7"/><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.3-4.3"/><path d="M11 8.2v5.6"/><path class="ac2" d="M8.2 11h5.6"/></svg></button>
+<button class="dem" title="zoomAlejar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><circle class="relp" cx="11" cy="11" r="7"/><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.3-4.3"/><path class="ac2" d="M8.2 11h5.6"/></svg></button>
+    </div>
+    <div class="barra">
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ac2" d="M3 20.5h18"/><circle class="rel" cx="4" cy="19" r="1.8"/><path d="M4 19c8.5 0 7.5-13 17-13"/></svg><span>Fundido entrada</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ac2" d="M3 20.5h18"/><circle class="rel" cx="4" cy="5" r="1.8"/><path d="M4 5c8.5 0 7.5 13 17 13"/></svg><span>Fundido salida</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M21 16v3a2 2 0 0 1-2 2h-3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path class="ac2" d="M8.5 12h7"/><path class="ac2" d="m11 9.5-2.5 2.5 2.5 2.5"/><path class="ac2" d="m13 9.5 2.5 2.5-2.5 2.5"/></svg><span>Ver todo</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><circle class="relp" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M12 8v8"/><path class="ac2" d="M8 12h8"/></svg><span>+ Pista</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M12 15V3"/><path class="ac2" d="m7 8 5-5 5 5"/></svg><span>Importar MP3</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path class="ac2" d="M12 12.5v5"/><path class="ac2" d="M9.5 15h5"/></svg><span>Nueva composición</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="rell" d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path class="ac2" d="M7 3v5h7"/></svg><span>Guardar</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.5a2 2 0 0 1-1.6-.8L9.4 3.6A2 2 0 0 0 7.8 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/><path class="ac2" d="M7.5 12.5h9"/></svg><span>Cargar composición</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10"/><path class="ac2" d="m7.5 9.5 4.5 4.5 4.5-4.5"/><path d="M4 20h16"/><path d="M7 16.5v2"/><path class="ac2" d="M12 15.5v3"/><path d="M17 16.5v2"/></svg><span>Exportar WAV</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle class="rel" cx="16.5" cy="16" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span>Exportar MP3</span></button>
+    </div>
+  </section>
+
+  <section class="estilo est-E">
+    <h2><span class="chip">E</span> Suave lavanda</h2>
+    <p class="desc">Trazo morado con rellenos lila translúcidos. Cariñoso y lleno, tipo Duolingo/soft-UI.</p>
+    <div class="barra">
+      <span class="tp">&#9198; &#9664;&#9664;</span><span class="tp play">&#9654;</span><span class="tp pa">&#10073;&#10073;</span><span class="tp st">&#9632;</span><span class="tp">&#9664;&#9664; &#9197;</span>
+    </div>
+    <div class="barra">
+<button class="dem" title="playSel"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="rel" d="M6 4.5v15l12-7.5z"/><path d="M6 4.5v15l12-7.5z"/><path class="ac2" d="M21 4.5v15"/></svg></button>
+<button class="dem" title="cortar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><circle class="rell" cx="6" cy="6" r="3"/><circle class="rell" cx="6" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88"/><path d="M14.47 14.48 20 20"/><path d="m8.12 8.12 3.88 3.88"/></svg></button>
+<button class="dem" title="copiar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><rect class="relp" x="9" y="9" width="12" height="12" rx="2.5"/><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+<button class="dem" title="pegar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect class="rell" x="8" y="2" width="8" height="4.5" rx="1.2"/><rect x="8" y="2" width="8" height="4.5" rx="1.2"/><path d="M8.5 12.5h7"/><path class="ac2" d="M8.5 16.5h4.5"/></svg></button>
+<button class="dem" title="eliminar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="rell" d="M3 6h18l-1 14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2L3 6z"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="m5 6 1 14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-14"/><path d="M9.5 11v6"/><path class="ac2" d="M14.5 11v6"/></svg></button>
+<button class="dem" title="silenciar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="relp" d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M11 5 6 9H2v6h4l5 4V5z"/><path class="ac2" d="m16.5 9.5 5 5"/><path class="ac2" d="m21.5 9.5-5 5"/></svg></button>
+<button class="dem" title="dividir"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v3"/><path d="M12 18.5v3"/><path class="ac2" d="M8.5 8.5v7"/><path class="ac2" d="M15.5 8.5v7"/><path d="M2.5 12h5"/><path d="m5.5 9 2.5 3-2.5 3"/><path d="M21.5 12h-5"/><path d="m18.5 9-2.5 3 2.5 3"/></svg></button>
+<button class="dem" title="deshacer"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="relp" d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/></svg></button>
+<button class="dem" title="rehacer"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></button>
+<button class="dem" title="zoomAcercar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><circle class="relp" cx="11" cy="11" r="7"/><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.3-4.3"/><path d="M11 8.2v5.6"/><path class="ac2" d="M8.2 11h5.6"/></svg></button>
+<button class="dem" title="zoomAlejar"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><circle class="relp" cx="11" cy="11" r="7"/><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.3-4.3"/><path class="ac2" d="M8.2 11h5.6"/></svg></button>
+    </div>
+    <div class="barra">
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ac2" d="M3 20.5h18"/><circle class="rel" cx="4" cy="19" r="1.8"/><path d="M4 19c8.5 0 7.5-13 17-13"/></svg><span>Fundido entrada</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ac2" d="M3 20.5h18"/><circle class="rel" cx="4" cy="5" r="1.8"/><path d="M4 5c8.5 0 7.5 13 17 13"/></svg><span>Fundido salida</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M21 16v3a2 2 0 0 1-2 2h-3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path class="ac2" d="M8.5 12h7"/><path class="ac2" d="m11 9.5-2.5 2.5 2.5 2.5"/><path class="ac2" d="m13 9.5 2.5 2.5-2.5 2.5"/></svg><span>Ver todo</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><circle class="relp" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M12 8v8"/><path class="ac2" d="M8 12h8"/></svg><span>+ Pista</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M12 15V3"/><path class="ac2" d="m7 8 5-5 5 5"/></svg><span>Importar MP3</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path class="ac2" d="M12 12.5v5"/><path class="ac2" d="M9.5 15h5"/></svg><span>Nueva composición</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="rell" d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path class="ac2" d="M7 3v5h7"/></svg><span>Guardar</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.5a2 2 0 0 1-1.6-.8L9.4 3.6A2 2 0 0 0 7.8 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/><path class="ac2" d="M7.5 12.5h9"/></svg><span>Cargar composición</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10"/><path class="ac2" d="m7.5 9.5 4.5 4.5 4.5-4.5"/><path d="M4 20h16"/><path d="M7 16.5v2"/><path class="ac2" d="M12 15.5v3"/><path d="M17 16.5v2"/></svg><span>Exportar WAV</span></button>
+<button class="dem"><svg class="em-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle class="rel" cx="16.5" cy="16" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span>Exportar MP3</span></button>
+    </div>
+  </section>
+</body></html>

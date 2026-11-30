@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Propuesta 5: Bloques + dos zonas equilibradas</title>
+<style>
+:root{--marca:#5b3fe0;--marca-hover:#7c5cff;--borde:#e3e7eb;--tinta:#1f2428;--gris:#6b7480}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,sans-serif;margin:0;padding:1rem;background:#eef1f4;color:var(--tinta)}
+.contenido{max-width:640px;margin:0 auto;background:#fff;border:1px solid var(--borde);border-radius:10px;padding:.9rem;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.bloque{border:1px solid var(--borde);border-radius:8px;padding:.7rem .8rem;background:#fff}
+.bloque+.bloque{margin-top:.7rem}
+.bloque-t{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--gris);font-weight:600;margin-bottom:.5rem;display:flex;align-items:center;gap:.35rem}
+.bloque-t::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--marca)}
+.fila-url{display:flex;gap:.5rem}
+.input-url{flex:1;min-width:0;padding:.5rem .7rem;border:1px solid #cfd6dd;border-radius:6px;font-size:.9rem}
+.input-url:focus{outline:2px solid rgba(91,63,224,.35);border-color:var(--marca)}
+.btn-cargar{padding:0 1rem;font-size:.85rem;font-weight:600;border:none;border-radius:6px;background:var(--marca);color:#fff;cursor:pointer;white-space:nowrap}
+.btn-cargar:hover{filter:brightness(1.12)}
+.aviso{display:none;padding:.5rem .7rem;border-radius:6px;font-size:.8rem;margin-top:.55rem;line-height:1.35}
+.aviso.mostrar{display:block}
+.aviso.yt{background:rgba(169,102,0,.10);border-left:3px solid #a96600;color:#7a5b00}
+.aviso.otro{background:rgba(91,63,224,.08);border-left:3px solid var(--marca);color:var(--marca)}
+.zonas{display:grid;grid-template-columns:1.1fr 1fr;gap:.7rem;margin-top:.7rem;align-items:start}
+.prev{min-height:132px;background:#f6f8fa;border:1px dashed #d7dde3;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--gris);font-size:.8rem;text-align:center;padding:.6rem}
+.col-der{display:flex;flex-direction:column;gap:.7rem}
+.col-der{display:flex;flex-direction:column;gap:.7rem}
+.fila{display:flex;gap:.5rem;flex-wrap:wrap}
+.btn{flex:1;min-width:112px;padding:.5rem .6rem;font-size:.8rem;font-weight:500;border:1px solid #cfd6dd;border-radius:6px;background:#fff;cursor:pointer;color:var(--tinta)}
+.btn:hover{border-color:var(--marca)}
+.btn.principal{background:var(--marca);color:#fff;border-color:var(--marca);font-weight:600}
+.btn.principal:hover{filter:brightness(1.12)}
+.btn.destino{background:#f8fafb;border-color:var(--borde)}
+.btn.destino:hover{border-color:var(--marca);background:rgba(91,63,224,.08)}
+.btn.destino::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:.4rem;background:var(--marca)}
+@media(max-width:560px){.zonas{grid-template-columns:1fr}.btn{min-width:96px}}
+</style>
+</head>
+<body>
+<div class="contenido">
+<div class="bloque">
+  <div class="bloque-t">Fuente</div>
+  <div class="fila-url">
+    <input type="url" class="input-url" id="url" placeholder="https://www.youtube.com/watch?v=...">
+    <button class="btn-cargar" id="cargar">Cargar URL</button>
+  </div>
+  <div class="aviso yt" id="aviso-yt"><strong>YouTube:</strong> El vídeo está bien, pero YouTube no lo reproduce en páginas servidas desde una IP. <a href="#" id="enlace-alt">Ver en el navegador</a>.</div>
+  <div class="aviso otro" id="aviso-otro">URL de otra fuente, sin restricciones de IP.</div>
+</div>
+<div class="zonas">
+  <div class="bloque">
+    <div class="bloque-t">Previsualización</div>
+    <div class="prev" id="prev">Aún no hay nada que previsualizar</div>
+  </div>
+  <div class="col-der">
+    <div class="bloque">
+      <div class="bloque-t">Descargas</div>
+      <div class="fila">
+        <button class="btn principal" data-dl="mp3">Descargar en MP3</button>
+        <button class="btn" data-dl="video">Descargar vídeo</button>
+      </div>
+    </div>
+    <div class="bloque">
+      <div class="bloque-t">Añadir a…</div>
+      <div class="fila">
+        <button class="btn destino" data-destino="musica">Añadir a Música</button>
+        <button class="btn destino" data-destino="editor">Añadir al Editor musical</button>
+        <button class="btn destino" data-destino="multipista">Añadir a Multipista</button>
+        <button class="btn destino" data-destino="proyecto">Añadir al proyecto</button>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<script>const avisoYT=document.getElementById('aviso-yt'),avisoOtro=document.getElementById('aviso-otro');
+const prev=document.getElementById('prev'),input=document.getElementById('url');
+function cargar(){
+  const u=input.value.trim(); if(!u)return;
+  const yt=/youtube\.com|youtu\.be/.test(u);
+  avisoYT.classList.toggle('mostrar',yt);
+  avisoOtro.classList.toggle('mostrar',!yt);
+  prev.textContent=yt?'URL de YouTube detectada. Usa el enlace alternativo para escucharlo.':'URL reconocida como fuente externa.';
+}
+document.getElementById('cargar').onclick=cargar;
+input.addEventListener('keyup',e=>{if(e.key==='Enter')cargar()});
+document.querySelectorAll('.btn.destino').forEach(b=>b.onclick=()=>{prev.textContent='Destino "'+b.dataset.destino+'" (simulación)';});</script>
+</body>
+</html>

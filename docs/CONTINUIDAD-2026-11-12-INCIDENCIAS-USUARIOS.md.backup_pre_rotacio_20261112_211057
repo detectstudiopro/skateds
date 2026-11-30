@@ -1,0 +1,106 @@
+# Continuidad — SkateDS: incidencias de Administración de usuarios
+
+**Fecha:** 2026-11-12 (tarde) · **Versión entregada:** v15.16.2
+**Alcance:** borrado de usuarios, código de acceso, recuperación de contraseña,
+bloqueo/desbloqueo, aviso de cambio de clave.
+**Entorno:** desarrollo local. **Producción intacta** (nada transferido, nada
+reiniciado; `datos/` de OuiHeberg sin un byte de cambio).
+
+---
+
+## 1. Resumen
+
+| Encargo | Estado |
+|---|---|
+| A. No se puede borrar un usuario | **Corregido y probado** — el botón no hacía nada por un contenedor que no existía; ahora pregunta, borra y confirma |
+| B. El código de acceso sí llega | **Entendido y documentado** — es la familia «acceso» (`free_prueba.json`), distinta de la de recuperación a propósito |
+| C. La recuperación falla | **Corregido y probado con correo real** — las cuentas por correo no recibían nada; ahora reciben el código y pueden poner su contraseña |
+| 1. Comprobar la eliminación | **Hecho con cuenta desechable**, en automático y en navegador real |
+| 2. Mensaje de «cambiar clave» | **Corregido** — primero la cuenta, después la clave |
+| 3. Bloqueo y desbloqueo | **Corregido** — el bloqueo cierra la sesión abierta; desbloquear devuelve el acceso |
+
+---
+
+## 2. Lo hecho, en orden
+
+1. **Diagnóstico con el código, no con suposiciones.** Se recorrió el flujo
+   completo de las tres incidencias: evento del botón → `X-Metodo: DELETE` →
+   despachador → `_api_admin_usuarios_borrar` → `_free_cuenta_borrar`
+   (registro, proyectos, códigos, sesiones, evento). Se comparó con el
+   `servidor.py` y el `roles.js` que corrieron de verdad en producción
+   (`/tmp/SkateDS-antes-despliegue-v15.16.1-20261112`): **idénticos** en todas
+   las funciones implicadas. El fallo no estaba allí.
+2. **Reproducción fiel.** Instancia local con los **datos reales de producción**
+   copiados a `/tmp/rep_prod` (más un administrador de prueba propio y cuentas
+   desechables). El borrado por API funcionaba: 200, cuenta fuera del panel y
+   del registro, sesión revocada. Eso situó el fallo en la interfaz.
+3. **Causa raíz de A:** `#us-confirmar` no existía en ninguna versión desde
+   octubre. El manejador hacía `return` sin más.
+4. **Causa raíz de C (reenvío):** `acceso_recuperar`/`acceso_restablecer` solo
+   miraban `usuarios.json`. Comprobado también en los datos reales: la cuenta
+   de la incidencia estaba en `free_prueba.json` con `rol: free`.
+5. **Dos familias de códigos** verificadas computationamente: mismo número,
+   hashes distintos (`mds-free-codigo:` vs `mds-recuperacion:`). No se unifican.
+6. **Dos defectos adicionales** encontidos al mirar de cerca: el recuento del
+   «último administrador» (solo `usuarios.json`) y el bloqueo que no cerraba la
+   sesión abierta de `usuarios.json`.
+7. **Correcciones** en `servidor.py` y `js/motores/roles.js`, con copia de
+   seguridad verificable antes de tocar nada.
+8. **Pruebas:** batería nueva 20/20; suite de gestión 40/40; regresión existente
+   en verde; navegador real para borrado, cambio de clave y bloqueo; y
+   **correo real** al usuario con su código, consumido de verdad.
+9. **Versión 15.16.2**, CHANGELOG, `AUTENTICACION.md`, `COLA-TRABAJO.md`,
+   informe `docs/INCIDENCIAS-ADMIN-USUARIOS-15.16.2.md` y este registro.
+
+---
+
+## 3. Prueba real de correo (la que pidió el usuario)
+
+- Dos envíos reales a `albert.ruiz.alonso@gmail.com` con la configuración SMTP
+  existente (`smtp.gmail.com`, STARTTLS 587). Credenciales comprobadas antes
+  **sin enviar ningún correo**.
+- El usuario confirmó la recepción y facilitó el código (`477001`); el primero
+  (`534862`) caducó a los 30 minutos mientras se esperaba y se pidió otro.
+- Resultado: restablecimiento correcto, código inhabilitado para un segundo
+  uso, entrada real con correo y contraseña nueva (200, rol `free`),
+  contraseña falsa rechazada (401), sin cuentas duplicadas, contraseña guardada
+  solo como hash con sal.
+- Todo en la **instancia local**: la cuenta real de producción no se modificó.
+
+---
+
+## 4. Lo que queda
+
+| Qué | Estado |
+|---|---|
+| Desplegar 15.16.2 | **Pendiente de autorización expresa** |
+| Repetir la prueba real en producción | Pendiente del despliegue |
+| Poder quitar la contraseña a una cuenta por correo desde Administración | Anotado, no hace falta |
+| Revisar correos duplicados en datos migrados (`AUTENTICACION.md` §5) | Vigente, no ocurre hoy |
+
+---
+
+## 5. Para continuar
+
+- Copia de seguridad: `backups_locales/pre_15162_20261112_134255/` (manifiesto
+  SHA-256 verificado).
+- Procedimiento de reversión: `docs/INCIDENCIAS-ADMIN-USUARIOS-15.16.2.md` §F.
+- Pruebas: `python3 -m unittest discover -s pruebas_gestion` (40) y
+  `python3 herramientas/verificar.py`.
+- Nada de esto está en producción. Cuando se autorice, el alcance de despliegue
+  es el de siempre: `servidor.py`, `js/motores/roles.js`, `js/i18n/dic_*.js`,
+  `sw.js`, `index.html`, `version.txt`. **`datos/` no se toca.**
+
+---
+
+## 6. Regresión completa
+
+`herramientas/verificar.py` en verde en todo lo que comprueba esta versión, con
+tres pruebas que estaban **desfasadas** y se pusieron al día (`free_7d` 100/100,
+`smtp_simulado` 15/15, `ia_proveedores_simulacion` 33/33) e i18n en **2594 claves,
+0 sin definir**.
+
+**Sin verificar aquí, por falta de entorno** (no por cambios de esta versión): las
+suites de navegador (`entrada`, `editor_*`, `manual_*`, OIDC Microsoft) piden Chrome
+con depuración remota; `audio en servidor` (35/39) e `importador_url` (80/88)
+fallan igual con el código anterior.

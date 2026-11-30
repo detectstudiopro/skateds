@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkateDS — 5 propuestas de diseño</title>
+<style>
+/* ==========================================================================
+   Página de PROPUESTAS. No es la aplicación: es un escaparate para elegir
+   estilo. Cada opción es un mundo propio y autocontenido (clase .opt-*).
+   Ninguna toca css/estilo.css ni index.html de la app.
+   ========================================================================== */
+:root{
+  --fuente:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--fuente);background:#eef0f5;color:#10131a;line-height:1.55;
+     -webkit-font-smoothing:antialiased}
+.cabecera{padding:34px 26px 26px;max-width:1180px;margin:0 auto}
+.cabecera h1{font-size:30px;letter-spacing:-.02em;margin-bottom:8px}
+.cabecera p{max-width:76ch;color:#4a5163;font-size:14.5px}
+.cabecera .nota{margin-top:14px;font-size:13px;color:#6a7285;
+  border-left:3px solid #b9c0d0;padding-left:12px}
+.opciones{max-width:1180px;margin:0 auto;padding:0 26px 60px;
+  display:grid;gap:26px;grid-template-columns:repeat(auto-fit,minmax(520px,1fr))}
+.opcion{border-radius:18px;overflow:hidden;border:1px solid #d5dae6;
+  box-shadow:0 8px 30px rgba(16,20,35,.10);background:#fff}
+.opcion > header{padding:14px 18px;border-bottom:1px solid #e6e9f0;
+  display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.opcion > header h2{font-size:17px;letter-spacing:-.01em}
+.opcion > header .num{font-family:var(--mono);font-size:12px;color:#7a8398}
+.opcion > header .lema{font-size:12.5px;color:#6a7285;flex-basis:100%}
+.opcion > header a{font-size:12.5px;margin-left:auto;color:#3b56c4;text-decoration:none}
+.maqueta{position:relative;height:400px;overflow:hidden;display:flex}
+
+/* ---------- común a todas las maquetas ---------- */
+.m-lateral{width:190px;flex:0 0 auto;padding:14px 10px;display:flex;
+  flex-direction:column;gap:3px}
+.m-marca{display:flex;align-items:center;gap:7px;font-weight:800;font-size:15px;
+  margin-bottom:12px;padding:0 4px}
+.m-marca .ico{width:20px;height:20px;border-radius:6px;display:inline-flex;
+  align-items:center;justify-content:center}
+.m-marca .ico svg{width:13px;height:13px}
+.m-pest{display:flex;align-items:center;gap:7px;padding:6px 8px;font-size:12.5px;
+  border:0;background:none;width:100%;text-align:left;cursor:pointer;font-family:inherit}
+.m-pest .ico{width:15px;height:15px;flex:0 0 auto;opacity:.85}
+.m-pest .ico svg{width:100%;height:100%}
+.m-pie{margin-top:auto;font-size:10.5px;padding:8px 6px 0;border-top:1px solid;
+  display:flex;flex-direction:column;gap:5px}
+.m-pie .m-pest{font-size:11px}
+.m-principal{flex:1 1 auto;padding:18px 16px;overflow:hidden}
+.m-titulo{font-size:22px;font-weight:800;letter-spacing:-.02em;margin-bottom:4px;
+  display:flex;align-items:center;gap:8px}
+.m-titulo .ico{width:22px;height:22px}
+.m-sub{font-size:12px;margin-bottom:14px;max-width:60ch}
+.m-reja{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+.m-tarjeta{padding:11px 12px;border:1px solid;}
+.m-tarjeta h3{font-size:13px;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.m-tarjeta h3 .num{font-size:10px;width:15px;height:15px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;font-weight:700;flex:0 0 auto}
+.m-tarjeta p{font-size:11.5px;line-height:1.45}
+.m-acciones{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.m-btn{font:inherit;font-size:11.5px;padding:6px 11px;border:1px solid;cursor:pointer;
+  border-radius:7px;font-family:inherit}
+.m-btn.mini{font-size:10.5px;padding:4px 8px}
+.m-pastilla{display:inline-block;font-size:10px;padding:2px 8px;border:1px solid;
+  border-radius:999px;margin-right:4px}
+.pie-opcion{padding:12px 18px;border-top:1px solid #e6e9f0;font-size:12.5px;color:#4a5163;
+  display:flex;gap:14px;flex-wrap:wrap}
+
+/* ---------- extras de la maqueta: campo, tabla y diálogo ---------- */
+.m-campo{display:flex;align-items:center;gap:8px;margin:12px 0 0}
+.m-campo .etq{font-size:10.5px;flex:0 0 auto;opacity:.8}
+.m-campo input,.m-campo select{font:inherit;font-size:11.5px;padding:6px 9px;
+  border:1px solid var(--borde);border-radius:7px;background:var(--btn-bg,#fff);
+  color:var(--texto);font-family:inherit;flex:1 1 auto;min-width:0}
+.m-campo input::placeholder{color:var(--suave)}
+.m-tabla{margin-top:12px;border:1px solid var(--borde);border-radius:8px;overflow:hidden}
+.m-tabla .fila{display:flex;gap:10px;padding:6px 10px;font-size:11px}
+.m-tabla .fila.cab{font-weight:700;text-transform:uppercase;letter-spacing:.05em;
+  font-size:9.5px;background:var(--tarjeta2);color:var(--suave)}
+.m-tabla .fila:not(.cab){border-top:1px solid var(--borde)}
+.m-tabla .fila span:first-child{flex:1 1 auto}
+.m-dialogo{margin-top:14px;border:1px solid var(--borde);border-radius:10px;
+  background:var(--tarjeta);box-shadow:0 8px 22px rgba(0,0,0,.16);padding:10px 12px;max-width:330px}
+.m-dialogo h4{font-size:12px;margin-bottom:4px}
+.m-dialogo p{font-size:11px;line-height:1.45;margin-bottom:8px}
+.m-dialogo .m-btn{font-size:10.5px}
+.pie-opcion b{color:#10131a}
+
+/* ==========================================================================
+   Las CINCO propuestas. Cada bloque es autocontenido: define sus tokens
+   (:root-like dentro de .opt-*) y pinta los mismos componentes con ellos.
+   Paletas medidas con herramientas/contraste_tokens.py: todas pasan AA.
+   ========================================================================== */
+
+/* ---------- comunes ---------- */
+.opt-aurora,.opt-luz,.opt-pista,.opt-editorial,.opt-pop{
+  --ico:#7d8798;
+}
+.m-titulo .ico{color:var(--acento-tarjeta,var(--acento))}
+.m-tarjeta h3 .num{color:var(--num-fg);background:var(--num-bg)}
+.m-btn{border-color:var(--borde);color:var(--texto);background:var(--btn-bg)}
+.m-btn:first-child{background:var(--acento);border-color:var(--acento);color:var(--sobre-acento)}
+.m-pastilla{border-color:var(--borde);color:var(--suave)}
+.m-pest.activo{background:var(--activo-bg);color:var(--activo-fg);font-weight:600}
+
+/* ============ 01 · AURORA — cristal de neón ============ */
+.opt-aurora{
+  --fondo:#0a0a14; --tarjeta:rgba(255,255,255,.045); --tarjeta2:rgba(255,255,255,.07);
+  --borde:rgba(255,255,255,.12); --texto:#f2f3f8; --suave:#a2a5bd;
+  --acento:#6b46ff; --acento2:#22d3ee; --sobre-acento:#ffffff;
+  --activo-bg:rgba(107,70,255,.28); --activo-fg:#ffffff;
+  --btn-bg:rgba(255,255,255,.06); --num-bg:rgba(107,70,255,.35); --num-fg:#ffffff;
+  --radio:16px;
+  background:
+    radial-gradient(120% 90% at 12% -10%, rgba(107,70,255,.28), transparent 60%),
+    radial-gradient(90% 80% at 92% 8%, rgba(34,211,238,.16), transparent 55%),
+    #0a0a14;
+  color:var(--texto);
+  backdrop-filter:blur(6px);
+}
+.opt-aurora[data-modo="dia"]{
+  --fondo:#f4f3ff; --tarjeta:rgba(255,255,255,.78); --tarjeta2:#ffffff;
+  --borde:rgba(18,18,43,.12); --texto:#12122b; --suave:#52527a;
+  --acento:#5b2fe0; --acento2:#0a6f84; --sobre-acento:#ffffff;
+  --activo-bg:#ece7ff; --activo-fg:#3a1e9e;
+  --btn-bg:rgba(255,255,255,.9); --num-bg:#5b2fe0; --num-fg:#ffffff;
+  background:
+    radial-gradient(120% 90% at 12% -10%, rgba(91,47,224,.16), transparent 60%),
+    radial-gradient(90% 80% at 92% 8%, rgba(10,111,132,.10), transparent 55%),
+    #f4f3ff;
+  color:var(--texto);
+}
+.opt-aurora .m-lateral{background:rgba(255,255,255,.04);border-right:1px solid var(--borde)}
+.opt-aurora[data-modo="dia"] .m-lateral{background:rgba(255,255,255,.55)}
+.opt-aurora .m-marca .ico{background:linear-gradient(135deg,#6b46ff,#22d3ee);color:#fff}
+.opt-aurora[data-modo="dia"] .m-marca .ico{background:linear-gradient(135deg,#5b2fe0,#0a6f84)}
+.opt-aurora .m-marca{background:var(--degradado-marca,linear-gradient(100deg,#a99cff,#22d3ee));
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.opt-aurora .m-pest{color:var(--texto)}
+.opt-aurora .m-pest:hover{background:rgba(255,255,255,.06)}
+.opt-aurora .m-tarjeta{background:var(--tarjeta);border-radius:var(--radio);
+  border-color:var(--borde);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.opt-aurora .m-btn{border-radius:var(--radio)}
+.opt-aurora .m-titulo{color:var(--texto)}
+.opt-aurora .m-titulo .ico{color:var(--acento2)}
+.opt-aurora .m-pastilla{border-color:var(--borde)}
+
+/* ============ 02 · LUZ DE ESTUDIO ============ */
+.opt-luz{
+  --fondo:#f7f7fb; --tarjeta:#ffffff; --tarjeta2:#f4f4fa;
+  --borde:#e2e2ee; --texto:#0e0e14; --suave:#55556a;
+  --acento:#6c2bd9; --acento2:#a3177f; --sobre-acento:#ffffff;
+  --activo-bg:#f0e8ff; --activo-fg:#4a1a96;
+  --btn-bg:#ffffff; --num-bg:#6c2bd9; --num-fg:#ffffff; --radio:12px;
+  background:#f7f7fb;color:var(--texto);
+}
+.opt-luz[data-modo="noche"]{
+  --fondo:#0c0c12; --tarjeta:#14141c; --tarjeta2:#1c1c26;
+  --borde:#262633; --texto:#f4f4f8; --suave:#a6a6bb;
+  --acento:#7c46e8; --acento2:#e05cba; --sobre-acento:#ffffff;
+  --activo-bg:#241a3d; --activo-fg:#e6dcff;
+  --btn-bg:#1b1b25; --num-bg:#7c46e8; --num-fg:#ffffff;
+  background:#0c0c12;color:var(--texto);
+}
+.opt-luz .m-lateral{background:#ffffff;border-right:1px solid var(--borde)}
+.opt-luz[data-modo="noche"] .m-lateral{background:#101017}
+.opt-luz .m-marca{color:var(--acento)}
+.opt-luz .m-marca .ico{background:var(--acento);color:#fff}
+.opt-luz .m-pest{color:var(--texto)}
+.opt-luz .m-pest:hover{background:var(--tarjeta2)}
+.opt-luz .m-tarjeta{background:var(--tarjeta);border-radius:var(--radio);
+  border-color:var(--borde);box-shadow:0 1px 2px rgba(14,14,20,.06),0 6px 18px rgba(14,14,20,.05)}
+.opt-luz .m-btn{border-radius:var(--radio)}
+.opt-luz .m-btn:first-child{box-shadow:0 4px 12px rgba(108,43,217,.28)}
+.opt-luz .m-titulo .ico{color:var(--acento2)}
+
+/* ============ 03 · PISTA — deportiva ============ */
+.opt-pista{
+  --fondo:#0b0d10; --tarjeta:#14171c; --tarjeta2:#1a1e24;
+  --borde:#262c34; --texto:#f4f6f8; --suave:#a2aab5;
+  --acento:#c6f53c; --acento2:#3ddc84; --sobre-acento:#0b0d10;
+  --activo-bg:#c6f53c; --activo-fg:#0b0d10;
+  --btn-bg:#191d23; --num-bg:#c6f53c; --num-fg:#0b0d10; --radio:4px;
+  background:#0b0d10;color:var(--texto);
+}
+.opt-pista[data-modo="dia"]{
+  --fondo:#f6f7f4; --tarjeta:#ffffff; --tarjeta2:#eef1ec;
+  --borde:#d8ddd4; --texto:#0f1216; --suave:#4f555c;
+  --acento:#4f7a00; --acento2:#0a6b3f; --sobre-acento:#ffffff;
+  --activo-bg:#e7f2c9; --activo-fg:#33500a;
+  --btn-bg:#ffffff; --num-bg:#4f7a00; --num-fg:#ffffff;
+  background:#f6f7f4;color:var(--texto);
+}
+.opt-pista .m-lateral{background:#0e1114;border-right:1px solid var(--borde)}
+.opt-pista[data-modo="dia"] .m-lateral{background:#ffffff}
+.opt-pista .m-marca{font-weight:900;letter-spacing:-.03em;text-transform:uppercase;color:var(--texto)}
+.opt-pista .m-marca .ico{background:var(--acento);color:var(--sobre-acento);border-radius:3px}
+.opt-pista .m-pest{color:var(--suave);text-transform:none}
+.opt-pista .m-pest:hover{color:var(--texto)}
+.opt-pista .m-pest.activo{color:var(--activo-fg);border-left:3px solid var(--acento)}
+.opt-pista .m-tarjeta{background:var(--tarjeta);border-radius:var(--radio);border-color:var(--borde);
+  border-left:3px solid var(--acento2)}
+.opt-pista .m-btn{border-radius:var(--radio);text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+.opt-pista .m-btn:first-child{background:var(--acento);border-color:var(--acento);color:var(--sobre-acento)}
+.opt-pista .m-titulo{font-weight:900;text-transform:uppercase;letter-spacing:-.01em}
+.opt-pista .m-titulo .ico{color:var(--acento2)}
+
+/* ============ 04 · EDITORIAL DEPORTIVA ============ */
+.opt-editorial{
+  --fondo:#fbfbf9; --tarjeta:#ffffff; --tarjeta2:#f2f2ef;
+  --borde:#dcdcd6; --texto:#101014; --suave:#565660;
+  --acento:#0b39d6; --acento2:#a8005e; --sobre-acento:#ffffff;
+  --activo-bg:#101014; --activo-fg:#fbfbf9;
+  --btn-bg:#ffffff; --num-bg:#101014; --num-fg:#fbfbf9; --radio:2px;
+  background:#fbfbf9;color:var(--texto);
+}
+.opt-editorial[data-modo="noche"]{
+  --fondo:#0c0c0f; --tarjeta:#15151a; --tarjeta2:#1c1c22;
+  --borde:#2b2b33; --texto:#f4f4f6; --suave:#a5a5b0;
+  --acento:#6d8dff; --acento2:#ff6aa8; --sobre-acento:#0c0c0f;
+  --activo-bg:#6d8dff; --activo-fg:#0c0c0f;
+  --btn-bg:#1a1a21; --num-bg:#f4f4f6; --num-fg:#0c0c0f;
+  background:#0c0c0f;color:var(--texto);
+}
+.opt-editorial .m-lateral{background:#f4f4f0;border-right:1px solid var(--borde)}
+.opt-editorial[data-modo="noche"] .m-lateral{background:#101015}
+.opt-editorial .m-marca{font-family:Iowan Old Style,Palatino,"Palatino Linotype",Georgia,serif;
+  font-weight:700;letter-spacing:-.01em;text-transform:uppercase;font-size:14px;color:var(--texto)}
+.opt-editorial .m-marca .ico{background:var(--acento);color:#fff;border-radius:2px}
+.opt-editorial .m-pest{color:var(--suave)}
+.opt-editorial .m-pest:hover{color:var(--texto)}
+.opt-editorial .m-tarjeta{background:var(--tarjeta);border-radius:var(--radio);border-color:var(--borde)}
+.opt-editorial .m-tarjeta h3{font-family:Iowan Old Style,Palatino,Georgia,serif;font-size:14px;font-weight:700}
+.opt-editorial .m-btn{border-radius:var(--radio);text-transform:uppercase;letter-spacing:.06em;font-size:10.5px;font-weight:700}
+.opt-editorial .m-btn:first-child{background:var(--acento);border-color:var(--acento);color:var(--sobre-acento)}
+.opt-editorial .m-titulo{font-family:Iowan Old Style,Palatino,Georgia,serif;font-weight:700;
+  letter-spacing:-.015em;text-transform:uppercase;font-size:21px}
+.opt-editorial .m-titulo .ico{color:var(--acento2)}
+.opt-editorial .m-sub{border-bottom:1px solid var(--borde);padding-bottom:10px}
+
+/* ============ 05 · POP — gráfica juguetona ============ */
+.opt-pop{
+  --fondo:#fff6ef; --tarjeta:#ffffff; --tarjeta2:#ffe9dd;
+  --borde:#1a1523; --texto:#1a1523; --suave:#5d5468;
+  --acento:#c11040; --acento2:#8a5f00; --sobre-acento:#ffffff;
+  --activo-bg:#ffd23f; --activo-fg:#1a1523;
+  --btn-bg:#ffffff; --num-bg:#c11040; --num-fg:#ffffff; --radio:18px;
+  background:#fff6ef;color:var(--texto);
+}
+.opt-pop[data-modo="noche"]{
+  --fondo:#17131f; --tarjeta:#221b2e; --tarjeta2:#2b2340;
+  --borde:#4a3d63; --texto:#f8f4ff; --suave:#b3a8c4;
+  --acento:#ff5c8a; --acento2:#ffd23f; --sobre-acento:#1a1523;
+  --activo-bg:#ffd23f; --activo-fg:#1a1523;
+  --btn-bg:#2b2340; --num-bg:#ff5c8a; --num-fg:#1a1523;
+  background:#17131f;color:var(--texto);
+}
+.opt-pop .m-lateral{background:#fff;border-right:2px solid var(--borde)}
+.opt-pop[data-modo="noche"] .m-lateral{background:#1d1728}
+.opt-pop .m-marca{font-weight:900;letter-spacing:-.02em;color:var(--texto)}
+.opt-pop .m-marca .ico{background:var(--acento);color:#fff;border-radius:999px;border:2px solid var(--borde)}
+.opt-pop .m-pest{color:var(--texto);border-radius:999px;border:2px solid transparent}
+.opt-pop .m-pest:hover{background:var(--tarjeta2)}
+.opt-pop .m-pest.activo{background:var(--activo-bg);color:var(--activo-fg);
+  border:2px solid var(--borde);font-weight:800}
+.opt-pop .m-tarjeta{background:var(--tarjeta);border-radius:var(--radio);border:2px solid var(--borde);
+  box-shadow:4px 4px 0 var(--borde)}
+.opt-pop .m-btn{border-radius:999px;border:2px solid var(--borde);font-weight:700;
+  box-shadow:3px 3px 0 var(--borde)}
+.opt-pop .m-btn:first-child{background:var(--acento);border-color:var(--borde);color:var(--sobre-acento)}
+.opt-pop .m-titulo{font-weight:900;letter-spacing:-.02em}
+.opt-pop .m-titulo .ico{color:var(--acento)}
+.opt-pop .m-pastilla{border:2px solid var(--borde);border-radius:999px;font-weight:700;
+  background:var(--tarjeta2)}
+
+/* ============ 06 · CRISTAL Y CROMO ============ */
+.opt-cromo{
+  --fondo:#f4f5f7; --tarjeta:#ffffff; --tarjeta2:#eceef2;
+  --borde:#d9dde4; --texto:#0f1115; --suave:#585f6b;
+  --acento:#3a3f4b; --acento2:#0a7c8c; --sobre-acento:#ffffff;
+  --activo-bg:#3a3f4b; --activo-fg:#ffffff;
+  --btn-bg:#ffffff; --num-bg:#3a3f4b; --num-fg:#ffffff; --radio:10px;
+  background:#f4f5f7;color:var(--texto);
+}
+.opt-cromo[data-modo="noche"]{
+  --fondo:#0e0f12; --tarjeta:#16181d; --tarjeta2:#1d2026;
+  --borde:#2a2e36; --texto:#f2f4f7; --suave:#a2a8b4;
+  --acento:#c9ced8; --acento2:#4fd6e6; --sobre-acento:#0e0f12;
+  --activo-bg:#c9ced8; --activo-fg:#0e0f12;
+  --btn-bg:#1b1e24; --num-bg:#c9ced8; --num-fg:#0e0f12;
+  background:#0e0f12;color:var(--texto);
+}
+.opt-cromo .m-lateral{background:#fff;border-right:1px solid var(--borde)}
+.opt-cromo[data-modo="noche"] .m-lateral{background:#12141a}
+.opt-cromo .m-marca{font-weight:700;letter-spacing:-.01em}
+.opt-cromo .m-marca .ico{background:linear-gradient(135deg,#3a3f4b,#c9ced8);color:#fff;border-radius:8px}
+.opt-cromo .m-pest{color:var(--texto)}
+.opt-cromo .m-pest:hover{background:var(--tarjeta2)}
+.opt-cromo .m-tarjeta{background:var(--tarjeta);border-radius:var(--radio);border-color:var(--borde);
+  box-shadow:0 1px 2px rgba(15,17,21,.05)}
+.opt-cromo .m-btn{border-radius:var(--radio)}
+.opt-cromo .m-btn:first-child{background:var(--acento);border-color:var(--acento);color:var(--sobre-acento)}
+.opt-cromo .m-titulo{font-weight:700;letter-spacing:-.015em}
+.opt-cromo .m-titulo .ico{color:var(--acento2)}
+
+/* ============ 07 · SUNSET ============ */
+.opt-sunset{
+  --fondo:#fff5f0; --tarjeta:#ffffff; --tarjeta2:#ffe6dc;
+  --borde:#ffd6c4; --texto:#221125; --suave:#6b4a5e;
+  --acento:#c2185b; --acento2:#8a4b00; --sobre-acento:#ffffff;
+  --activo-bg:linear-gradient(100deg,#ff7a3d,#e0237a); --activo-fg:#ffffff;
+  --btn-bg:#ffffff; --num-bg:#c2185b; --num-fg:#ffffff; --radio:14px;
+  background:
+    radial-gradient(90% 70% at 8% -10%, rgba(255,122,61,.20), transparent 60%),
+    radial-gradient(80% 70% at 95% 0%, rgba(224,35,122,.16), transparent 55%),
+    #fff5f0;
+  color:var(--texto);
+}
+.opt-sunset[data-modo="noche"]{
+  --fondo:#17091f; --tarjeta:#22102c; --tarjeta2:#2e1740;
+  --borde:#3d2350; --texto:#fbeaf5; --suave:#c3a6bb;
+  --acento:#ff4d8d; --acento2:#ffb03a; --sobre-acento:#22102c;
+  --activo-bg:linear-gradient(100deg,#ff7a3d,#ff4d8d); --activo-fg:#22102c;
+  --btn-bg:#2a1440; --num-bg:#ff4d8d; --num-fg:#22102c;
+  background:
+    radial-gradient(90% 70% at 8% -10%, rgba(255,122,61,.24), transparent 60%),
+    radial-gradient(80% 70% at 95% 0%, rgba(255,77,141,.20), transparent 55%),
+    #17091f;
+  color:var(--texto);
+}
+.opt-sunset .m-lateral{background:rgba(255,255,255,.6);border-right:1px solid var(--borde)}
+.opt-sunset[data-modo="noche"] .m-lateral{background:rgba(34,16,44,.7)}
+.opt-sunset .m-marca{font-weight:800;letter-spacing:-.02em}
+.opt-sunset .m-marca .ico{background:linear-gradient(135deg,#ff7a3d,#e0237a);color:#fff;border-radius:11px}
+.opt-sunset .m-pest{color:var(--texto)}
+.opt-sunset .m-pest:hover{background:var(--tarjeta2)}
+.opt-sunset .m-pest.activo{background:var(--activo-bg);color:var(--activo-fg);font-weight:700}
+.opt-sunset .m-tarjeta{background:var(--tarjeta);border-radius:var(--radio);border-color:var(--borde);
+  box-shadow:0 6px 18px rgba(224,35,122,.10)}
+.opt-sunset .m-btn{border-radius:var(--radio);font-weight:700}
+.opt-sunset .m-btn:first-child{background:linear-gradient(100deg,#ff7a3d,#e0237a);
+  border-color:transparent;color:#fff}
+.opt-sunset .m-titulo{font-weight:800;letter-spacing:-.025em}
+.opt-sunset .m-titulo .ico{color:var(--acento2)}
+
+/* ============ 08 · MENTA Y GRAFITO ============ */
+.opt-menta{
+  --fondo:#f3f7f6; --tarjeta:#ffffff; --tarjeta2:#e6efec;
+  --borde:#d5e3de; --texto:#0d1512; --suave:#4d5a55;
+  --acento:#0a6b56; --acento2:#0b5fa8; --sobre-acento:#ffffff;
+  --activo-bg:#dff0ea; --activo-fg:#074f40;
+  --btn-bg:#ffffff; --num-bg:#0a6b56; --num-fg:#ffffff; --radio:8px;
+  background:#f3f7f6;color:var(--texto);
+}
+.opt-menta[data-modo="noche"]{
+  --fondo:#0a1210; --tarjeta:#111a17; --tarjeta2:#18241f;
+  --borde:#243530; --texto:#eaf5f0; --suave:#a3b8b0;
+  --acento:#2fbf9a; --acento2:#5ab0f0; --sobre-acento:#0a1210;
+  --activo-bg:#16302a; --activo-fg:#8fe6cd;
+  --btn-bg:#15211d; --num-bg:#2fbf9a; --num-fg:#0a1210;
+  background:#0a1210;color:var(--texto);
+}
+.opt-menta .m-lateral{background:#fff;border-right:1px solid var(--borde)}
+.opt-menta[data-modo="noche"] .m-lateral{background:#0d1613}
+.opt-menta .m-marca{font-weight:700;color:var(--acento)}
+.opt-menta .m-marca .ico{background:var(--acento);color:#fff;border-radius:8px}
+.opt-menta .m-pest{color:var(--texto)}
+.opt-menta .m-pest:hover{background:var(--tarjeta2)}
+.opt-menta .m-tarjeta{background:var(--tarjeta);border-radius:var(--radio);border-color:var(--borde);
+  box-shadow:0 1px 2px rgba(13,21,18,.05)}
+.opt-menta .m-btn{border-radius:var(--radio)}
+.opt-menta .m-btn:first-child{background:var(--acento);border-color:var(--acento);color:var(--sobre-acento)}
+.opt-menta .m-titulo{font-weight:700;letter-spacing:-.015em}
+.opt-menta .m-titulo .ico{color:var(--acento2)}
+
+/* ============ 09 · AURORA CÁLIDA (Aurora 70 / Sunset 30) ============
+   La base (fondo, cristal, halos fríos) es de Aurora; el color de ACCIÓN
+   (la marca, la sección activa, el botón principal) es el cálido de Sunset.
+   Medido: texto 17,8:1 · oscuro sobre acento 5,68:1 · cian sobre fondo 10,9:1. */
+.opt-aurora-calida{
+  --fondo:#0a0a14; --tarjeta:rgba(255,255,255,.045); --tarjeta2:rgba(255,255,255,.08);
+  --borde:rgba(255,255,255,.12); --texto:#f2f3f8; --suave:#a2a5bd;
+  --calido-grad:linear-gradient(115deg,#ff7a3d,#ff4d8d);
+  --acento:#ff4d8d; --acento2:#22d3ee; --sobre-acento:#22102c;
+  --activo-bg:linear-gradient(115deg,#ff7a3d,#ff4d8d); --activo-fg:#22102c;
+  --btn-bg:rgba(255,255,255,.06); --num-bg:rgba(255,77,141,.30); --num-fg:#ffffff;
+  --radio:16px;
+  background:
+    radial-gradient(120% 90% at 10% -12%, rgba(255,122,61,.22), transparent 58%),
+    radial-gradient(90% 80% at 90% 6%, rgba(255,77,141,.16), transparent 55%),
+    radial-gradient(70% 60% at 62% -10%, rgba(34,211,238,.12), transparent 60%),
+    #0a0a14;
+  color:var(--texto);
+}
+.opt-aurora-calida[data-modo="dia"]{
+  --fondo:#fff7f2; --tarjeta:#ffffff; --tarjeta2:#fff1e9;
+  --borde:#ffd9c9; --texto:#221125; --suave:#6b4a5e;
+  --calido-grad:linear-gradient(115deg,#e05a1e,#c2185b);
+  --acento:#c2185b; --acento2:#0a7c8c; --sobre-acento:#ffffff;
+  --activo-bg:#ffe3ec; --activo-fg:#8c0f4a;
+  --btn-bg:#ffffff; --num-bg:#c2185b; --num-fg:#ffffff;
+  background:
+    radial-gradient(120% 90% at 10% -12%, rgba(255,122,61,.16), transparent 58%),
+    radial-gradient(90% 80% at 90% 6%, rgba(194,24,91,.10), transparent 55%),
+    #fff7f2;
+  color:var(--texto);
+}
+.opt-aurora-calida .m-lateral{background:rgba(255,255,255,.04);border-right:1px solid var(--borde)}
+.opt-aurora-calida[data-modo="dia"] .m-lateral{background:rgba(255,255,255,.6)}
+.opt-aurora-calida .m-marca{font-weight:800;letter-spacing:-.02em}
+.opt-aurora-calida .m-marca .ico{background:var(--calido-grad);color:#fff;border-radius:10px}
+/* El nombre va en degradado cálido (los dos extremos pasan AA sobre el fondo). */
+.opt-aurora-calida .m-marca{background:var(--calido-grad);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.opt-aurora-calida[data-modo="dia"] .m-marca{background:linear-gradient(115deg,#b8470f,#a0115a);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.opt-aurora-calida .m-pest{color:var(--texto)}
+.opt-aurora-calida .m-pest:hover{background:var(--tarjeta2)}
+.opt-aurora-calida .m-tarjeta{background:var(--tarjeta);border-radius:var(--radio);border-color:var(--borde);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.opt-aurora-calida .m-btn{border-radius:var(--radio)}
+.opt-aurora-calida .m-btn:first-child{background:var(--acento);border-color:var(--acento);color:var(--sobre-acento)}
+.opt-aurora-calida .m-titulo{font-weight:800;letter-spacing:-.02em}
+.opt-aurora-calida .m-titulo .ico{color:var(--acento2)}
+.opt-aurora-calida .m-pastilla{border-color:var(--borde)}
+/* La barra de la marca (filete bajo el título) en cálido. */
+.opt-aurora-calida .m-titulo{border-bottom:3px solid transparent;
+  background:linear-gradient(90deg,transparent 0 40%,var(--calido-grad) 40% 100%) bottom/100% 3px no-repeat}
+
+/* ============ 10 · ESTUDIO CÁLIDO (Sunset 70 / Aurora 30) ============
+   La base (crema, halos cálidos, tipografía grande) es de Sunset; el cristal
+   y el cian frío de Aurora van en los detalles (iconos, marcas, avisos).
+   Medido: texto 16,7:1 · blanco sobre acento 5,87:1 · cian sobre fondo 4,58:1. */
+.opt-estudio-calido{
+  --fondo:#fff5f0; --tarjeta:#ffffff; --tarjeta2:#ffe6dc;
+  --borde:#ffd6c4; --texto:#221125; --suave:#6b4a5e;
+  --calido-grad:linear-gradient(115deg,#ff7a3d,#c2185b);
+  --acento:#c2185b; --acento2:#0a7c8c; --sobre-acento:#ffffff;
+  --activo-bg:#c2185b; --activo-fg:#ffffff;
+  --btn-bg:#ffffff; --num-bg:#c2185b; --num-fg:#ffffff; --radio:14px;
+  background:
+    radial-gradient(90% 70% at 6% -12%, rgba(255,122,61,.20), transparent 58%),
+    radial-gradient(80% 70% at 94% 0%, rgba(10,124,140,.10), transparent 55%),
+    #fff5f0;
+  color:var(--texto);
+}
+.opt-estudio-calido[data-modo="noche"]{
+  --fondo:#17091f; --tarjeta:rgba(255,255,255,.05); --tarjeta2:rgba(255,255,255,.08);
+  --borde:rgba(255,255,255,.12); --texto:#fbeaf5; --suave:#c3a6bb;
+  --calido-grad:linear-gradient(115deg,#ff7a3d,#ff4d8d);
+  --acento:#ff4d8d; --acento2:#4fd6e6; --sobre-acento:#22102c;
+  --activo-bg:#ff4d8d; --activo-fg:#22102c;
+  --btn-bg:rgba(255,255,255,.06); --num-bg:rgba(255,77,141,.30); --num-fg:#ffffff;
+  background:
+    radial-gradient(90% 70% at 6% -12%, rgba(255,122,61,.22), transparent 58%),
+    radial-gradient(80% 70% at 94% 0%, rgba(79,214,230,.14), transparent 55%),
+    #17091f;
+  color:var(--texto);
+}
+.opt-estudio-calido .m-lateral{background:rgba(255,255,255,.55);border-right:1px solid var(--borde)}
+.opt-estudio-calido[data-modo="noche"] .m-lateral{background:rgba(255,255,255,.03)}
+.opt-estudio-calido .m-marca{font-weight:800;letter-spacing:-.02em}
+.opt-estudio-calido .m-marca .ico{background:var(--calido-grad);color:#fff;border-radius:11px}
+.opt-estudio-calido .m-pest{color:var(--texto)}
+.opt-estudio-calido .m-pest:hover{background:var(--tarjeta2)}
+.opt-estudio-calido .m-tarjeta{background:var(--tarjeta);border-radius:var(--radio);border-color:var(--borde);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 6px 16px rgba(194,24,91,.08)}
+.opt-estudio-calido .m-btn{border-radius:var(--radio);font-weight:700}
+.opt-estudio-calido .m-btn:first-child{background:var(--acento);border-color:var(--acento);color:var(--sobre-acento)}
+.opt-estudio-calido .m-titulo{font-weight:800;letter-spacing:-.025em}
+.opt-estudio-calido .m-titulo .ico{color:var(--acento2)}
+.opt-estudio-calido .m-titulo{border-bottom:3px solid transparent;
+  background:linear-gradient(90deg,transparent 0 40%,var(--calido-grad) 40% 100%) bottom/100% 3px no-repeat}
+</style>
+</head>
+<body>
+
+<header class="cabecera">
+  <h1>SkateDS — cinco direcciones de diseño</h1>
+  <p>Cinco mundos <b>completamente distintos</b> al de ahora («Neón sobre hielo»), todos
+     con el contraste medido (WCAG AA) y conservando la estructura de la app: la misma
+     barra lateral, las mismas secciones, los mismos componentes. Elige uno y lo aplico
+     sobre la aplicación real, sin tocar ninguna función.</p>
+  <p class="nota">Cada maqueta de abajo es la misma pantalla (Proyecto) vestida con esa
+     propuesta, en su modo <b>día</b>. Pulsa «ver en noche» en cualquier opción para ver
+     su modo oscuro. Nada de esto está conectado a la aplicación: es un escaparate.</p>
+</header>
+
+<main class="opciones">
+
+  <!-- ==================== 1 · AURORA ==================== -->
+  <section class="opcion" id="aurora">
+    <header>
+      <span class="num">01</span><h2>Aurora</h2>
+      <span class="lema">Cristal de neón: fondo casi negro, paneles translúcidos, degradado violeta→cian. La más moderna y «app de creador».</span>
+      <a href="#aurora" onclick="return noche('aurora')">ver en noche</a>
+    </header>
+    <div class="maqueta opt-aurora" data-modo="dia">
+      <aside class="m-lateral">
+        <div class="m-marca"><span class="ico"></span>SkateDS</div>
+        <button class="m-pest activo"><span class="ico"></span>Proyecto</button>
+        <button class="m-pest"><span class="ico"></span>Música</button>
+        <button class="m-pest"><span class="ico"></span>Editor</button>
+        <button class="m-pest"><span class="ico"></span>Compositor</button>
+        <button class="m-pest"><span class="ico"></span>Análisis</button>
+        <div class="m-pie">
+          <button class="m-pest"><span class="ico"></span>Mapa</button>
+          <button class="m-pest"><span class="ico"></span>Manual</button>
+        </div>
+      </aside>
+      <div class="m-principal">
+        <div class="m-titulo"><span class="ico"></span>Proyecto</div>
+        <p class="m-sub">Cada proyecto queda asociado a la temporada que elijas.</p>
+        <div class="m-acciones">
+          <button class="m-btn">Nuevo proyecto</button>
+          <button class="m-btn">Abrir…</button>
+          <button class="m-btn">Guardar</button>
+        </div>
+        <div class="m-reja">
+          <div class="m-tarjeta"><h3><span class="num">1</span>Nuevo proyecto</h3>
+            <p>Crea un programa vacío y lo deja como actual.</p></div>
+          <div class="m-tarjeta"><h3><span class="num">2</span>Temporada</h3>
+            <p>Elige la temporada del reglamento: condiciona la validación.</p></div>
+        </div>
+        <div style="margin-top:12px">
+          <span class="m-pastilla">correcto</span><span class="m-pastilla">aviso</span>
+        </div>
+        <div class="m-campo"><span class="etq">Temporada</span>
+          <select><option>2026 — 2027</option><option>2027 — 2028</option></select></div>
+        <div class="m-tabla">
+          <div class="fila cab"><span>Pieza</span><span>Estado</span></div>
+          <div class="fila"><span>Minuetto de Paquirri</span><span>analizada</span></div>
+          <div class="fila"><span>El que quiero</span><span>sin analizar</span></div>
+        </div>
+        <div class="m-dialogo">
+          <h4>¿Quitar esta pista?</h4>
+          <p>Puedes guardar una copia antes de retirarla del proyecto.</p>
+          <button class="m-btn">Sí</button>
+          <button class="m-btn mini">No</button>
+          <button class="m-btn mini">Cancelar</button>
+        </div>
+      </div>
+    </div>
+    <div class="pie-opcion"><span><b>Fondo:</b> #0a0a14 / #f4f3ff</span>
+      <span><b>Acento:</b> violeta #6b46ff + cian #22d3ee</span>
+      <span><b>Forma:</b> radio 16, cristal, halos suaves</span></div>
+  </section>
+
+  <!-- ==================== 2 · LUZ DE ESTUDIO ==================== -->
+  <section class="opcion" id="luz">
+    <header>
+      <span class="num">02</span><h2>Luz de estudio</h2>
+      <span class="lema">Claro primero, muy limpio, con un acento violeta-magenta que aparece en lo que importa. La más luminosa y profesional.</span>
+      <a href="#luz" onclick="return noche('luz')">ver en noche</a>
+    </header>
+    <div class="maqueta opt-luz" data-modo="dia">
+      <aside class="m-lateral">
+        <div class="m-marca"><span class="ico"></span>SkateDS</div>
+        <button class="m-pest activo"><span class="ico"></span>Proyecto</button>
+        <button class="m-pest"><span class="ico"></span>Música</button>
+        <button class="m-pest"><span class="ico"></span>Editor</button>
+        <button class="m-pest"><span class="ico"></span>Compositor</button>
+        <button class="m-pest"><span class="ico"></span>Análisis</button>
+        <div class="m-pie">
+          <button class="m-pest"><span class="ico"></span>Mapa</button>
+          <button class="m-pest"><span class="ico"></span>Manual</button>
+        </div>
+      </aside>
+      <div class="m-principal">
+        <div class="m-titulo"><span class="ico"></span>Proyecto</div>
+        <p class="m-sub">Cada proyecto queda asociado a la temporada que elijas.</p>
+        <div class="m-acciones">
+          <button class="m-btn">Nuevo proyecto</button>
+          <button class="m-btn">Abrir…</button>
+          <button class="m-btn">Guardar</button>
+        </div>
+        <div class="m-reja">
+          <div class="m-tarjeta"><h3><span class="num">1</span>Nuevo proyecto</h3>
+            <p>Crea un programa vacío y lo deja como actual.</p></div>
+          <div class="m-tarjeta"><h3><span class="num">2</span>Temporada</h3>
+            <p>Elige la temporada del reglamento: condiciona la validación.</p></div>
+        </div>
+        <div style="margin-top:12px">
+          <span class="m-pastilla">correcto</span><span class="m-pastilla">aviso</span>
+        </div>
+        <div class="m-campo"><span class="etq">Temporada</span>
+          <select><option>2026 — 2027</option><option>2027 — 2028</option></select></div>
+        <div class="m-tabla">
+          <div class="fila cab"><span>Pieza</span><span>Estado</span></div>
+          <div class="fila"><span>Minuetto de Paquirri</span><span>analizada</span></div>
+          <div class="fila"><span>El que quiero</span><span>sin analizar</span></div>
+        </div>
+        <div class="m-dialogo">
+          <h4>¿Quitar esta pista?</h4>
+          <p>Puedes guardar una copia antes de retirarla del proyecto.</p>
+          <button class="m-btn">Sí</button>
+          <button class="m-btn mini">No</button>
+          <button class="m-btn mini">Cancelar</button>
+        </div>
+      </div>
+    </div>
+    <div class="pie-opcion"><span><b>Fondo:</b> #f7f7fb / #0c0c12</span>
+      <span><b>Acento:</b> violeta #6c2bd9 + magenta #a3177f</span>
+      <span><b>Forma:</b> blanco puro, sombra suave, radio 12</span></div>
+  </section>
+
+  <!-- ==================== 3 · PISTA ==================== -->
+  <section class="opcion" id="pista">
+    <header>
+      <span class="num">03</span><h2>Pista</h2>
+      <span class="lema">Deportiva: negro neutro, lima deportiva y tipografía grande y enérgica. La que más se aleja de un panel de oficina.</span>
+      <a href="#pista" onclick="return noche('pista')">ver en noche</a>
+    </header>
+    <div class="maqueta opt-pista" data-modo="dia">
+      <aside class="m-lateral">
+        <div class="m-marca"><span class="ico"></span>SkateDS</div>
+        <button class="m-pest activo"><span class="ico"></span>Proyecto</button>
+        <button class="m-pest"><span class="ico"></span>Música</button>
+        <button class="m-pest"><span class="ico"></span>Editor</button>
+        <button class="m-pest"><span class="ico"></span>Compositor</button>
+        <button class="m-pest"><span class="ico"></span>Análisis</button>
+        <div class="m-pie">
+          <button class="m-pest"><span class="ico"></span>Mapa</button>
+          <button class="m-pest"><span class="ico"></span>Manual</button>
+        </div>
+      </aside>
+      <div class="m-principal">
+        <div class="m-titulo"><span class="ico"></span>Proyecto</div>
+        <p class="m-sub">Cada proyecto queda asociado a la temporada que elijas.</p>
+        <div class="m-acciones">
+          <button class="m-btn">Nuevo proyecto</button>
+          <button class="m-btn">Abrir…</button>
+          <button class="m-btn">Guardar</button>
+        </div>
+        <div class="m-reja">
+          <div class="m-tarjeta"><h3><span class="num">1</span>Nuevo proyecto</h3>
+            <p>Crea un programa vacío y lo deja como actual.</p></div>
+          <div class="m-tarjeta"><h3><span class="num">2</span>Temporada</h3>
+            <p>Elige la temporada del reglamento: condiciona la validación.</p></div>
+        </div>
+        <div style="margin-top:12px">
+          <span class="m-pastilla">correcto</span><span class="m-pastilla">aviso</span>
+        </div>
+        <div class="m-campo"><span class="etq">Temporada</span>
+          <select><option>2026 — 2027</option><option>2027 — 2028</option></select></div>
+        <div class="m-tabla">
+          <div class="fila cab"><span>Pieza</span><span>Estado</span></div>
+          <div class="fila"><span>Minuetto de Paquirri</span><span>analizada</span></div>
+          <div class="fila"><span>El que quiero</span><span>sin analizar</span></div>
+        </div>
+        <div class="m-dialogo">
+          <h4>¿Quitar esta pista?</h4>
+          <p>Puedes guardar una copia antes de retirarla del proyecto.</p>
+          <button class="m-btn">Sí</button>
+          <button class="m-btn mini">No</button>
+          <button class="m-btn mini">Cancelar</button>
+        </div>
+      </div>
+    </div>
+    <div class="pie-opcion"><span><b>Fondo:</b> #0b0d10 / #f6f7f4</span>
+      <span><b>Acento:</b> lima #c6f53c (texto negro)</span>
+      <span><b>Forma:</b> radio 4, esquinas vivas, mayúsculas</span></div>
+  </section>
+
+  <!-- ==================== 4 · EDITORIAL DEPORTIVA ==================== -->
+  <section class="opcion" id="editorial">
+    <header>
+      <span class="num">04</span><h2>Editorial deportiva</h2>
+      <span class="lema">Revista: papel cálido, tinta, un azul eléctrico y títulos con serif. La más profesional y la más diferente a todo lo demás.</span>
+      <a href="#editorial" onclick="return noche('editorial')">ver en noche</a>
+    </header>
+    <div class="maqueta opt-editorial" data-modo="dia">
+      <aside class="m-lateral">
+        <div class="m-marca"><span class="ico"></span>SkateDS</div>
+        <button class="m-pest activo"><span class="ico"></span>Proyecto</button>
+        <button class="m-pest"><span class="ico"></span>Música</button>
+        <button class="m-pest"><span class="ico"></span>Editor</button>
+        <button class="m-pest"><span class="ico"></span>Compositor</button>
+        <button class="m-pest"><span class="ico"></span>Análisis</button>
+        <div class="m-pie">
+          <button class="m-pest"><span class="ico"></span>Mapa</button>
+          <button class="m-pest"><span class="ico"></span>Manual</button>
+        </div>
+      </aside>
+      <div class="m-principal">
+        <div class="m-titulo"><span class="ico"></span>Proyecto</div>
+        <p class="m-sub">Cada proyecto queda asociado a la temporada que elijas.</p>
+        <div class="m-acciones">
+          <button class="m-btn">Nuevo proyecto</button>
+          <button class="m-btn">Abrir…</button>
+          <button class="m-btn">Guardar</button>
+        </div>
+        <div class="m-reja">
+          <div class="m-tarjeta"><h3><span class="num">1</span>Nuevo proyecto</h3>
+            <p>Crea un programa vacío y lo deja como actual.</p></div>
+          <div class="m-tarjeta"><h3><span class="num">2</span>Temporada</h3>
+            <p>Elige la temporada del reglamento: condiciona la validación.</p></div>
+        </div>
+        <div style="margin-top:12px">
+          <span class="m-pastilla">correcto</span><span class="m-pastilla">aviso</span>
+        </div>
+        <div class="m-campo"><span class="etq">Temporada</span>
+          <select><option>2026 — 2027</option><option>2027 — 2028</option></select></div>
+        <div class="m-tabla">
+          <div class="fila cab"><span>Pieza</span><span>Estado</span></div>
+          <div class="fila"><span>Minuetto de Paquirri</span><span>analizada</span></div>
+          <div class="fila"><span>El que quiero</span><span>sin analizar</span></div>
+        </div>
+        <div class="m-dialogo">
+          <h4>¿Quitar esta pista?</h4>
+          <p>Puedes guardar una copia antes de retirarla del proyecto.</p>
+          <button class="m-btn">Sí</button>
+          <button class="m-btn mini">No</button>
+          <button class="m-btn mini">Cancelar</button>
+        </div>
+      </div>
+    </div>
+    <div class="pie-opcion"><span><b>Fondo:</b> #fbfbf9 / #0c0c0f</span>
+      <span><b>Acento:</b> azul #0b39d6 + rosa #a8005e</span>
+      <span><b>Forma:</b> serif en títulos, radio 2, filetes finos</span></div>
+  </section>
+
+  <!-- ==================== 5 · POP ==================== -->
+  <section class="opcion" id="pop">
+    <header>
+      <span class="num">05</span><h2>Pop</h2>
+      <span class="lema">Gráfica juguetona: tarjetas gruesas, bordes marcados, sombra dura desplazada y colores vivos. La más juvenil y simpática.</span>
+      <a href="#pop" onclick="return noche('pop')">ver en noche</a>
+    </header>
+    <div class="maqueta opt-pop" data-modo="dia">
+      <aside class="m-lateral">
+        <div class="m-marca"><span class="ico"></span>SkateDS</div>
+        <button class="m-pest activo"><span class="ico"></span>Proyecto</button>
+        <button class="m-pest"><span class="ico"></span>Música</button>
+        <button class="m-pest"><span class="ico"></span>Editor</button>
+        <button class="m-pest"><span class="ico"></span>Compositor</button>
+        <button class="m-pest"><span class="ico"></span>Análisis</button>
+        <div class="m-pie">
+          <button class="m-pest"><span class="ico"></span>Mapa</button>
+          <button class="m-pest"><span class="ico"></span>Manual</button>
+        </div>
+      </aside>
+      <div class="m-principal">
+        <div class="m-titulo"><span class="ico"></span>Proyecto</div>
+        <p class="m-sub">Cada proyecto queda asociado a la temporada que elijas.</p>
+        <div class="m-acciones">
+          <button class="m-btn">Nuevo proyecto</button>
+          <button class="m-btn">Abrir…</button>
+          <button class="m-btn">Guardar</button>
+        </div>
+        <div class="m-reja">
+          <div class="m-tarjeta"><h3><span class="num">1</span>Nuevo proyecto</h3>
+            <p>Crea un programa vacío y lo deja como actual.</p></div>
+          <div class="m-tarjeta"><h3><span class="num">2</span>Temporada</h3>
+            <p>Elige la temporada del reglamento: condiciona la validación.</p></div>
+        </div>
+        <div style="margin-top:12px">
+          <span class="m-pastilla">correcto</span><span class="m-pastilla">aviso</span>
+        </div>
+        <div class="m-campo"><span class="etq">Temporada</span>
+          <select><option>2026 — 2027</option><option>2027 — 2028</option></select></div>
+        <div class="m-tabla">
+          <div class="fila cab"><span>Pieza</span><span>Estado</span></div>
+          <div class="fila"><span>Minuetto de Paquirri</span><span>analizada</span></div>
+          <div class="fila"><span>El que quiero</span><span>sin analizar</span></div>
+        </div>
+        <div class="m-dialogo">
+          <h4>¿Quitar esta pista?</h4>
+          <p>Puedes guardar una copia antes de retirarla del proyecto.</p>
+          <button class="m-btn">Sí</button>
+          <button class="m-btn mini">No</button>
+          <button class="m-btn mini">Cancelar</button>
+        </div>
+      </div>
+    </div>
+    <div class="pie-opcion"><span><b>Fondo:</b> #fff6ef / #17131f</span>
+      <span><b>Acento:</b> coral #c11040 + ámbar #8a5f00</span>
+      <span><b>Forma:</b> radio 18, borde 2px, sombra dura</span></div>
+  </section>
+
+  <!-- ==================== 06 · cromo ==================== -->
+  <section class="opcion" id="cromo">
+    <header>
+      <span class="num">06</span><h2>Cristal y cromo</h2>
+      <span class="lema">Neutro y metálico: gris grafito, cromo frío, cero color de más. La más sobria y la que mejor envejece.</span>
+      <a href="#cromo" onclick="return noche('cromo')">ver en noche</a>
+    </header>
+    <div class="maqueta opt-cromo" data-modo="dia">
+      <aside class="m-lateral">
+        <div class="m-marca"><span class="ico"></span>SkateDS</div>
+        <button class="m-pest activo"><span class="ico"></span>Proyecto</button>
+        <button class="m-pest"><span class="ico"></span>Música</button>
+        <button class="m-pest"><span class="ico"></span>Editor</button>
+        <button class="m-pest"><span class="ico"></span>Compositor</button>
+        <button class="m-pest"><span class="ico"></span>Análisis</button>
+        <div class="m-pie">
+          <button class="m-pest"><span class="ico"></span>Mapa</button>
+          <button class="m-pest"><span class="ico"></span>Manual</button>
+        </div>
+      </aside>
+      <div class="m-principal">
+        <div class="m-titulo"><span class="ico"></span>Proyecto</div>
+        <p class="m-sub">Cada proyecto queda asociado a la temporada que elijas.</p>
+        <div class="m-acciones">
+          <button class="m-btn">Nuevo proyecto</button>
+          <button class="m-btn">Abrir…</button>
+          <button class="m-btn">Guardar</button>
+        </div>
+        <div class="m-reja">
+          <div class="m-tarjeta"><h3><span class="num">1</span>Nuevo proyecto</h3>
+            <p>Crea un programa vacío y lo deja como actual.</p></div>
+          <div class="m-tarjeta"><h3><span class="num">2</span>Temporada</h3>
+            <p>Elige la temporada del reglamento: condiciona la validación.</p></div>
+        </div>
+        <div style="margin-top:12px">
+          <span class="m-pastilla">correcto</span><span class="m-pastilla">aviso</span>
+        </div>
+        <div class="m-campo"><span class="etq">Temporada</span>
+          <select><option>2026 — 2027</option><option>2027 — 2028</option></select></div>
+        <div class="m-tabla">
+          <div class="fila cab"><span>Pieza</span><span>Estado</span></div>
+          <div class="fila"><span>Minuetto de Paquirri</span><span>analizada</span></div>
+          <div class="fila"><span>El que quiero</span><span>sin analizar</span></div>
+        </div>
+        <div class="m-dialogo">
+          <h4>¿Quitar esta pista?</h4>
+          <p>Puedes guardar una copia antes de retirarla del proyecto.</p>
+          <button class="m-btn">Sí</button>
+          <button class="m-btn mini">No</button>
+          <button class="m-btn mini">Cancelar</button>
+        </div>
+      </div>
+    </div>
+    <div class="pie-opcion"><span><b>Fondo:</b> #f4f5f7 / #0e0f12</span>
+      <span><b>Acento:</b> grafito #3a3f4b / cromo #c9ced8</span>
+      <span><b>Forma:</b> radio 10, borde 1px, sin sombra</span></div>
+  </section>
+  <!-- ==================== 07 · sunset ==================== -->
+  <section class="opcion" id="sunset">
+    <header>
+      <span class="num">07</span><h2>Sunset</h2>
+      <span class="lema">Degradado audaz naranja→magenta sobre morado oscuro, tipografía grande. La más «herramienta creativa».</span>
+      <a href="#sunset" onclick="return noche('sunset')">ver en noche</a>
+    </header>
+    <div class="maqueta opt-sunset" data-modo="dia">
+      <aside class="m-lateral">
+        <div class="m-marca"><span class="ico"></span>SkateDS</div>
+        <button class="m-pest activo"><span class="ico"></span>Proyecto</button>
+        <button class="m-pest"><span class="ico"></span>Música</button>
+        <button class="m-pest"><span class="ico"></span>Editor</button>
+        <button class="m-pest"><span class="ico"></span>Compositor</button>
+        <button class="m-pest"><span class="ico"></span>Análisis</button>
+        <div class="m-pie">
+          <button class="m-pest"><span class="ico"></span>Mapa</button>
+          <button class="m-pest"><span class="ico"></span>Manual</button>
+        </div>
+      </aside>
+      <div class="m-principal">
+        <div class="m-titulo"><span class="ico"></span>Proyecto</div>
+        <p class="m-sub">Cada proyecto queda asociado a la temporada que elijas.</p>
+        <div class="m-acciones">
+          <button class="m-btn">Nuevo proyecto</button>
+          <button class="m-btn">Abrir…</button>
+          <button class="m-btn">Guardar</button>
+        </div>
+        <div class="m-reja">
+          <div class="m-tarjeta"><h3><span class="num">1</span>Nuevo proyecto</h3>
+            <p>Crea un programa vacío y lo deja como actual.</p></div>
+          <div class="m-tarjeta"><h3><span class="num">2</span>Temporada</h3>
+            <p>Elige la temporada del reglamento: condiciona la validación.</p></div>
+        </div>
+        <div style="margin-top:12px">
+          <span class="m-pastilla">correcto</span><span class="m-pastilla">aviso</span>
+        </div>
+        <div class="m-campo"><span class="etq">Temporada</span>
+          <select><option>2026 — 2027</option><option>2027 — 2028</option></select></div>
+        <div class="m-tabla">
+          <div class="fila cab"><span>Pieza</span><span>Estado</span></div>
+          <div class="fila"><span>Minuetto de Paquirri</span><span>analizada</span></div>
+          <div class="fila"><span>El que quiero</span><span>sin analizar</span></div>
+        </div>
+        <div class="m-dialogo">
+          <h4>¿Quitar esta pista?</h4>
+          <p>Puedes guardar una copia antes de retirarla del proyecto.</p>
+          <button class="m-btn">Sí</button>
+          <button class="m-btn mini">No</button>
+          <button class="m-btn mini">Cancelar</button>
+        </div>
+      </div>
+    </div>
+    <div class="pie-opcion"><span><b>Fondo:</b> #fff5f0 / #17091f</span>
+      <span><b>Acento:</b> magenta #c2185b + ámbar #8a4b00</span>
+      <span><b>Forma:</b> radio 14, degradados, mucho aire</span></div>
+  </section>
+  <!-- ==================== 08 · menta ==================== -->
+  <section class="opcion" id="menta">
+    <header>
+      <span class="num">08</span><h2>Menta y grafito</h2>
+      <span class="lema">Fresco y clínico: grafito con menta, muy legible, sensación de app de entrenamiento.</span>
+      <a href="#menta" onclick="return noche('menta')">ver en noche</a>
+    </header>
+    <div class="maqueta opt-menta" data-modo="dia">
+      <aside class="m-lateral">
+        <div class="m-marca"><span class="ico"></span>SkateDS</div>
+        <button class="m-pest activo"><span class="ico"></span>Proyecto</button>
+        <button class="m-pest"><span class="ico"></span>Música</button>
+        <button class="m-pest"><span class="ico"></span>Editor</button>
+        <button class="m-pest"><span class="ico"></span>Compositor</button>
+        <button class="m-pest"><span class="ico"></span>Análisis</button>
+        <div class="m-pie">
+          <button class="m-pest"><span class="ico"></span>Mapa</button>
+          <button class="m-pest"><span class="ico"></span>Manual</button>
+        </div>
+      </aside>
+      <div class="m-principal">
+        <div class="m-titulo"><span class="ico"></span>Proyecto</div>
+        <p class="m-sub">Cada proyecto queda asociado a la temporada que elijas.</p>
+        <div class="m-acciones">
+          <button class="m-btn">Nuevo proyecto</button>
+          <button class="m-btn">Abrir…</button>
+          <button class="m-btn">Guardar</button>
+        </div>
+        <div class="m-reja">
+          <div class="m-tarjeta"><h3><span class="num">1</span>Nuevo proyecto</h3>
+            <p>Crea un programa vacío y lo deja como actual.</p></div>
+          <div class="m-tarjeta"><h3><span class="num">2</span>Temporada</h3>
+            <p>Elige la temporada del reglamento: condiciona la validación.</p></div>
+        </div>
+        <div style="margin-top:12px">
+          <span class="m-pastilla">correcto</span><span class="m-pastilla">aviso</span>
+        </div>
+        <div class="m-campo"><span class="etq">Temporada</span>
+          <select><option>2026 — 2027</option><option>2027 — 2028</option></select></div>
+        <div class="m-tabla">
+          <div class="fila cab"><span>Pieza</span><span>Estado</span></div>
+          <div class="fila"><span>Minuetto de Paquirri</span><span>analizada</span></div>
+          <div class="fila"><span>El que quiero</span><span>sin analizar</span></div>
+        </div>
+        <div class="m-dialogo">
+          <h4>¿Quitar esta pista?</h4>
+          <p>Puedes guardar una copia antes de retirarla del proyecto.</p>
+          <button class="m-btn">Sí</button>
+          <button class="m-btn mini">No</button>
+          <button class="m-btn mini">Cancelar</button>
+        </div>
+      </div>
+    </div>
+    <div class="pie-opcion"><span><b>Fondo:</b> #f3f7f6 / #0a1210</span>
+      <span><b>Acento:</b> menta #0a6b56 + azul #0b5fa8</span>
+      <span><b>Forma:</b> radio 8, limpio, mucho blanco</span></div>
+  </section>
+  <!-- ==================== 09 · aurora-calida ==================== -->
+  <section class="opcion" id="aurora-calida">
+    <header>
+      <span class="num">09</span><h2>Aurora cálida</h2>
+      <span class="lema">Aurora al 70 % + Sunset al 30 %: la base fría y el cristal de Aurora, con la acción cálida (naranja→magenta) de Sunset. Moderna y con carácter.</span>
+      <a href="#aurora-calida" onclick="return noche('aurora-calida')">ver en noche</a>
+    </header>
+    <div class="maqueta opt-aurora-calida" data-modo="dia">
+      <aside class="m-lateral">
+        <div class="m-marca"><span class="ico"></span>SkateDS</div>
+        <button class="m-pest activo"><span class="ico"></span>Proyecto</button>
+        <button class="m-pest"><span class="ico"></span>Música</button>
+        <button class="m-pest"><span class="ico"></span>Editor</button>
+        <button class="m-pest"><span class="ico"></span>Compositor</button>
+        <button class="m-pest"><span class="ico"></span>Análisis</button>
+        <div class="m-pie">
+          <button class="m-pest"><span class="ico"></span>Mapa</button>
+          <button class="m-pest"><span class="ico"></span>Manual</button>
+        </div>
+      </aside>
+      <div class="m-principal">
+        <div class="m-titulo"><span class="ico"></span>Proyecto</div>
+        <p class="m-sub">Cada proyecto queda asociado a la temporada que elijas.</p>
+        <div class="m-acciones">
+          <button class="m-btn">Nuevo proyecto</button>
+          <button class="m-btn">Abrir…</button>
+          <button class="m-btn">Guardar</button>
+        </div>
+        <div class="m-reja">
+          <div class="m-tarjeta"><h3><span class="num">1</span>Nuevo proyecto</h3>
+            <p>Crea un programa vacío y lo deja como actual.</p></div>
+          <div class="m-tarjeta"><h3><span class="num">2</span>Temporada</h3>
+            <p>Elige la temporada del reglamento: condiciona la validación.</p></div>
+        </div>
+        <div style="margin-top:12px">
+          <span class="m-pastilla">correcto</span><span class="m-pastilla">aviso</span>
+        </div>
+        <div class="m-campo"><span class="etq">Temporada</span>
+          <select><option>2026 — 2027</option><option>2027 — 2028</option></select></div>
+        <div class="m-tabla">
+          <div class="fila cab"><span>Pieza</span><span>Estado</span></div>
+          <div class="fila"><span>Minuetto de Paquirri</span><span>analizada</span></div>
+          <div class="fila"><span>El que quiero</span><span>sin analizar</span></div>
+        </div>
+        <div class="m-dialogo">
+          <h4>¿Quitar esta pista?</h4>
+          <p>Puedes guardar una copia antes de retirarla del proyecto.</p>
+          <button class="m-btn">Sí</button>
+          <button class="m-btn mini">No</button>
+          <button class="m-btn mini">Cancelar</button>
+        </div>
+      </div>
+    </div>
+    <div class="pie-opcion"><span><b>Fondo:</b> #0a0a14 / #fff7f2</span>
+      <span><b>Acento:</b> naranja→magenta (marca) · cian (detalles)</span>
+      <span><b>Forma:</b> radio 16, cristal, halo cálido</span></div>
+  </section>
+  <!-- ==================== 10 · estudio-calido ==================== -->
+  <section class="opcion" id="estudio-calido">
+    <header>
+      <span class="num">10</span><h2>Estudio cálido</h2>
+      <span class="lema">Sunset al 70 % + Aurora al 30 %: la base cálida y la tipografía grande de Sunset, con el cristal y el cian frío de Aurora en los detalles.</span>
+      <a href="#estudio-calido" onclick="return noche('estudio-calido')">ver en noche</a>
+    </header>
+    <div class="maqueta opt-estudio-calido" data-modo="dia">
+      <aside class="m-lateral">
+        <div class="m-marca"><span class="ico"></span>SkateDS</div>
+        <button class="m-pest activo"><span class="ico"></span>Proyecto</button>
+        <button class="m-pest"><span class="ico"></span>Música</button>
+        <button class="m-pest"><span class="ico"></span>Editor</button>
+        <button class="m-pest"><span class="ico"></span>Compositor</button>
+        <button class="m-pest"><span class="ico"></span>Análisis</button>
+        <div class="m-pie">
+          <button class="m-pest"><span class="ico"></span>Mapa</button>
+          <button class="m-pest"><span class="ico"></span>Manual</button>
+        </div>
+      </aside>
+      <div class="m-principal">
+        <div class="m-titulo"><span class="ico"></span>Proyecto</div>
+        <p class="m-sub">Cada proyecto queda asociado a la temporada que elijas.</p>
+        <div class="m-acciones">
+          <button class="m-btn">Nuevo proyecto</button>
+          <button class="m-btn">Abrir…</button>
+          <button class="m-btn">Guardar</button>
+        </div>
+        <div class="m-reja">
+          <div class="m-tarjeta"><h3><span class="num">1</span>Nuevo proyecto</h3>
+            <p>Crea un programa vacío y lo deja como actual.</p></div>
+          <div class="m-tarjeta"><h3><span class="num">2</span>Temporada</h3>
+            <p>Elige la temporada del reglamento: condiciona la validación.</p></div>
+        </div>
+        <div style="margin-top:12px">
+          <span class="m-pastilla">correcto</span><span class="m-pastilla">aviso</span>
+        </div>
+        <div class="m-campo"><span class="etq">Temporada</span>
+          <select><option>2026 — 2027</option><option>2027 — 2028</option></select></div>
+        <div class="m-tabla">
+          <div class="fila cab"><span>Pieza</span><span>Estado</span></div>
+          <div class="fila"><span>Minuetto de Paquirri</span><span>analizada</span></div>
+          <div class="fila"><span>El que quiero</span><span>sin analizar</span></div>
+        </div>
+        <div class="m-dialogo">
+          <h4>¿Quitar esta pista?</h4>
+          <p>Puedes guardar una copia antes de retirarla del proyecto.</p>
+          <button class="m-btn">Sí</button>
+          <button class="m-btn mini">No</button>
+          <button class="m-btn mini">Cancelar</button>
+        </div>
+      </div>
+    </div>
+    <div class="pie-opcion"><span><b>Fondo:</b> #fff5f0 / #17091f</span>
+      <span><b>Acento:</b> magenta sólido (botones) + cian (detalles)</span>
+      <span><b>Forma:</b> radio 14, halos, tipografía 800</span></div>
+  </section>
+</main>
+
+<script>
+/* Iconos: el mismo juego que la app (copiado de js/iconos.js). */
+var ICONOS={
+  proyecto:'<path d="M3 8.2A2.2 2.2 0 0 1 5.2 6h3.4l2 2.4h8.2A2.2 2.2 0 0 1 21 10.6v7.2A2.2 2.2 0 0 1 18.8 20H5.2A2.2 2.2 0 0 1 3 17.8Z"/>',
+  musica:'<path d="M4 9.4h3l4.6-3.4v12l-4.6-3.4H4Z"/><path d="M15.4 8.6a4.4 4.4 0 0 1 0 6.8"/>',
+  editor:'<path d="M4 9.4v5.2M8 6.6v10.8M12 3.8v16.4M16 7v10M20 10.4v3.2"/>',
+  compositor:'<rect x="3.2" y="5.4" width="17.6" height="13.2" rx="2.4"/><path d="M7 9.6v4.8M11.4 7.4v9.2M15.8 10.4v3.2"/>',
+  analisis:'<path d="M4.6 17.4a8.4 8.4 0 1 1 14.8 0"/><path d="M12 17.4 16.4 8.6"/>',
+  mapa:'<circle cx="10.6" cy="10.6" r="6.2"/><path d="M15.2 15.2 20 20"/><path d="M8.2 11.4h4.8M10.6 9v4.8"/>',
+  manual:'<rect x="3.4" y="4.4" width="17.2" height="15.2" rx="2.4"/><path d="M6.8 9.2c1.6-2.2 3.2 2.2 4.8 0"/>',
+  ds:'<path d="M4 9.4h3l4.6-3.4v12l-4.6-3.4H4Z"/>'
+};
+function svg(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONOS[n]||'')+'</svg>';}
+document.querySelectorAll('.m-marca .ico').forEach(function(e){e.innerHTML=svg('ds');});
+document.querySelectorAll('.m-titulo .ico').forEach(function(e){e.innerHTML=svg('proyecto');});
+[['.m-lateral .m-pest.activo','proyecto'],['.m-pest:nth-child(2)','musica'],
+ ['.m-pest:nth-child(3)','editor'],['.m-pest:nth-child(4)','compositor'],
+ ['.m-pest:nth-child(5)','analisis']].forEach(function(par){
+  document.querySelectorAll(par[0]).forEach(function(e){e.querySelector('.ico').innerHTML=svg(par[1]);});
+});
+document.querySelectorAll('.m-pie .m-pest').forEach(function(e,i){e.querySelector('.ico').innerHTML=svg(i?'manual':'mapa');});
+
+/* Conmutar día/noche dentro de una propuesta (solo para verla). */
+function noche(id){
+  var caja=document.querySelector('.opt-'+id);
+  if(!caja) return false;
+  caja.dataset.modo = caja.dataset.modo==='dia' ? 'noche' : 'dia';
+  var enlace=caja.closest('.opcion').querySelector('header a');
+  enlace.textContent = caja.dataset.modo==='dia' ? 'ver en noche' : 'ver en día';
+  return false;
+}
+</script>
+</body>
+</html>
