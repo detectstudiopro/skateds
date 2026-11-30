@@ -24,6 +24,14 @@ Versión actual: **15.20.38**
   `content-sheets` e importador de propuestas.
 - **Multiidioma**: castellano, catalán, euskera, gallego e inglés.
 
+## Capturas
+
+| Música | Editor musical | Análisis | Multipista |
+|---|---|---|---|
+| ![Pantalla de música](docs/capturas/pantalla_musica.png) | ![Editor musical](docs/capturas/pantalla_editor_musical.png) | ![Análisis](docs/capturas/pantalla_analisis.png) | ![Multipista](docs/capturas/pantalla_multipista.png) |
+
+Las capturas completas están en [`capturas/`](capturas/).
+
 ## Estructura
 
 ```
