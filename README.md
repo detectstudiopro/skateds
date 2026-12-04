@@ -4,9 +4,12 @@
 [![Licencia](https://img.shields.io/badge/licencia-MIT-green)](LICENSE)
 [![Manual](https://img.shields.io/badge/manual-en%20línea-38bdf8)](https://detectstudiopro.github.io/skateds/)
 
-Aplicación web **autoalojada** para la gestión y el análisis de patinaje:
-vídeo, música e inteligencia artificial, con panel de administración, manual de
-usuario y copias de seguridad cifradas.
+Aplicación web **autoalojada** de **patinaje artístico sobre ruedas** para patinadores,
+entrenadores y clubes: organiza el programa de la temporada, monta la música
+del programa, planifica la composición y lo valida contra el reglamento antes
+de salir a la pista. Funciona en el navegador, en tu propio servidor y en
+cinco idiomas. Incluye panel de administración, manual de usuario y copias de
+seguridad cifradas.
 
 Versión actual: **15.20.38**
 
@@ -16,21 +19,31 @@ Versión actual: **15.20.38**
 
 ## Qué hace
 
-- **Servidor web sin dependencias de framework**: `ThreadingHTTPServer` de la
-  biblioteca estándar de Python, con API propia (JSON) y estáticos.
-- **Panel de administración** (`flm_admin.py`, `flm_arranque.py`, `js/motores/roles.js`):
-  gestión de usuarios y roles, configuración y diagnostico del sistema.
-- **Motor de vídeo** con `yt-dlp` vendorizado en `motor/`: importar desde URL,
-  separar y convertir pistas, medir audio (FFmpeg vía `imageio-ffmpeg`).
+Por secciones, tal como se ve en la aplicación:
+
+- **Proyecto y temporada**: organiza el programa de la temporada y lleva el
+  reglamento que aplica (requisitos, duración, elementos).
+- **Música**: biblioteca musical, editor para cortar y unir pistas, multipista
+  y compositor para montar la música del programa.
+- **Composición y coreografía**: planifica el programa pista a pista.
+- **Análisis**: mapa de energía, resultado y validación del programa contra el
+  reglamento antes de salir a la pista.
+- **Motor de vídeo**: importar y medir audio con FFmpeg.
 - **Proveedores de música con IA** (`nucleo_ia/`): varios proveedores
   configurables; documentación en `LEEME-IA.md`.
 - **Copias de seguridad cifradas** (`backup.py`): copia local + fichero de
   secretos cifrado con OpenSSL, subida a Google Drive con rclone, verificación
   del archivo subido y rotación configurable. Los avisos por correo se envían
   **una vez por incidencia**, no una por intento.
-- **Contenido**: manual de usuario (`manual/`), capturas, reglamentos,
-  `content-sheets` e importador de propuestas.
+- **Panel de administración**: usuarios, roles, configuración y diagnostico
+  del sistema.
 - **Multiidioma**: castellano, catalán, euskera, gallego e inglés.
+
+Y por dentro: servidor web con la biblioteca estándar de Python (`ThreadingHTTPServer`,
+sin framework), panel de administración, motor de vídeo con `yt-dlp`
+vendorizado, proveedores de música con IA y copias de seguridad cifradas.
+Contenido incluido: manual de usuario, capturas, reglamentos e importador de
+propuestas.
 
 ## Capturas
 
