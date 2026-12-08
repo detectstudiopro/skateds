@@ -23,6 +23,11 @@ jobs:
       - name: Compilar todo el código
         run: python3 -m compileall -q servidor.py flm_admin.py flm_arranque.py backup.py nucleo_ia motor
 
+      # Guardian de los diccionarios: si un idioma pierde un emoji que los
+      # demás tienen, el boton sale con «?» en lugar del icono.
+      - name: Emoji de los diccionarios de i18n
+        run: python3 herramientas/comprobar_emoji_i18n.py
+
       # Guardián de estructura: si un método se cae fuera de la clase
       # Manejador, el fichero sigue compilando pero la API deja de responder
       # (pasó en v15.15.1). Se comprueba sin importar nada.
