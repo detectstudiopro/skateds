@@ -29,3 +29,8 @@ diagnostico_arranque.json
 diagnostico_opencode.json
 ia_estado_fuentes.json
 latido.json
+
+# Cosas de la VPS que no viajan (el backup si las cubre):
+renovar-cert.sh
+visor_agentes.py
+venv/
