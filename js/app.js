@@ -20263,6 +20263,9 @@ function bibAnalizarEnEsteDispositivo(pieza, fuente) {
                           vireonix: T("ia.selVireonix", "Vireonix"),
                           freellmapi: T("ia.selFreellmapi", "FreeLLMAPI"),
                           nvidia: T("ia.selNvidia", "NVIDIA"),
+                          runcomputer: T("ia.selRuncomputer", "Runcomputer"),
+                      freeinference: T("ia.selFreeinference", "FreeInference"),
+                          freeinference: T("ia.selFreeinference", "FreeInference"),
                           opencode: T("ia.selOpencode", "OpenCode") };
           var E = { operativa: T("ia.estOperativa", "Operativa"),
                     pruebas: T("ia.estPruebas", "En pruebas"),
@@ -20273,7 +20276,8 @@ function bibAnalizarEnEsteDispositivo(pieza, fuente) {
           var elegido = sel.value;
           var html = '<option value="auto">' +
                      T("ia.selAuto", "Auto (elige la que responda)") + '</option>';
-          ["groq", "vireonix", "freellmapi", "nvidia", "opencode"].forEach(function (f) {
+          ["groq", "vireonix", "freellmapi", "nvidia", "runcomputer",
+           "freeinference", "opencode"].forEach(function (f) {
             var m = por[f];
             var estado = m ? (E[m.estado] || m.estado) : "Sin verificar";
             var cap = m ? (m.capacidad || "texto") : "texto";
@@ -20296,11 +20300,15 @@ function bibAnalizarEnEsteDispositivo(pieza, fuente) {
                       vireonix: T("ia.selVireonix", "Vireonix"),
                       freellmapi: T("ia.selFreellmapi", "FreeLLMAPI"),
                       nvidia: T("ia.selNvidia", "NVIDIA"),
+                      runcomputer: T("ia.selRuncomputer", "Runcomputer"),
+                      freeinference: T("ia.selFreeinference", "FreeInference"),
+                          freeinference: T("ia.selFreeinference", "FreeInference"),
                       opencode: T("ia.selOpencode", "OpenCode") };
           var actual = sel.value || "auto";
           var h = '<option value="auto">' +
                   T("ia.selAuto", "Auto (elige la que responda)") + '</option>';
-          ["groq", "vireonix", "freellmapi", "nvidia", "opencode"].forEach(function (f) {
+          ["groq", "vireonix", "freellmapi", "nvidia", "runcomputer",
+           "freeinference", "opencode"].forEach(function (f) {
             h += '<option value="' + f + '">' + (NOM[f] || f) + '</option>';
           });
           h += '<option value="" data-i18n="nav.iaNinguna">Ninguna</option>';

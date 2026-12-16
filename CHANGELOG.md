@@ -8,6 +8,79 @@ Registro de cambios. El número va en tres partes y cada parte significa una cos
 | **1.x.1** | cambio mediano: algo dentro de una pestaña, o datos de reglamento | `v1.2.1` |
 | **1.1.x** | cambio pequeño: un texto, un nombre, una traducción suelta | `v1.1.26` |
 
+## 2026-12-11
+
+### FreeInference: GLM-5.3 Flash como proveedor (v15.20.40)
+
+**Qué se añade.** FreeInference (`freeinference.org`) con un modelo:
+`glm-5.3-flash` (1M de contexto, texto + imagen). La clave vive SOLO en el
+servidor, en `datos/ia_freeinference.key` (0600, leída en cada llamada).
+
+**Lo peculiar: Cloudflare.** Al de Python le responde **403 (error 1010)**;
+TODA petición —catálogo incluido— lleva User-Agent de navegador. Está fijado en
+una sola constante (`FREEINFERENCE_UA`) y se usa en los tres sitios: generación,
+comprobación de credencial y refresco del catálogo del panel.
+
+**Dónde aparece.** Desplegable de IA (admin y usuarios autorizados), selector
+global de «Gestión de IA», panel de IA en tiempo real (probar generación) y la
+cadena «auto». Textos en es/ca/eu/gl (`ia.selFreeinference`).
+
+**Comprobado.** `GET /v1/models` → válida (5 modelos); catálogo local la coloca
+en «auto» entre Runcomputer y Vireonix; `py_compile`, `node --check`, i18n
+(3487 claves) y emoji (OK) en verde.
+
+### Runcomputer: segundo proveedor de IA gratuito (v15.20.39)
+
+**Qué se añade.** Un proveedor más, **Runcomputer** (`api.runcomputer.id`), API
+OpenAI-compatible con **dos modelos de coste 0 declarado**:
+
+| Modelo | Para qué |
+|---|---|
+| `deepseek-v4.1-flash-1017` | texto general (rápido; el de por defecto) |
+| `subq-savant-1.4-free` | contextos enormes (4M de tokens) |
+
+**Cómo funciona.** La clave vive SOLO en el servidor, en `datos/ia_runcomputer.key`
+(permisos 0600, leída en cada llamada: borrarla deja la fuente fuera al momento
+y **sin reiniciar**). El servidor la usa en `/api/ia` con el mismo patrón que
+NVIDIA: `HOSTS_IA` incluye `api.runcomputer.id`, el proveedor entra en `auto` y
+en el catálogo, y `ia_comprobar_credencial` lo valida con `GET /v1/models`
+(no gasta tokens). El navegador nunca ve la clave.
+
+**Interfaz.** El desplegable de IA (administrador y usuarios autorizados) y el
+selector global de «Gestión de IA» ofrecen `Runcomputer`; el panel de IA en
+tiempo real permite probar generación con él, como con los demás. Textos en
+es/ca/eu/gl (`ia.selRuncomputer`). La política de privacidad menciona el
+proveedor en la lista de ejemplo.
+
+**Por qué interesa.** Ya era la segunda fuente de LibraryDS; aquí cubre el
+mismo hueco cuando Groq o FreeLLMAPI fallan, con coste 0 y respuesta rápida
+(medida: ~6 s en texto, ~14 s con imagen en la otra app).
+
+### Tres fallos latentes que salieron al conectar Runcomputer (v15.20.39)
+
+Al probar el camino completo aparecieron errores que **ya estaban** en el
+código y que nadie había visto porque solo se disparan en ramas de error:
+
+1. **«Auto» no podía responder.** `_ia_candidato` usaba `funcion=tarea`, una
+   variable que no existe en ese ámbito: **NameError en todos los candidatos**.
+   El orquestador lo capturaba como fallo y devolvía 502 sin decir por qué. La
+   tarea ahora viaja con cada candidato (`c["tarea"]`) y se pasa a `_ia_una`.
+2. **`self.headers` fuera de un método** (13 funciones: `ia_alertas`,
+   `descubrir_opencode`, `descubrir_nvidia`, `computo_analizar`, `free_*`,
+   `drive_comprobar`, `acceso_*`, `diagnostico_entorno`). Se llaman sin
+   `self`: reventaban con NameError en cuanto faltaba una credencial o el
+   servicio no respondía. Ahora reciben `cabeceras=None` (o usan el `headers`
+   que ya tenían) y los llamadores pasan `self.headers`, así el mensaje sale
+   en el idioma de quien mira.
+3. **FreeLLMAPI sin credencial** rompía también esa misma ruta (mismo
+   `self.headers`); incluido en el punto 2.
+
+Comprobado con el servidor real en local (datos temporales): catálogo con los
+dos modelos gratuitos, `ia_comprobar_credencial("runcomputer")` → válida
+(61 modelos), `ia_alertas()` y `diagnostico_entorno()` sin excepción, e
+`orquestador_seleccionar` coloca Runcomputer entre los candidatos de «auto».
+
+
 ## 2026-11-22
 
 ### Modo Auto: por fin cambia según la hora (v15.20.33)

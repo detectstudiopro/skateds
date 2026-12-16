@@ -517,12 +517,15 @@
   };
 
   /* Fuentes con vía REAL de generación mínima que ofrece el panel.
-     Solo groq, vireonix, freellmapi y nvidia tienen generación real desde
-     SkateDS; el panel no debe ofrecer generación para otros proveedores.
-     Tiene que vivir aquí, al nivel de iaTiempoFila: si se declara más abajo
-     (dentro de iaTiempoPintar), la fila no la ve y el panel se rompe al
-     pintar. */
-  var CON_GENERACION = { groq: 1, vireonix: 1, freellmapi: 1, nvidia: 1 };
+     Solo groq, vireonix, freellmapi, nvidia, runcomputer y freeinference tienen generación
+     real desde SkateDS; el panel no debe ofrecer generación para otros
+     proveedores. Tiene que vivir aquí, al nivel de iaTiempoFila: si se declara
+     más abajo (dentro de iaTiempoPintar), la fila no la ve y el panel se
+     rompe al pintar. */
+  var CON_GENERACION = {
+    groq: 1, vireonix: 1, freellmapi: 1, nvidia: 1, runcomputer: 1,
+    freeinference: 1
+  };
 
   function iaTiempoFila(m) {
     var e = IA_RT_ESTADOS[m.estado] || IA_RT_ESTADOS.sinverificar;
@@ -1296,6 +1299,8 @@
             var nombre = { auto: T("comun.auto", "Auto (elige la que responda)"),
                            groq: "Groq", vireonix: "Vireonix",
                            freellmapi: "FreeLLMAPI", nvidia: "NVIDIA",
+                           runcomputer: "Runcomputer",
+                           freeinference: "FreeInference",
                            opencode: "OpenCode",
                            ninguna: T("nav.iaNinguna", "Ninguna") }[p] || p;
             html += '<option value="' + p + '"' +

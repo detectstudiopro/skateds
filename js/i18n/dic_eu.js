@@ -152,6 +152,8 @@ window.MDS.i18n.dicEU = {
   "ia.selVireonix": "Vireonix",
   "ia.selFreellmapi": "FreeLLMAPI",
   "ia.selNvidia": "NVIDIA",
+  "ia.selRuncomputer": "Runcomputer",
+  "ia.selFreeinference": "FreeInference",
   "admin.tFlm": "IA kudeaketa",
   "admin.flmResumen": "router: {p} hornitzaile · {m} modelo",
   "admin.flmEstado": "Routerren egoera",

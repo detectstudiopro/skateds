@@ -107,6 +107,24 @@
     llamar: function (prompt, contexto) { return llamar(prompt, contexto, "nvidia"); }
   });
 
+  // Runcomputer (v15.20.39): solo sus modelos GRATUITOS. La clave
+  // (ia_runcomputer.key) vive SOLO en el servidor; el navegador solo pide.
+  MDS.motores.ia.registrarProveedor("runcomputer", {
+    nombre: "Runcomputer",
+    gratis: true,
+    modelos: ["deepseek-v4.1-flash-1017", "subq-savant-1.4-free"],
+    llamar: function (prompt, contexto) { return llamar(prompt, contexto, "runcomputer"); }
+  });
+
+  // FreeInference (v15.20.40): GLM-5.3 Flash. La clave
+  // (ia_freeinference.key) vive SOLO en el servidor; el navegador solo pide.
+  MDS.motores.ia.registrarProveedor("freeinference", {
+    nombre: "FreeInference",
+    gratis: true,
+    modelos: ["glm-5.3-flash"],
+    llamar: function (prompt, contexto) { return llamar(prompt, contexto, "freeinference"); }
+  });
+
   MDS.motores.ia.registrarProveedor("opencode", {
     nombre: "OpenCode",
     gratis: true,

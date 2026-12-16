@@ -6,7 +6,6 @@ After=network.target
 Type=simple
 User=albert
 WorkingDirectory=/srv/apps/skateds
-Environment=MDS_HOST=0.0.0.0
 ExecStart=/usr/bin/python3 servidor.py 8206
 Restart=always
 RestartSec=3

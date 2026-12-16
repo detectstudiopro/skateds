@@ -7,9 +7,9 @@
   </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="doc.titulo">SkateDS — Asistente musical y reglamentario</title>
-<link rel="icon" type="image/png" href="img/icono-64.png?v=15.20.38">
-<link rel="apple-touch-icon" href="img/icono-128.png?v=15.20.38">
-<link rel="manifest" href="manifest.webmanifest?v=15.20.38">
+<link rel="icon" type="image/png" href="img/icono-64.png?v=15.20.40">
+<link rel="apple-touch-icon" href="img/icono-128.png?v=15.20.40">
+<link rel="manifest" href="manifest.webmanifest?v=15.20.40">
 <meta name="theme-color" content="#12141a">
 <!-- El tema, ANTES de la hoja de estilos.
      El `:root` de la hoja es el oscuro, y `data-tema="dia"` es el que lo
@@ -38,7 +38,7 @@
      llegan los bytes, antes de que el navegador los aplique, y con él se
      destapaba la app a medio vestir. Quién decide es el script de abajo,
      mirando una variable que solo existe cuando los estilos están aplicados. -->
-<link rel="stylesheet" href="css/estilo.css?v=15.20.38">
+<link rel="stylesheet" href="css/estilo.css?v=15.20.40">
 <style>
 /* ---------- Pantalla de carga mientras llega la hoja de estilo ----------
    En el iPhone, con la caché fría, el navegador pintaba la aplicación SIN
@@ -278,6 +278,9 @@ button.mini:hover {
         <option value="groq" data-i18n="ia.selGroq">Groq</option>
         <option value="vireonix" data-i18n="ia.selVireonix">Vireonix</option>
         <option value="freellmapi" data-i18n="ia.selFreellmapi">FreeLLMAPI</option>
+        <option value="nvidia" data-i18n="ia.selNvidia">NVIDIA</option>
+        <option value="runcomputer" data-i18n="ia.selRuncomputer">Runcomputer</option>
+        <option value="freeinference" data-i18n="ia.selFreeinference">FreeInference</option>
         <option value="opencode" data-i18n="ia.selOpencode">OpenCode</option>
         <option value="" data-i18n="nav.iaNinguna">Ninguna</option>
       </select>
@@ -1548,94 +1551,94 @@ button.mini:hover {
 </div>
 
 <!-- Motor de datos reglamentarios: índice (nunca cambia) -->
-<script src="reglamentos/indice.js?v=15.20.38"></script>
+<script src="reglamentos/indice.js?v=15.20.40"></script>
 
 <!-- Idiomas: español, catalán, gallego y euskera.
      Deben ir ANTES que el resto para que el texto se traduzca al pintar. -->
-    <script src="js/iconos.js?v=15.20.38"></script>
-  <script src="js/mapa.js?v=15.20.38"></script>
-<script src="js/i18n.js?v=15.20.38"></script>
-<script src="js/i18n/dic_es.js?v=15.20.38"></script>
-<script src="js/i18n/dic_ca.js?v=15.20.38"></script>
-<script src="js/i18n/dic_gl.js?v=15.20.38"></script>
-<script src="js/i18n/dic_eu.js?v=15.20.38"></script>
+    <script src="js/iconos.js?v=15.20.40"></script>
+  <script src="js/mapa.js?v=15.20.40"></script>
+<script src="js/i18n.js?v=15.20.40"></script>
+<script src="js/i18n/dic_es.js?v=15.20.40"></script>
+<script src="js/i18n/dic_ca.js?v=15.20.40"></script>
+<script src="js/i18n/dic_gl.js?v=15.20.40"></script>
+<script src="js/i18n/dic_eu.js?v=15.20.40"></script>
 
 <!-- Núcleo -->
-<script src="js/proyecto.js?v=15.20.38"></script>
-<script src="js/motores/audio-nube.js?v=15.20.38"></script>
-<script src="js/memoria.js?v=15.20.38"></script>
-<script src="js/motores/ia.js?v=15.20.38"></script>
-<script src="js/motores/idea.js?v=15.20.38"></script>
-<script src="js/motores/compositor.js?v=15.20.38"></script>
-<script src="js/motores/ia_proveedores.js?v=15.20.38"></script>
-<script src="js/motores/multipista.js?v=15.20.38"></script>
-<script src="js/motores/midi.js?v=15.20.38"></script>
-<script src="js/motores/audio.js?v=15.20.38"></script>
-<script src="js/motores/midi-sonido.js?v=15.20.38"></script>
-<script src="js/motores/midi-transporte.js?v=15.20.38"></script>
-<script src="js/motores/midi-roll.js?v=15.20.38"></script>
-<script src="js/motores/midi-exporta.js?v=15.20.38"></script>
-<script src="js/motores/midi-transcripcion.js?v=15.20.38"></script>
-<script src="js/motores/midi-ui.js?v=15.20.38"></script>
-  <script src="js/motores/ruido.js?v=15.20.38"></script>
-<script src="js/motores/editor-musical-modelo.js?v=15.20.38"></script>
-<script src="js/motores/editor-musical-motor.js?v=15.20.38"></script>
-<script src="js/motores/time-stretch.js?v=15.20.38"></script>
-<script src="js/motores/editor-musical-persistencia.js?v=15.20.38"></script>
-<script src="js/motores/aup3-sqlite.js?v=15.20.38"></script>
-<script src="js/motores/editor-aup3.js?v=15.20.38"></script>
-<script src="js/editor-musical-ui.js?v=15.20.38"></script>
+<script src="js/proyecto.js?v=15.20.40"></script>
+<script src="js/motores/audio-nube.js?v=15.20.40"></script>
+<script src="js/memoria.js?v=15.20.40"></script>
+<script src="js/motores/ia.js?v=15.20.40"></script>
+<script src="js/motores/idea.js?v=15.20.40"></script>
+<script src="js/motores/compositor.js?v=15.20.40"></script>
+<script src="js/motores/ia_proveedores.js?v=15.20.40"></script>
+<script src="js/motores/multipista.js?v=15.20.40"></script>
+<script src="js/motores/midi.js?v=15.20.40"></script>
+<script src="js/motores/audio.js?v=15.20.40"></script>
+<script src="js/motores/midi-sonido.js?v=15.20.40"></script>
+<script src="js/motores/midi-transporte.js?v=15.20.40"></script>
+<script src="js/motores/midi-roll.js?v=15.20.40"></script>
+<script src="js/motores/midi-exporta.js?v=15.20.40"></script>
+<script src="js/motores/midi-transcripcion.js?v=15.20.40"></script>
+<script src="js/motores/midi-ui.js?v=15.20.40"></script>
+  <script src="js/motores/ruido.js?v=15.20.40"></script>
+<script src="js/motores/editor-musical-modelo.js?v=15.20.40"></script>
+<script src="js/motores/editor-musical-motor.js?v=15.20.40"></script>
+<script src="js/motores/time-stretch.js?v=15.20.40"></script>
+<script src="js/motores/editor-musical-persistencia.js?v=15.20.40"></script>
+<script src="js/motores/aup3-sqlite.js?v=15.20.40"></script>
+<script src="js/motores/editor-aup3.js?v=15.20.40"></script>
+<script src="js/editor-musical-ui.js?v=15.20.40"></script>
 <!-- Editor profesional: DESPUÉS del interfaz, porque mueve su DOM (#em-raiz)
      a la ventana flotante. No es un editor nuevo. -->
-<script src="js/motores/editor-profesional.js?v=15.20.38"></script>
-<script src="js/compositor-ui.js?v=15.20.38"></script>
+<script src="js/motores/editor-profesional.js?v=15.20.40"></script>
+<script src="js/compositor-ui.js?v=15.20.40"></script>
 <!-- Lector de etiquetas del archivo de audio (ID3, MP4, Vorbis, RIFF).
      Va ANTES del importador: es el ultimo recurso de metadatos y el
      importador lo usa cuando el audio ya esta descargado. -->
-<script src="js/motores/etiquetas-audio.js?v=15.20.38"></script>
-<script src="js/motores/importador-url.js?v=15.20.38"></script>
-<script src="js/app.js?v=15.20.38"></script>
-<script src="js/motores/roles.js?v=15.20.38"></script>
-<script src="js/motores/admin_datos.js?v=15.20.38"></script>
-<script src="js/motores/regulacion.js?v=15.20.38"></script>
-<script src="js/motores/taxonomia.js?v=15.20.38"></script>
-<script src="js/motores/tempo.js?v=15.20.38"></script>
-<script src="js/motores/tonalidad.js?v=15.20.38"></script>
-<script src="js/motores/similitud.js?v=15.20.38"></script>
-<script src="js/motores/reloj.js?v=15.20.38"></script>
-<script src="js/motores/forma_onda.js?v=15.20.38"></script>
-<script src="js/motores/editor.js?v=15.20.38"></script>
-<script src="js/motores/montaje.js?v=15.20.38"></script>
-<script src="js/motores/montaje_audio.js?v=15.20.38"></script>
-<script src="js/motores/fuentes.js?v=15.20.38"></script>
-<script src="js/motores/biblioteca.js?v=15.20.38"></script>
-<script src="js/motores/marcadores.js?v=15.20.38"></script>
-<script src="js/motores/secciones.js?v=15.20.38"></script>
-<script src="js/motores/cortes.js?v=15.20.38"></script>
-<script src="js/motores/ajuste_duracion.js?v=15.20.38"></script>
-<script src="js/motores/versiones.js?v=15.20.38"></script>
-<script src="js/motores/analisis.js?v=15.20.38"></script>
-<script src="js/motores/composicion.js?v=15.20.38"></script>
-<script src="js/motores/cirugia.js?v=15.20.38"></script>
-<script src="js/motores/variaciones.js?v=15.20.38"></script>
-<script src="js/motores/laboratorio.js?v=15.20.38"></script>
-<script src="js/motores/ensayo.js?v=15.20.38"></script>
-<script src="js/motores/adaptacion.js?v=15.20.38"></script>
-<script src="js/motores/validacion.js?v=15.20.38"></script>
-<script src="js/motores/simulacion.js?v=15.20.38"></script>
-<script src="js/motores/coreografia.js?v=15.20.38"></script>
+<script src="js/motores/etiquetas-audio.js?v=15.20.40"></script>
+<script src="js/motores/importador-url.js?v=15.20.40"></script>
+<script src="js/app.js?v=15.20.40"></script>
+<script src="js/motores/roles.js?v=15.20.40"></script>
+<script src="js/motores/admin_datos.js?v=15.20.40"></script>
+<script src="js/motores/regulacion.js?v=15.20.40"></script>
+<script src="js/motores/taxonomia.js?v=15.20.40"></script>
+<script src="js/motores/tempo.js?v=15.20.40"></script>
+<script src="js/motores/tonalidad.js?v=15.20.40"></script>
+<script src="js/motores/similitud.js?v=15.20.40"></script>
+<script src="js/motores/reloj.js?v=15.20.40"></script>
+<script src="js/motores/forma_onda.js?v=15.20.40"></script>
+<script src="js/motores/editor.js?v=15.20.40"></script>
+<script src="js/motores/montaje.js?v=15.20.40"></script>
+<script src="js/motores/montaje_audio.js?v=15.20.40"></script>
+<script src="js/motores/fuentes.js?v=15.20.40"></script>
+<script src="js/motores/biblioteca.js?v=15.20.40"></script>
+<script src="js/motores/marcadores.js?v=15.20.40"></script>
+<script src="js/motores/secciones.js?v=15.20.40"></script>
+<script src="js/motores/cortes.js?v=15.20.40"></script>
+<script src="js/motores/ajuste_duracion.js?v=15.20.40"></script>
+<script src="js/motores/versiones.js?v=15.20.40"></script>
+<script src="js/motores/analisis.js?v=15.20.40"></script>
+<script src="js/motores/composicion.js?v=15.20.40"></script>
+<script src="js/motores/cirugia.js?v=15.20.40"></script>
+<script src="js/motores/variaciones.js?v=15.20.40"></script>
+<script src="js/motores/laboratorio.js?v=15.20.40"></script>
+<script src="js/motores/ensayo.js?v=15.20.40"></script>
+<script src="js/motores/adaptacion.js?v=15.20.40"></script>
+<script src="js/motores/validacion.js?v=15.20.40"></script>
+<script src="js/motores/simulacion.js?v=15.20.40"></script>
+<script src="js/motores/coreografia.js?v=15.20.40"></script>
 <!-- Codificador MP3 (LAME). Va justo antes del motor de exportación,
      que es quien lo necesita para generar el audio final. -->
-<script src="js/motores/lame.min.js?v=15.20.38"></script>
-<script src="js/motores/mapa-energia.js?v=15.20.38"></script>
-<script src="js/motores/exportacion.js?v=15.20.38"></script>
-<script src="js/motores/reproductor.js?v=15.20.38"></script>
-<script src="js/motores/separacion.js?v=15.20.38"></script>
+<script src="js/motores/lame.min.js?v=15.20.40"></script>
+<script src="js/motores/mapa-energia.js?v=15.20.40"></script>
+<script src="js/motores/exportacion.js?v=15.20.40"></script>
+<script src="js/motores/reproductor.js?v=15.20.40"></script>
+<script src="js/motores/separacion.js?v=15.20.40"></script>
 <!-- Aplicación -->
-<script src="js/motores/tema.js?v=15.20.38"></script>
-<script src="js/motores/novedades.js?v=15.20.38"></script>
+<script src="js/motores/tema.js?v=15.20.40"></script>
+<script src="js/motores/novedades.js?v=15.20.40"></script>
 
-<script src="js/pwa.js?v=15.20.38"></script>
+<script src="js/pwa.js?v=15.20.40"></script>
 <script>
 /* ---- Cajón de navegación móvil (solo ≤700px) ----
    Reutiliza #cintura (con todos sus controles cableados) como cajón

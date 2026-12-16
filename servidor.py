@@ -59,6 +59,7 @@ ADMIN (solo sesión admin):
 
 Multiplataforma: Mac, Linux, Windows, Raspberry Pi — solo librería estándar.
 """
+
 import datetime
 import glob
 import hashlib
@@ -73,6 +74,7 @@ import secrets
 import shutil
 import tempfile
 import base64
+
 # `configparser` solo lo usa la autorización de Google Drive (leer y escribir
 # el rclone.conf sin llevarse por delante otros remotos). Es librería estándar:
 # no añade dependencias.
@@ -85,7 +87,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-import socket            # socket.timeout: el tiempo agotado del generador de audio
+import socket  # socket.timeout: el tiempo agotado del generador de audio
 from concurrent.futures import ThreadPoolExecutor
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
@@ -122,7 +124,7 @@ if os.path.isdir(CARPETA_MOTOR) and CARPETA_MOTOR not in sys.path:
 # identificador responde que no está disponible en lugar de romperse.
 try:
     import identificacion_audio as _ident
-except Exception:          # pragma: no cover - sólo si falta el fichero
+except Exception:  # pragma: no cover - sólo si falta el fichero
     _ident = None
 
 # Carpeta de DATOS. En el Mac vale lo mismo que la del programa; en la
@@ -135,7 +137,7 @@ try:
     if not os.path.isdir(DATOS):
         os.makedirs(DATOS, exist_ok=True)
     try:
-        os.chmod(DATOS, 0o700)      # aquí hay contraseñas y claves
+        os.chmod(DATOS, 0o700)  # aquí hay contraseñas y claves
     except OSError:
         pass
 except OSError:
@@ -205,6 +207,12 @@ ARCHIVO_IA_GROQ = _d("ia_groq.key")
 # datos/, permisos 0600, leída en cada llamada (sin reinicio) y prohibida
 # para el HTTP (NUNCA_SERVIR). Su valor nunca sale por ningún endpoint.
 ARCHIVO_IA_NVIDIA = _d("ia_nvidia.key")
+# Clave de Runcomputer (v15.20.39). Mismo patrón: SOLO en datos/, 0600,
+# leída en cada llamada (sin reinicio) y prohibida para el HTTP.
+ARCHIVO_IA_RUNCOMPUTER = _d("ia_runcomputer.key")
+# Clave de FreeInference (v15.20.40). Mismo patrón: SOLO en datos/, 0600,
+# leída en cada llamada y prohibida para el HTTP.
+ARCHIVO_IA_FREEINFERENCE = _d("ia_freeinference.key")
 # IA en tiempo real (Administración): estado VERIFICADO de cada modelo.
 # Contiene fechas y causas, nunca credenciales. Se sirve por su endpoint de
 # administrador; igualmente va en NUNCA_SERVIR por si acaso.
@@ -259,22 +267,22 @@ RUTA_AUDIO_NUBE = _d("audio_nube")
 # Tope razonable por archivo: cubre una canción larga en MP3/WAV sin llenar la
 # Raspberry. El audio de vídeo no entra aquí.
 MAX_AUDIO_NUBE = 64 * 1024 * 1024
-MAX_MIS_PROYECTOS = 50          # por usuario, para que no crezca sin fin
-TIMEOUT = 12          # segundos por descarga
-MAX_PAGINA = 3 * 1024 * 1024       # 3 MB para páginas HTML
-MAX_ARCHIVO = 15 * 1024 * 1024     # 15 MB para PDFs/docx
-MAX_LOTE = 24          # tope de ítems por consulta
+MAX_MIS_PROYECTOS = 50  # por usuario, para que no crezca sin fin
+TIMEOUT = 12  # segundos por descarga
+MAX_PAGINA = 3 * 1024 * 1024  # 3 MB para páginas HTML
+MAX_ARCHIVO = 15 * 1024 * 1024  # 15 MB para PDFs/docx
+MAX_LOTE = 24  # tope de ítems por consulta
 MAX_HILOS = 6
-MAX_PROYECTO = 4 * 1024 * 1024     # 4 MB por proyecto compartido
+MAX_PROYECTO = 4 * 1024 * 1024  # 4 MB por proyecto compartido
 # --- ruta de cómputo (J16) -------------------------------------------------
 # El WAV que se manda a /api/computo/analisis se analiza y se TIRA: no se
 # guarda. 48 MB caben un tema de competición de 4 minutos en estéreo 44,1 kHz
 # (≈42 MB); para más, el cliente puede mandar solo el canal 0 (mono), que es
 # el único que el análisis usa.
 MAX_AUDIO = 48 * 1024 * 1024
-COMPUTO_TIMEOUT_S = 120             # segundos por análisis
+COMPUTO_TIMEOUT_S = 120  # segundos por análisis
 RUTA_COMPUTO = os.path.join(BASE, "herramientas", "computo_analisis.js")
-SAL_ITER = 200_000     # PBKDF2
+SAL_ITER = 200_000  # PBKDF2
 SES_DIAS = 30
 COOKIE = "mds_sesion"
 BLOQUEO_FALLOS = 10
@@ -282,34 +290,53 @@ BLOQUEO_SEGUNDOS = 120
 
 # Dominios oficiales a los que se puede consultar (nada más).
 HOSTS_OK = {
-    "fep.es", "www.fep.es",
-    "worldskate.org", "www.worldskate.org",
-    "sk8info.org.au", "www.sk8info.org.au",
-    "fcpatinatge.cat", "www.fcpatinatge.cat",
-    "fcpatinaje.org", "www.fcpatinaje.org",
-    "fpcv.es", "www.fpcv.es",
+    "fep.es",
+    "www.fep.es",
+    "worldskate.org",
+    "www.worldskate.org",
+    "sk8info.org.au",
+    "www.sk8info.org.au",
+    "fcpatinatge.cat",
+    "www.fcpatinatge.cat",
+    "fcpatinaje.org",
+    "www.fcpatinaje.org",
+    "fpcv.es",
+    "www.fpcv.es",
 }
 # Dominios de IA (separados de las fuentes oficiales).
-HOSTS_IA = {"api.groq.com", "vireonix.ai", "www.vireonix.ai",
-            # Audio con IA externa (Compositor): solo este dominio, y solo se
-            # alcanza si el administrador ha puesto la clave. Sin ella el
-            # endpoint ni siquiera intenta salir.
-            "api.stability.ai",
-            # FreeLLMAPI: router LOCAL (el de la misma máquina que corre
-            # este servidor). La URL la fija el administrador en config
-            # («ia.freellmapi_url») y solo se aceptan estos hosts para
-            # que la allowlist siga cerrando la puerta a lo demás.
-            "127.0.0.1", "localhost",
-            # FreeLLMAPI como app independiente de Home Assistant
-            # (local_freellmapi): el nombre que el DNS interno de contenedores
-            # resuelve hasta su IP privada. Su puerto 3001 NO está publicado,
-            # así que solo es alcanzable desde las otras apps de la red interna,
-            # nunca desde la LAN ni desde Internet.
-            "local-freellmapi",
-            # NVIDIA (Step 5 Preview): generación de texto por API
-            # OpenAI-compatible. Sin esta línea la allowlist corta la llamada
-            # ANTES de salir, igual que con los demás proveedores.
-            "integrate.api.nvidia.com"}
+HOSTS_IA = {
+    "api.groq.com",
+    "vireonix.ai",
+    "www.vireonix.ai",
+    # Audio con IA externa (Compositor): solo este dominio, y solo se
+    # alcanza si el administrador ha puesto la clave. Sin ella el
+    # endpoint ni siquiera intenta salir.
+    "api.stability.ai",
+    # FreeLLMAPI: router LOCAL (el de la misma máquina que corre
+    # este servidor). La URL la fija el administrador en config
+    # («ia.freellmapi_url») y solo se aceptan estos hosts para
+    # que la allowlist siga cerrando la puerta a lo demás.
+    "127.0.0.1",
+    "localhost",
+    # FreeLLMAPI como app independiente de Home Assistant
+    # (local_freellmapi): el nombre que el DNS interno de contenedores
+    # resuelve hasta su IP privada. Su puerto 3001 NO está publicado,
+    # así que solo es alcanzable desde las otras apps de la red interna,
+    # nunca desde la LAN ni desde Internet.
+    "local-freellmapi",
+    # NVIDIA (Step 5 Preview): generación de texto por API
+    # OpenAI-compatible. Sin esta línea la allowlist corta la llamada
+    # ANTES de salir, igual que con los demás proveedores.
+    "integrate.api.nvidia.com",
+    # Runcomputer (v15.20.39): API OpenAI-compatible; aquí solo se
+    # usan sus modelos GRATUITOS (deepseek-v4.1-flash-1017 y
+    # subq-savant-1.4-free). La clave va en datos/ia_runcomputer.key.
+    "api.runcomputer.id",
+    # FreeInference (v15.20.40): OpenAI-compatible. Su Cloudflare exige
+    # User-Agent de NAVEGADOR (con el de Python responde 403/1010). La
+    # clave va en datos/ia_freeinference.key.
+    "freeinference.org",
+}
 # Dominios de la BIBLIOTECA (también separados).
 #
 # Van aparte de HOSTS_OK a propósito. La allowlist de fuentes oficiales es corta
@@ -333,7 +360,7 @@ GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 # admite instrumental y duración en segundos, y devuelve audio ya codificado.
 URL_IA_AUDIO = "https://api.stability.ai/v2beta/audio/stable-audio-2.0/text-to-audio"
 IA_AUDIO_MODELO = "stable-audio-2.0"
-IA_AUDIO_DURACION_MAX = 190        # s: tope del propio modelo
+IA_AUDIO_DURACION_MAX = 190  # s: tope del propio modelo
 
 # Mensajes que el SERVIDOR manda al navegador, en los cuatro idiomas de la
 # app. Los escribe el servidor (no el diccionario del front), así que la
@@ -817,6 +844,30 @@ MSG_API = {
         "ca": "sense clau de NVIDIA (falta ia_nvidia.key)",
         "eu": "NVIDIAren giltzik ez (ia_nvidia.key falta)",
         "gl": "sen clave de NVIDIA (falta ia_nvidia.key)",
+    },
+    "ia_no_hay_runcomputer": {
+        "es": "no hay clave de Runcomputer (falta ia_runcomputer.key)",
+        "ca": "no hi ha clau de Runcomputer (falta ia_runcomputer.key)",
+        "eu": "ez dago Runcomputer giltzarik (ia_runcomputer.key falta)",
+        "gl": "non hai clave de Runcomputer (falta ia_runcomputer.key)",
+    },
+    "ia_sin_runcomputer": {
+        "es": "sin clave de Runcomputer (falta ia_runcomputer.key)",
+        "ca": "sense clau de Runcomputer (falta ia_runcomputer.key)",
+        "eu": "Runcomputerren giltzik ez (ia_runcomputer.key falta)",
+        "gl": "sen clave de Runcomputer (falta ia_runcomputer.key)",
+    },
+    "ia_no_hay_freeinference": {
+        "es": "no hay clave de FreeInference (falta ia_freeinference.key)",
+        "ca": "no hi ha clau de FreeInference (falta ia_freeinference.key)",
+        "eu": "ez dago FreeInference giltzarik (ia_freeinference.key falta)",
+        "gl": "non hai clave de FreeInference (falta ia_freeinference.key)",
+    },
+    "ia_sin_freeinference": {
+        "es": "sin clave de FreeInference (falta ia_freeinference.key)",
+        "ca": "sense clau de FreeInference (falta ia_freeinference.key)",
+        "eu": "FreeInferenceren giltzik ez (ia_freeinference.key falta)",
+        "gl": "sen clave de FreeInference (falta ia_freeinference.key)",
     },
     "ia_nvidia_resp": {
         "es": "sin respuesta de NVIDIA (%s)",
@@ -1605,10 +1656,10 @@ MSG_API = {
         "gl": "operación non coñecida: usa SAVE, LIST, LOAD ou DELETE",
     },
     "ia_proveedor_desconocido": {
-        "es": "proveedor desconocido (auto|opencode|freellmapi|groq|vireonix|nvidia)",
-        "ca": "proveïdor desconegut (auto|opencode|freellmapi|groq|vireonix|nvidia)",
-        "eu": "hornitzaile ezezaguna (auto|opencode|freellmapi|groq|vireonix|nvidia)",
-        "gl": "provedor descoñecido (auto|opencode|freellmapi|groq|vireonix|nvidia)",
+        "es": "proveedor desconocido (auto|opencode|freellmapi|groq|vireonix|nvidia|runcomputer|freeinference)",
+        "ca": "proveïdor desconegut (auto|opencode|freellmapi|groq|vireonix|nvidia|runcomputer|freeinference)",
+        "eu": "hornitzaile ezezaguna (auto|opencode|freellmapi|groq|vireonix|nvidia|runcomputer|freeinference)",
+        "gl": "provedor descoñecido (auto|opencode|freellmapi|groq|vireonix|nvidia|runcomputer|freeinference)",
     },
     "subir_proyecto_grande": {
         "es": "proyecto demasiado grande",
@@ -1648,6 +1699,7 @@ MSG_API = {
     },
 }
 
+
 def _msg(clave, cabeceras=None, *args):
     """Un mensaje del generador de audio, en el idioma de quien mira.
 
@@ -1659,7 +1711,9 @@ def _msg(clave, cabeceras=None, *args):
     if planta is None:
         planta = (MSG_API.get(clave) or {}).get("es", clave)
     return (planta % args) if args else planta
-IA_AUDIO_BYTES_MAX = 60 * 1024 * 1024   # techo por si el proveedor se desmadra
+
+
+IA_AUDIO_BYTES_MAX = 60 * 1024 * 1024  # techo por si el proveedor se desmadra
 ARCHIVO_BIBLIOTECA = _d("biblioteca_fuentes.json")
 # Tope de la respuesta del catálogo. Un catálogo son nombres e identificadores:
 # con 2 MB hay espacio para cientos de miles de piezas. Si una fuente contesta
@@ -1719,6 +1773,7 @@ def _temporales_limpiar():
     """
     import glob as _glob
     import tempfile as _tf
+
     try:
         base = _tf.gettempdir()
     except Exception:
@@ -1780,8 +1835,7 @@ def _jobs_limpiar():
         caducados = []
         for k, j in _JOBS_IMPORTAR.items():
             if j.get("estado") == "descargando":
-                callado = ahora - max(j.get("latido", 0) or 0,
-                                      j.get("creado", 0) or 0)
+                callado = ahora - max(j.get("latido", 0) or 0, j.get("creado", 0) or 0)
                 if callado > _JOB_ABANDONADO_SEG:
                     caducados.append(k)
             elif ahora - j.get("creado", ahora) > _JOB_TTL_SEG:
@@ -1823,47 +1877,76 @@ def _error_importar(e, para_video=False):
     # mensaje genérico.
     if "private" in bajo and "video" in bajo:
         return "Ese vídeo es privado: no se puede abrir."
-    if "unavailable" in bajo or "has been removed" in bajo \
-            or "does not exist" in bajo or "no longer available" in bajo:
+    if (
+        "unavailable" in bajo
+        or "has been removed" in bajo
+        or "does not exist" in bajo
+        or "no longer available" in bajo
+    ):
         if "video" in bajo or "vídeo" in bajo:
-            return "Ese vídeo ya no está disponible. Puede que se haya borrado " \
-                   "o que la dirección sea incorrecta."
+            return (
+                "Ese vídeo ya no está disponible. Puede que se haya borrado "
+                "o que la dirección sea incorrecta."
+            )
         return "Esa página ya no está disponible."
-    if "confirm your age" in bajo or "age-restricted" in bajo \
-            or "age restricted" in bajo:
+    if (
+        "confirm your age" in bajo
+        or "age-restricted" in bajo
+        or "age restricted" in bajo
+    ):
         return "Ese vídeo está restringido por edad."
     if "not available in your country" in bajo or "geo" in bajo and "restrict" in bajo:
         return "Ese vídeo no está disponible en este país."
-    if "ip address is blocked" in bajo or "ip address is banned" in bajo \
-            or "blocked from accessing" in bajo or "rate limit" in bajo:
-        return "Esa red social está bloqueando la dirección IP de este " \
-               "servidor, así que no se puede leer la publicación desde " \
-               "aquí. Prueba con otro enlace."
-    if "logged-in" in bajo or "log in" in bajo or "sign in" in bajo \
-            or "cookies" in bajo or "login required" in bajo:
-        return "La plataforma pide iniciar sesión para ver ese contenido. " \
-               "Desde aquí no se puede, así que prueba con otro enlace."
+    if (
+        "ip address is blocked" in bajo
+        or "ip address is banned" in bajo
+        or "blocked from accessing" in bajo
+        or "rate limit" in bajo
+    ):
+        return (
+            "Esa red social está bloqueando la dirección IP de este "
+            "servidor, así que no se puede leer la publicación desde "
+            "aquí. Prueba con otro enlace."
+        )
+    if (
+        "logged-in" in bajo
+        or "log in" in bajo
+        or "sign in" in bajo
+        or "cookies" in bajo
+        or "login required" in bajo
+    ):
+        return (
+            "La plataforma pide iniciar sesión para ver ese contenido. "
+            "Desde aquí no se puede, así que prueba con otro enlace."
+        )
     if "unsupported url" in bajo or "no suitable extractor" in bajo:
         return "Esa página no es de las que esta herramienta sabe leer."
     if "404" in bajo or "not found" in bajo:
         return "No se encuentra ese vídeo. Comprueba que la dirección sea correcta."
     if "timed out" in bajo or "timeout" in bajo:
         return "Se agotó el tiempo esperando a la plataforma. Prueba otra vez."
-    if "requested format" in bajo or "no video formats" in bajo \
-            or "unable to extract" in bajo or "no formats found" in bajo:
+    if (
+        "requested format" in bajo
+        or "no video formats" in bajo
+        or "unable to extract" in bajo
+        or "no formats found" in bajo
+    ):
         if para_video:
-            return ("Esa página no ofrece ningún formato de vídeo que se pueda "
-                    "bajar. Lo que hay no se puede usar como vídeo con sonido.")
+            return (
+                "Esa página no ofrece ningún formato de vídeo que se pueda "
+                "bajar. Lo que hay no se puede usar como vídeo con sonido."
+            )
         return "De esa página no se ha podido sacar ningún audio."
     if "drm" in bajo or "protected" in bajo:
         return "Ese vídeo está protegido y no se puede leer."
     # Vídeo: la imagen y el sonido llevan por separado y hace falta unirlos.
     # Sin FFmpeg no se puede, y eso hay que decirlo en español y sin llaves,
     # que es justo lo que el usuario no estaba viendo.
-    if "ffmpeg is not installed" in bajo \
-            or "merging of multiple formats" in bajo:
-        return "Para bajar el vídeo hay que unir la imagen y el sonido, y este " \
-               "servidor no tiene FFmpeg. El audio sí se puede bajar sin problema."
+    if "ffmpeg is not installed" in bajo or "merging of multiple formats" in bajo:
+        return (
+            "Para bajar el vídeo hay que unir la imagen y el sonido, y este "
+            "servidor no tiene FFmpeg. El audio sí se puede bajar sin problema."
+        )
     if "403" in bajo or "forbidden" in bajo:
         return "La plataforma no ha dejado descargar ese vídeo."
     return "No se ha podido obtener el audio de esa página."
@@ -1946,7 +2029,7 @@ def _ip_privada(host):
             return True
         if a == 192 and b == 168:
             return True
-        if a == 169 and b == 254:       # metadatos del proveedor de la nube
+        if a == 169 and b == 254:  # metadatos del proveedor de la nube
             return True
     return False
 
@@ -1966,6 +2049,7 @@ def _host_resuelve_a_red_interna(h):
     él. Bloquear aquí solo ocultaría el fallo real.
     """
     import socket as _socket
+
     try:
         infos = _socket.getaddrinfo(h, None)
     except Exception:
@@ -2003,7 +2087,7 @@ class _RedirAcotada(urllib.request.HTTPRedirectHandler):
         if host in self._hosts:
             return True
         for permitido in self._hosts:
-            if host.endswith('.' + permitido):
+            if host.endswith("." + permitido):
                 return True
         return False
 
@@ -2011,7 +2095,8 @@ class _RedirAcotada(urllib.request.HTTPRedirectHandler):
         destino = (urllib.parse.urlparse(newurl).hostname or "").lower()
         if not self._es_subdominio_permitido(destino) or _ip_privada(destino):
             raise urllib.error.HTTPError(
-                newurl, code, "redirección a un destino no permitido", headers, fp)
+                newurl, code, "redirección a un destino no permitido", headers, fp
+            )
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -2021,7 +2106,7 @@ def _host_propio(host):
         return False
     if host in ("localhost", "127.0.0.1", "[::1]"):
         return True
-    dominio = (config_leer().get("url_publica") or "")
+    dominio = config_leer().get("url_publica") or ""
     if not dominio:
         return False
     return host in (urllib.parse.urlparse(dominio).hostname or "").lower()
@@ -2033,11 +2118,11 @@ def _host_propio(host):
 # aparece en versiones antiguas.
 _PATRONES_CONFIRM_DRIVE = (
     re.compile(rb'name="confirm"\s+value="([^"]+)"'),
-    re.compile(rb'name=\'confirm\'\s+value=\'([^\']+)\''),
+    re.compile(rb"name=\'confirm\'\s+value=\'([^\']+)\'"),
     # `&confirm=` tal cual, o escapado como manda el HTML dentro de un atributo
     # (`&amp;confirm=`): los enlaces y las action de formulario de Drive van
     # escapados, y antes no se reconocía, así que la descarga no se reintenta.
-    re.compile(rb'(?:[?&]|amp;)confirm=([A-Za-z0-9_.-]+)'),
+    re.compile(rb"(?:[?&]|amp;)confirm=([A-Za-z0-9_.-]+)"),
     re.compile(rb'"confirm"\s*:\s*"([^"]+)"'),
 )
 
@@ -2073,30 +2158,95 @@ VIREONIX_URL = "https://vireonix.ai/v1/chat/completions"
 NVIDIA_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
 NVIDIA_MODELO = "stepfun-ai/step-5-preview"
 
+# Runcomputer (v15.20.39): API OpenAI-compatible con modelos GRATUITOS.
+# Solo se usan los dos de coste 0 declarado por el proveedor:
+#   · deepseek-v4.1-flash-1017  → texto general (visión y tools incluidos)
+#   · subq-savant-1.4-free      → contextos enormes (4M de tokens)
+# La clave va en datos/ia_runcomputer.key; sin ella la fuente queda NO
+# disponible y «auto» ni siquiera la considera.
+RUNCOMPUTER_URL = "https://api.runcomputer.id/v1/chat/completions"
+RUNCOMPUTER_MODELO = "deepseek-v4.1-flash-1017"
+RUNCOMPUTER_MODELO_LARGO = "subq-savant-1.4-free"
+
+# FreeInference (v15.20.40): OpenAI-compatible. Modelo GLM-5.3 Flash
+# (1M de contexto, texto + imagen). Su Cloudflare bloquea el User-Agent de
+# Python: TODA petición (catálogo incluido) lleva el de un navegador.
+FREEINFERENCE_URL = "https://freeinference.org/v1/chat/completions"
+FREEINFERENCE_MODELO = "glm-5.3-flash"
+FREEINFERENCE_UA = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+    "AppleWebKit/605.1.15 (KHTML, like Gecko) "
+    "Version/17.0 Safari/605.1.15"
+)
+
 # Ficheros de gestión (nunca se sirven).
 
-EXT_OK = {".html", ".js", ".mjs", ".css", ".json", ".txt", ".md", ".png", ".jpg",
-          ".jpeg", ".gif", ".svg", ".ico", ".pdf", ".wav", ".mp3",
-          ".webmanifest", ".bin"}
-NUNCA_SERVIR = {"acceso.json", "servidor.py", "ia_groq.key",
-                "ia_nvidia.key",
-                "freellmapi.token", "ia_audio.key", "ia_tiempo_real.json",
-                "ia_estado_fuentes.json", "ia_usuarios.json",
-                "ia_admin_log.jsonl", "free_prueba.json",
-                "recuperaciones.json", "oidc.json", "oidc_pruebas.json",
-                "claves_pro.json", "config.json", "uso_ia.jsonl",
-                "pro_solicitudes.json", "smtp.json", "usuarios.json",
-                "proyectos_usuarios.json", "audio_nube.json",
-                # copias de seguridad: la clave de cifrado y el historial
-                # nunca salen del servidor
-                "backup.py", "backup_clave.key", "backup_log.json",
-                # segunda barrera (la primera es no servir `datos/` nunca):
-                # credenciales de administración del router, sesiones vivas,
-                # tokens de Drive y configuración de rclone
-                "flm_admin.json", "sesiones.json", "drive_token.json",
-                "drive_cliente.json", "rclone.conf", "servidor.log",
-                "freellmapi.log", "bootstrap.json", "flm_pruebas.json",
-                ".encryption-key", "flm_arranque.py", "flm_admin.py"}
+EXT_OK = {
+    ".html",
+    ".js",
+    ".mjs",
+    ".css",
+    ".json",
+    ".txt",
+    ".md",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".svg",
+    ".ico",
+    ".pdf",
+    ".wav",
+    ".mp3",
+    ".webmanifest",
+    ".bin",
+}
+NUNCA_SERVIR = {
+    "acceso.json",
+    "servidor.py",
+    "ia_groq.key",
+    "ia_nvidia.key",
+    "ia_runcomputer.key",
+    "ia_freeinference.key",
+    "freellmapi.token",
+    "ia_audio.key",
+    "ia_tiempo_real.json",
+    "ia_estado_fuentes.json",
+    "ia_usuarios.json",
+    "ia_admin_log.jsonl",
+    "free_prueba.json",
+    "recuperaciones.json",
+    "oidc.json",
+    "oidc_pruebas.json",
+    "claves_pro.json",
+    "config.json",
+    "uso_ia.jsonl",
+    "pro_solicitudes.json",
+    "smtp.json",
+    "usuarios.json",
+    "proyectos_usuarios.json",
+    "audio_nube.json",
+    # copias de seguridad: la clave de cifrado y el historial
+    # nunca salen del servidor
+    "backup.py",
+    "backup_clave.key",
+    "backup_log.json",
+    # segunda barrera (la primera es no servir `datos/` nunca):
+    # credenciales de administración del router, sesiones vivas,
+    # tokens de Drive y configuración de rclone
+    "flm_admin.json",
+    "sesiones.json",
+    "drive_token.json",
+    "drive_cliente.json",
+    "rclone.conf",
+    "servidor.log",
+    "freellmapi.log",
+    "bootstrap.json",
+    "flm_pruebas.json",
+    ".encryption-key",
+    "flm_arranque.py",
+    "flm_admin.py",
+}
 
 CONFIG_POR_DEFECTO = {
     # ---------------- IA: control global, individual y límites ----------------
@@ -2107,15 +2257,15 @@ CONFIG_POR_DEFECTO = {
     # Proveedor global: auto | groq | vireonix | freellmapi | nvidia | ninguna.
     # Si es uno concreto, el servidor lo aplica a TODAS las funciones, las
     # pida quien las pida: ningún módulo puede salírselo.
-    "ia_proveedor_defecto": "auto",   # auto | groq | vireonix | freellmapi
-                                      # | nvidia | ninguna
+    "ia_proveedor_defecto": "auto",  # auto | groq | vireonix | freellmapi
+    # | nvidia | ninguna
     # Límites por usuario (0 = sin límite). Se cuentan en el servidor, antes
     # de llamar al proveedor, y se registra el rechazo con su motivo.
     "ia_limite_min": 10,
     "ia_limite_hora": 100,
     "ia_limite_dia": 400,
-    "ia_limite_tokens_dia": 0,        # 0 = sin límite (muchos proveedores no
-                                      # informan de tokens)
+    "ia_limite_tokens_dia": 0,  # 0 = sin límite (muchos proveedores no
+    # informan de tokens)
     # Alertas: pico de peticiones en 10 min por usuario. El bloqueo automático
     # está APAGADO a propósito (evita falsos positivos); el administrador decide.
     "ia_alerta_pico": 25,
@@ -2136,7 +2286,7 @@ CONFIG_POR_DEFECTO = {
     "free_reenvio_seg": 60,
     "free_envios_hora": 5,
     "pro_precio": "15 €/año",
-    "bizum_telefono": "",             # solo se muestra en el flujo Pro
+    "bizum_telefono": "",  # solo se muestra en el flujo Pro
     # Importador de audio desde URL (YouTube y compañía, vía yt-dlp).
     #
     # `importar_url_solo_admin` está APAGADO a propósito: mientras esté en
@@ -2173,7 +2323,7 @@ CONFIG_POR_DEFECTO = {
         "SkateDS guarda lo necesario para que la aplicación funcione: tu usuario, tu correo, tu contraseña (guardada como hash con salt, nunca en claro), el idioma y el rol de la cuenta, tus proyectos y músicas, el registro de uso de la IA (qué función usaste y cuándo, nunca el contenido completo de tus peticiones), y las sesiones abiertas. La prueba gratuita guarda además el correo, un identificador del dispositivo y una IP resumida, solo para evitar abusos. No se recogen datos con fines comerciales ni de publicidad.\n"
         "\n"
         "2. Quién más trata tus datos.\n"
-        "SkateDS no vende datos ni los cede a terceros con ánimo de lucro. Para poder funcionar, algunos proveedores tratan los datos imprescindibles: OuiHeberg (alojamiento del servidor, donde se guardan los archivos), Google (inicio de sesión con cuenta Google, si lo usas, y Google Drive para las copias de seguridad, si el administrador las activa), el servicio de correo (Gmail) que envía los códigos de verificación y las claves Pro, y —solo si el administrador configura un proveedor de IA— el proveedor elegido (por ejemplo NVIDIA, Groq o Vireonix), que recibe únicamente el texto de la petición que tú hagas. Puedes consultar en todo momento qué proveedores hay activos en el panel de administración.\n"
+        "SkateDS no vende datos ni los cede a terceros con ánimo de lucro. Para poder funcionar, algunos proveedores tratan los datos imprescindibles: OuiHeberg (alojamiento del servidor, donde se guardan los archivos), Google (inicio de sesión con cuenta Google, si lo usas, y Google Drive para las copias de seguridad, si el administrador las activa), el servicio de correo (Gmail) que envía los códigos de verificación y las claves Pro, y —solo si el administrador configura un proveedor de IA— el proveedor elegido (por ejemplo NVIDIA, Groq, Vireonix, Runcomputer o FreeInference), que recibe únicamente el texto de la petición que tú hagas. Puedes consultar en todo momento qué proveedores hay activos en el panel de administración.\n"
         "\n"
         "3. Tus derechos y cómo ejercerlos.\n"
         "Puedes pedir el acceso, la corrección, la supresión, la oposición, la limitación o la portabilidad de tus datos escribiendo al administrador de la aplicación; no hace falta ningún formulario. Lo que ocurre entonces, dicho con claridad: el administrador puede borrar tu cuenta desde el panel (Administración → Usuarios). Las cuentas creadas por correo sin contraseña se bloquean en lugar de borrarse, y tus proyectos guardados no se borran automáticamente con la cuenta: puedes pedir que se borren también. SkateDS no dispone todavía de un borrado automático desde la propia cuenta: es una gestión que hace el administrador.\n"
@@ -2189,15 +2339,15 @@ CONFIG_POR_DEFECTO = {
     # Copias de seguridad (ver backup.py). Apagadas hasta que el admin las active.
     "backup": {
         "activo": False,
-        "destino": "",          # p. ej. "gdrive:mds-backups-musicdetectstudio"
+        "destino": "",  # p. ej. "gdrive:mds-backups-musicdetectstudio"
         "cadencia_horas": 168,  # 168 = una vez por semana
-        "retener": 7,           # copias que se quedan en la nube
-        "cifrar": True,         # los secretos van cifrados aparte
+        "retener": 7,  # copias que se quedan en la nube
+        "cifrar": True,  # los secretos van cifrados aparte
         "timeout_s": 300,
     },
 }
 
-SESIONES = {}           # token -> {"caduca": epoch, "rol": str, "usuario": str}
+SESIONES = {}  # token -> {"caduca": epoch, "rol": str, "usuario": str}
 _SESION_LOCK = threading.Lock()
 _FALLOS = {"n": 0, "hasta": 0.0}
 _FALLOS_LOCK = threading.Lock()
@@ -2207,6 +2357,7 @@ def _contexto_ssl():
     """Contexto TLS verificado (nunca desactivamos la verificación)."""
     try:
         import certifi  # type: ignore
+
         return ssl.create_default_context(cafile=certifi.where())
     except Exception:
         pass
@@ -2269,7 +2420,7 @@ def _der_tlv(d, i):
     i += 1
     if largo & 0x80:
         cuantos = largo & 0x7F
-        largo = int.from_bytes(d[i:i + cuantos], "big")
+        largo = int.from_bytes(d[i : i + cuantos], "big")
         i += cuantos
     fin = i + largo
     return etiqueta, i, fin, fin
@@ -2284,7 +2435,7 @@ def _fechas_der(d):
                 etiqueta, ini, f, siguiente = _der_tlv(d, i)
             except IndexError:
                 return
-            if etiqueta == 0x30:            # SEQUENCE: se mira dentro
+            if etiqueta == 0x30:  # SEQUENCE: se mira dentro
                 recorre(ini, f)
             elif etiqueta in (0x17, 0x18):  # UTCTime / GeneralizedTime
                 fechas.append(d[ini:f].decode("ascii", "replace"))
@@ -2302,6 +2453,7 @@ def _fecha_der_texto(texto):
     """'260304053324Z' o '20260304053324Z' -> datetime, o None."""
     try:
         import datetime
+
         limpio = texto.strip().rstrip("Z")
         if "T" in limpio or len(limpio) == 14:
             return datetime.datetime.strptime(limpio, "%Y%m%d%H%M%S")
@@ -2327,12 +2479,20 @@ def estado_certificado(cabeceras=None):
     for carpeta in carpetas_tls():
         rutas.append(os.path.join(carpeta, "fullchain.pem"))
 
-    info = {"configurado": False, "ruta": "", "caduca": "", "dias": None,
-            "vigente": False, "dominios": [], "aviso": "", "modo": "",
-            # Con que el proxy diga «https» ya sabemos que el TLS no está en el
-            # contenedor. El dominio es un extra: puede no venir en la cabecera.
-            "detras_de_proxy": proto == "https",
-            "dominio_publico": host}
+    info = {
+        "configurado": False,
+        "ruta": "",
+        "caduca": "",
+        "dias": None,
+        "vigente": False,
+        "dominios": [],
+        "aviso": "",
+        "modo": "",
+        # Con que el proxy diga «https» ya sabemos que el TLS no está en el
+        # contenedor. El dominio es un extra: puede no venir en la cabecera.
+        "detras_de_proxy": proto == "https",
+        "dominio_publico": host,
+    }
     elegida = ""
     for ruta in rutas:
         if os.path.isfile(ruta):
@@ -2346,9 +2506,11 @@ def estado_certificado(cabeceras=None):
             info["configurado"] = True
             info["vigente"] = True
             info["modo"] = "proxy"
-            info["aviso"] = ("El HTTPS lo gestiona el proxy del alojamiento "
-                             "(Let's Encrypt, renovación automática). No hace "
-                             "falta un certificado dentro del contenedor.")
+            info["aviso"] = (
+                "El HTTPS lo gestiona el proxy del alojamiento "
+                "(Let's Encrypt, renovación automática). No hace "
+                "falta un certificado dentro del contenedor."
+            )
         else:
             info["modo"] = "ninguno"
             info["aviso"] = "No hay certificado: la app solo se abre dentro de casa."
@@ -2360,8 +2522,9 @@ def estado_certificado(cabeceras=None):
     try:
         with open(elegida, "rb") as f:
             crudo = f.read()
-        m = re.search(rb"-----BEGIN CERTIFICATE-----(.+?)-----END CERTIFICATE-----",
-                      crudo, re.S)
+        m = re.search(
+            rb"-----BEGIN CERTIFICATE-----(.+?)-----END CERTIFICATE-----", crudo, re.S
+        )
         if not m:
             info["aviso"] = "El archivo de certificado está dañado."
             return info
@@ -2379,29 +2542,36 @@ def estado_certificado(cabeceras=None):
         info["dias"] = dias
         info["vigente"] = dias > 0
         if dias <= 0:
-            info["aviso"] = ("El certificado ha caducado. Avisa a quien gestiona "
-                             "DuckDNS para que lo renueve.")
+            info["aviso"] = (
+                "El certificado ha caducado. Avisa a quien gestiona "
+                "DuckDNS para que lo renueve."
+            )
         elif dias < 20:
-            info["aviso"] = ("Quedan %d días para que caduque. Debería renovarse "
-                             "solo, pero conviene comprobarlo." % dias)
+            info["aviso"] = (
+                "Quedan %d días para que caduque. Debería renovarse "
+                "solo, pero conviene comprobarlo." % dias
+            )
     except Exception as e:
         info["aviso"] = "No se pudo leer el certificado (%s)." % e
 
     # Dominios que cubre: dentro del certificado van como texto plano, así que
     # se buscan en los bytes (no en el archivo, que está en base64).
     try:
-        m = re.search(rb"-----BEGIN CERTIFICATE-----(.+?)-----END CERTIFICATE-----",
-                      crudo, re.S)
+        m = re.search(
+            rb"-----BEGIN CERTIFICATE-----(.+?)-----END CERTIFICATE-----", crudo, re.S
+        )
         if m:
             der = base64.b64decode(re.sub(rb"\s+", b"", m.group(1)))
-            for nombre in re.findall(rb"[a-zA-Z0-9*][a-zA-Z0-9.\-*]{2,}\.[a-zA-Z]{2,}",
-                                     der):
+            for nombre in re.findall(
+                rb"[a-zA-Z0-9*][a-zA-Z0-9.\-*]{2,}\.[a-zA-Z]{2,}", der
+            ):
                 texto_nombre = nombre.decode("ascii", "replace")
                 if texto_nombre not in info["dominios"]:
                     info["dominios"].append(texto_nombre)
     except Exception:
         pass
     return info
+
 
 # ---------------- APIs que siguen abiertas con la prueba caducada ----------------
 # Con la prueba gratuita vencida el usuario no puede trabajar, pero sí debe
@@ -2415,6 +2585,7 @@ LIBERADAS_SIN_PRO = {
 
 
 # ---------------- credenciales admin (hash PBKDF2, nunca en claro) ----------------
+
 
 def leer_acceso():
     try:
@@ -2437,6 +2608,7 @@ def verificar_clave(clave, sal_hex, hash_hex):
 
 
 # ---------------- gestión: config, claves Pro, uso de IA ----------------
+
 
 def config_leer():
     cfg = dict(CONFIG_POR_DEFECTO)
@@ -2478,6 +2650,7 @@ def config_guardar(parcial):
 #
 # Esto no es un almacén de música: es una libreta de direcciones.
 
+
 def biblioteca_config_lista(dic):
     """El registro como LISTA, que es la forma con la que trabaja el cliente.
 
@@ -2515,9 +2688,19 @@ def biblioteca_config_guardar(parcial):
     # `tipo` es de configuración y no de contenido: dice cómo se LEE la fuente
     # (carpeta de Drive o manifiesto JSON). Sin él, toda fuente añadida por el
     # administrador se quedaría como Drive y un manifiesto no se podría declarar.
-    permitidos = {"id", "url", "nombre", "activa", "tipo", "estado",
-                  "ultima_comprobacion", "ultimo_error", "elementos", "nota",
-                  "aporta"}
+    permitidos = {
+        "id",
+        "url",
+        "nombre",
+        "activa",
+        "tipo",
+        "estado",
+        "ultima_comprobacion",
+        "ultimo_error",
+        "elementos",
+        "nota",
+        "aporta",
+    }
     # `quitar` NO borra el registro: lo deja MARCADO como quitado. Hace falta
     # porque las fuentes que trae el código vuelven a aparecer siempre (la
     # lista la pone el código, no el guardado), así que sin esta marca la fila
@@ -2606,29 +2789,35 @@ def clave_pro_buscar(clave):
     solicitudes = pro_leer()
     for i, s in enumerate(solicitudes):
         if str(s.get("clave") or "").strip() == clave:
-            return {"origen": "solicitud", "indice": i,
-                    "clave": clave,
-                    # En la vía en línea la clave existe cuando el pago está
-                    # confirmado. Sin eso, no es activable.
-                    "pagada": s.get("estado") == "pagada",
-                    "revocada": bool(s.get("revocada")),
-                    "dispositivo": s.get("dispositivo") or "",
-                    "activa": s.get("activa") or "",
-                    "email": s.get("email") or "",
-                    "registro": s}
+            return {
+                "origen": "solicitud",
+                "indice": i,
+                "clave": clave,
+                # En la vía en línea la clave existe cuando el pago está
+                # confirmado. Sin eso, no es activable.
+                "pagada": s.get("estado") == "pagada",
+                "revocada": bool(s.get("revocada")),
+                "dispositivo": s.get("dispositivo") or "",
+                "activa": s.get("activa") or "",
+                "email": s.get("email") or "",
+                "registro": s,
+            }
     claves = claves_pro_leer()
     for i, c in enumerate(claves):
         if str(c.get("clave") or "").strip() == clave:
-            return {"origen": "admin", "indice": i,
-                    "clave": clave,
-                    # En la vía manual la clave se crea ya viva: el admin la
-                    # generó precisamente para poder usarla.
-                    "pagada": True,
-                    "revocada": not c.get("activa", True),
-                    "dispositivo": c.get("dispositivo") or "",
-                    "activa": c.get("activa_en") or "",
-                    "email": c.get("email") or "",
-                    "registro": c}
+            return {
+                "origen": "admin",
+                "indice": i,
+                "clave": clave,
+                # En la vía manual la clave se crea ya viva: el admin la
+                # generó precisamente para poder usarla.
+                "pagada": True,
+                "revocada": not c.get("activa", True),
+                "dispositivo": c.get("dispositivo") or "",
+                "activa": c.get("activa_en") or "",
+                "email": c.get("email") or "",
+                "registro": c,
+            }
     return None
 
 
@@ -2674,8 +2863,9 @@ def clave_pro_valida(clave):
     clave = str(clave or "").strip()
     if not clave:
         return False
-    return any(c.get("clave") == clave and c.get("activa", True)
-               for c in claves_pro_leer())
+    return any(
+        c.get("clave") == clave and c.get("activa", True) for c in claves_pro_leer()
+    )
 
 
 def uso_leer(limite=None):
@@ -2737,8 +2927,7 @@ _IA_CONTEO_LOCK = threading.Lock()
 # credenciales: solo plataforma, modelo, ok y motivo.
 # ------------------------------------------------------------------
 ARCHIVO_FLM_PRUEBAS = _d("flm_pruebas.json")
-_FLM_PRUEBA = {"en_curso": False, "hechos": 0, "total": 0, "correctos": 0,
-               "fallos": 0}
+_FLM_PRUEBA = {"en_curso": False, "hechos": 0, "total": 0, "correctos": 0, "fallos": 0}
 
 
 def _ahora_str():
@@ -2793,11 +2982,16 @@ def ia_admin_log(accion, detalle="", admin=""):
     detalle en texto. Se puede consultar desde el panel y sirve para saber
     por qué un usuario dejó de tener IA."""
     try:
-        linea = json.dumps({"ts": time.strftime("%Y-%m-%d %H:%M:%S"),
-                            "epoch": round(time.time(), 3),
-                            "admin": admin or "", "accion": accion,
-                            "detalle": (detalle or "")[:400]},
-                           ensure_ascii=False)
+        linea = json.dumps(
+            {
+                "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "epoch": round(time.time(), 3),
+                "admin": admin or "",
+                "accion": accion,
+                "detalle": (detalle or "")[:400],
+            },
+            ensure_ascii=False,
+        )
         with open(ARCHIVO_IA_ADMIN_LOG, "a", encoding="utf-8") as f:
             f.write(linea + "\n")
     except Exception:
@@ -2826,8 +3020,9 @@ def ia_usuarios_guardar(usuarios):
     try:
         tmp = ARCHIVO_IA_USUARIOS + ".nueva"
         with open(tmp, "w", encoding="utf-8") as f:
-            json.dump({"version": 1, "usuarios": usuarios}, f,
-                      ensure_ascii=False, indent=1)
+            json.dump(
+                {"version": 1, "usuarios": usuarios}, f, ensure_ascii=False, indent=1
+            )
         os.replace(tmp, ARCHIVO_IA_USUARIOS)
         return True
     except Exception:
@@ -2839,8 +3034,12 @@ def ia_permiso_usuario(uid):
     if not uid:
         return True, "", 0, False
     ficha = ia_usuarios_leer().get(uid) or {}
-    return (bool(ficha.get("permitida", True)), ficha.get("motivo") or "",
-            float(ficha.get("desde") or 0), bool(ficha.get("auto")))
+    return (
+        bool(ficha.get("permitida", True)),
+        ficha.get("motivo") or "",
+        float(ficha.get("desde") or 0),
+        bool(ficha.get("auto")),
+    )
 
 
 def ia_fijar_permiso(uid, permitida, motivo="", admin="", auto=False):
@@ -2851,8 +3050,12 @@ def ia_fijar_permiso(uid, permitida, motivo="", admin="", auto=False):
         ia_usuarios_guardar(usuarios)
         ia_admin_log("ia_permiso_si", "usuario %s" % uid, admin)
     else:
-        usuarios[uid] = {"permitida": False, "motivo": (motivo or "")[:200],
-                         "desde": round(time.time(), 3), "auto": bool(auto)}
+        usuarios[uid] = {
+            "permitida": False,
+            "motivo": (motivo or "")[:200],
+            "desde": round(time.time(), 3),
+            "auto": bool(auto),
+        }
         ia_usuarios_guardar(usuarios)
         ia_admin_log("ia_permiso_no", "usuario %s: %s" % (uid, motivo), admin)
     return True
@@ -2894,23 +3097,26 @@ def ia_estado_sesion(ses, cfg=None):
         cfg = config_leer()
     ok, codigo, detalle = ia_acceso(ses, cfg)
     glob = str(cfg.get("ia_proveedor_defecto") or "auto").lower().strip()
-    return {"disponible": ok, "codigo": codigo, "motivo": detalle,
-            "mensaje": IA_MENSAJES.get(codigo, ""),
-            "global_activa": bool(cfg.get("ia_global_activa", True)),
-            "proveedor_global": glob,
-            "proveedor_efectivo": (glob if glob not in ("", "auto") else "auto"),
-            "admin": bool((ses or {}).get("rol") == "admin")}
+    return {
+        "disponible": ok,
+        "codigo": codigo,
+        "motivo": detalle,
+        "mensaje": IA_MENSAJES.get(codigo, ""),
+        "global_activa": bool(cfg.get("ia_global_activa", True)),
+        "proveedor_global": glob,
+        "proveedor_efectivo": (glob if glob not in ("", "auto") else "auto"),
+        "admin": bool((ses or {}).get("rol") == "admin"),
+    }
 
 
 IA_MENSAJES = {
     "anonimo": "Las funciones de IA necesitan una cuenta de usuario. Crea tu "
-               "cuenta gratuita para poder usarlas.",
+    "cuenta gratuita para poder usarlas.",
     "desactivada": "La IA está desactivada en estos momentos por el "
-                   "administrador de SkateDS.",
+    "administrador de SkateDS.",
     "bloqueado": "No puedes usar las funciones de IA. El administrador de "
-                 "SkateDS ha restringido esta opción para tu cuenta.",
-    "limite": "Has alcanzado el límite de uso de IA. Vuelve a intentarlo más "
-              "tarde.",
+    "SkateDS ha restringido esta opción para tu cuenta.",
+    "limite": "Has alcanzado el límite de uso de IA. Vuelve a intentarlo más tarde.",
     "sin_sesion": "sesión no válida",
 }
 
@@ -2926,15 +3132,22 @@ def ia_limite_comprobar(uid, cfg=None):
     with _IA_CONTEO_LOCK:
         lista = _IA_CONTEO.get(uid) or []
     lista = [t for t in lista if ahora - t < 86400]
-    for segundos, clave in ((60, "ia_limite_min"), (3600, "ia_limite_hora"),
-                            (86400, "ia_limite_dia")):
+    for segundos, clave in (
+        (60, "ia_limite_min"),
+        (3600, "ia_limite_hora"),
+        (86400, "ia_limite_dia"),
+    ):
         tope = int(cfg.get(clave, 0) or 0)
         if tope <= 0:
             continue
         n = sum(1 for t in lista if ahora - t < segundos)
         if n >= tope:
-            return False, "limite", "%d/%d en %s" % (
-                n, tope, {60: "1 min", 3600: "1 h", 86400: "24 h"}[segundos])
+            return (
+                False,
+                "limite",
+                "%d/%d en %s"
+                % (n, tope, {60: "1 min", 3600: "1 h", 86400: "24 h"}[segundos]),
+            )
     return True, "", ""
 
 
@@ -2959,10 +3172,13 @@ def ia_revisar_abuso(uid, cfg, ses=None):
     if pico <= umbral:
         return ""
     if cfg.get("ia_bloqueo_auto") and pico >= umbral * 3:
-        ia_fijar_permiso(uid, False,
-                         "bloqueo automático: %d peticiones en 10 min (límite "
-                         "%d)" % (pico, umbral),
-                         admin="sistema", auto=True)
+        ia_fijar_permiso(
+            uid,
+            False,
+            "bloqueo automático: %d peticiones en 10 min (límite %d)" % (pico, umbral),
+            admin="sistema",
+            auto=True,
+        )
         return "pico"
     return ""
 
@@ -2979,14 +3195,31 @@ def uso_estadisticas(usuario_id=None, dias=None):
         lineas = [l for l in lineas if l.get("usuario_id") == usuario_id]
     if dias:
         corte = time.time() - int(dias) * 86400
-        lineas = [l for l in lineas
-                  if float(l.get("epoch") or 0) >= corte or not l.get("epoch")]
-    e = {"total": len(lineas), "ok": 0, "fallos": 0, "rechazados": 0,
-         "duraciones": [], "por_funcion": {}, "por_proveedor": {},
-         "por_modelo": {}, "por_resultado": {}, "por_dia": {},
-         "por_semana": {}, "por_mes": {}, "por_usuario": {},
-         "tokens_in": 0, "tokens_out": 0, "tokens_con_dato": 0,
-         "primero": "", "ultimo": ""}
+        lineas = [
+            l
+            for l in lineas
+            if float(l.get("epoch") or 0) >= corte or not l.get("epoch")
+        ]
+    e = {
+        "total": len(lineas),
+        "ok": 0,
+        "fallos": 0,
+        "rechazados": 0,
+        "duraciones": [],
+        "por_funcion": {},
+        "por_proveedor": {},
+        "por_modelo": {},
+        "por_resultado": {},
+        "por_dia": {},
+        "por_semana": {},
+        "por_mes": {},
+        "por_usuario": {},
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "tokens_con_dato": 0,
+        "primero": "",
+        "ultimo": "",
+    }
     for l in lineas:
         res = l.get("resultado") or ("ok" if l.get("ok") else "fallo")
         e["por_resultado"][res] = e["por_resultado"].get(res, 0) + 1
@@ -2999,9 +3232,11 @@ def uso_estadisticas(usuario_id=None, dias=None):
         d = l.get("duracion_s")
         if isinstance(d, (int, float)):
             e["duraciones"].append(float(d))
-        for clave, campo in (("por_funcion", "funcion"),
-                             ("por_proveedor", "proveedor"),
-                             ("por_modelo", "modelo")):
+        for clave, campo in (
+            ("por_funcion", "funcion"),
+            ("por_proveedor", "proveedor"),
+            ("por_modelo", "modelo"),
+        ):
             v = str(l.get(campo) or "?")
             e[clave][v] = e[clave].get(v, 0) + 1
         u = str(l.get("usuario") or l.get("usuario_id") or "?")
@@ -3013,8 +3248,7 @@ def uso_estadisticas(usuario_id=None, dias=None):
             dia = ts[:10]
             e["por_dia"][dia] = e["por_dia"].get(dia, 0) + 1
             try:
-                semana = time.strftime("%Y-%W", time.strptime(ts[:10],
-                                                              "%Y-%m-%d"))
+                semana = time.strftime("%Y-%W", time.strptime(ts[:10], "%Y-%m-%d"))
                 e["por_semana"][semana] = e["por_semana"].get(semana, 0) + 1
             except Exception:
                 pass
@@ -3029,12 +3263,15 @@ def uso_estadisticas(usuario_id=None, dias=None):
     e["duracion_media"] = round(sum(dur) / len(dur), 2) if dur else None
     e["duracion_max"] = round(max(dur), 2) if dur else None
     # Historial de bloqueos de este usuario (del registro administrativo).
-    e["bloqueos"] = [a for a in ia_admin_log_leer(400)
-                     if usuario_id and usuario_id in (a.get("detalle") or "")]
+    e["bloqueos"] = [
+        a
+        for a in ia_admin_log_leer(400)
+        if usuario_id and usuario_id in (a.get("detalle") or "")
+    ]
     return e
 
 
-def ia_alertas(cfg=None):
+def ia_alertas(cfg=None, cabeceras=None):
     """Avisos de uso anormal, calculados del registro. Ninguno bloquea por su
     cuenta: llegan al panel y decide el administrador."""
     if cfg is None:
@@ -3054,9 +3291,16 @@ def ia_alertas(cfg=None):
     umbral = int(cfg.get("ia_alerta_pico", 25) or 25)
     for uid, n in sorted(picos.items(), key=lambda x: -x[1]):
         if n > umbral:
-            avisos.append({"tipo": "pico", "usuario": nombres.get(uid, uid),
-                           "usuario_id": uid, "valor": n, "umbral": umbral,
-                           "detalle": _msg("log_pico2", self.headers, n, umbral)})
+            avisos.append(
+                {
+                    "tipo": "pico",
+                    "usuario": nombres.get(uid, uid),
+                    "usuario_id": uid,
+                    "valor": n,
+                    "umbral": umbral,
+                    "detalle": _msg("log_pico2", cabeceras, n, umbral),
+                }
+            )
     # 2) errores continuados por usuario (últimas 20 llamadas, 8 mínimo)
     por_u = {}
     for l in lineas:
@@ -3069,11 +3313,16 @@ def ia_alertas(cfg=None):
             continue
         fallos = sum(1 for l in ult if not l.get("ok"))
         if fallos >= 8 and fallos / len(ult) >= 0.7:
-            avisos.append({"tipo": "errores", "usuario": nombres.get(uid, uid),
-                           "usuario_id": uid, "valor": fallos,
-                           "umbral": 8,
-                           "detalle": _msg("log_fallos", self.headers,
-                                      fallos, len(ult))})
+            avisos.append(
+                {
+                    "tipo": "errores",
+                    "usuario": nombres.get(uid, uid),
+                    "usuario_id": uid,
+                    "valor": fallos,
+                    "umbral": 8,
+                    "detalle": _msg("log_fallos", cabeceras, fallos, len(ult)),
+                }
+            )
     # 3) consumo desproporcionado: más del triple de la mediana diaria
     diarios = {}
     for l in lineas:
@@ -3086,17 +3335,30 @@ def ia_alertas(cfg=None):
         med = vals[len(vals) // 2]
         for (uid, dia), n in sorted(diarios.items(), key=lambda x: -x[1])[:5]:
             if med >= 2 and n >= med * 3 and n >= 20:
-                avisos.append({"tipo": "consumo",
-                               "usuario": nombres.get(uid, uid),
-                               "usuario_id": uid, "valor": n, "umbral": med * 3,
-                               "detalle": _msg("log_peticiones", self.headers,
-                                          n, dia, med)})
+                avisos.append(
+                    {
+                        "tipo": "consumo",
+                        "usuario": nombres.get(uid, uid),
+                        "usuario_id": uid,
+                        "valor": n,
+                        "umbral": med * 3,
+                        "detalle": _msg("log_peticiones", cabeceras, n, dia, med),
+                    }
+                )
     # 4) quién está bloqueado ahora mismo
     for uid, f in ia_usuarios_leer().items():
-        avisos.append({"tipo": "bloqueado", "usuario": nombres.get(uid, uid),
-                       "usuario_id": uid, "valor": 1, "umbral": 0,
-                       "detalle": (f.get("motivo") or "sin motivo")[:120],
-                       "desde": f.get("desde"), "auto": bool(f.get("auto"))})
+        avisos.append(
+            {
+                "tipo": "bloqueado",
+                "usuario": nombres.get(uid, uid),
+                "usuario_id": uid,
+                "valor": 1,
+                "umbral": 0,
+                "detalle": (f.get("motivo") or "sin motivo")[:120],
+                "desde": f.get("desde"),
+                "auto": bool(f.get("auto")),
+            }
+        )
     return avisos[:25]
 
 
@@ -3105,6 +3367,7 @@ def ia_limite_sembrar():
     debe regalar cuota). Se llama una vez al arrancar."""
     try:
         from datetime import datetime
+
         with open(ARCHIVO_USO_IA, "r", encoding="utf-8") as f:
             for l in f:
                 try:
@@ -3126,10 +3389,25 @@ def ia_limite_sembrar():
 _USO_REGISTRO = nucleo_ia.RegistroUso(ARCHIVO_USO_IA)
 
 
-def uso_registrar(proveedor, modelo, ok, error, prompt_len, usuario="",
-                  usuario_id="", rol="", funcion="general", tarea="",
-                  proveedor_pedido="", duracion=None, tokens=None,
-                  resultado="", motivo="", prompt="", reintentos=0):
+def uso_registrar(
+    proveedor,
+    modelo,
+    ok,
+    error,
+    prompt_len,
+    usuario="",
+    usuario_id="",
+    rol="",
+    funcion="general",
+    tarea="",
+    proveedor_pedido="",
+    duracion=None,
+    tokens=None,
+    resultado="",
+    motivo="",
+    prompt="",
+    reintentos=0,
+):
     """Una línea en uso_ia.jsonl con todo lo que hace falta para investigar.
 
     Campos: quién, cuándo, función, proveedor pedido y usado, modelo, tipo de
@@ -3143,11 +3421,24 @@ def uso_registrar(proveedor, modelo, ok, error, prompt_len, usuario="",
     Es retrocompatible: las líneas viejas, sin estos campos, siguen leyéndose
     (las estadísticas tratan la ausencia como «sin dato»)."""
     return _USO_REGISTRO.registrar(
-        proveedor, modelo, ok, error, prompt_len,
-        usuario=usuario, usuario_id=usuario_id, rol=rol, funcion=funcion,
-        tarea=tarea, proveedor_pedido=proveedor_pedido, duracion=duracion,
-        tokens=tokens, resultado=resultado, motivo=motivo, prompt=prompt,
-        reintentos=reintentos)
+        proveedor,
+        modelo,
+        ok,
+        error,
+        prompt_len,
+        usuario=usuario,
+        usuario_id=usuario_id,
+        rol=rol,
+        funcion=funcion,
+        tarea=tarea,
+        proveedor_pedido=proveedor_pedido,
+        duracion=duracion,
+        tokens=tokens,
+        resultado=resultado,
+        motivo=motivo,
+        prompt=prompt,
+        reintentos=reintentos,
+    )
 
 
 def _tokens_de(datos):
@@ -3166,9 +3457,9 @@ def _tokens_de(datos):
     tot = u.get("total_tokens")
     if ent is None and sal is None and tot is None:
         return None
-    ent = int(ent or 0); sal = int(sal or 0)
-    return {"in": ent, "out": sal, "total": int(tot or (ent + sal)),
-            "con_dato": True}
+    ent = int(ent or 0)
+    sal = int(sal or 0)
+    return {"in": ent, "out": sal, "total": int(tot or (ent + sal)), "con_dato": True}
 
 
 def uso_rotar(dias=90):
@@ -3182,13 +3473,12 @@ def uso_rotar(dias=90):
             lineas = [json.loads(l) for l in f if l.strip()]
     except Exception:
         return 0
-    fuera = [l for l in lineas
-             if float(l.get("epoch") or 0) < corte and l.get("epoch")]
+    fuera = [l for l in lineas if float(l.get("epoch") or 0) < corte and l.get("epoch")]
     if not fuera:
         return 0
-    if uso_reescribir([l for l in lineas
-                       if float(l.get("epoch") or 0) >= corte or
-                       not l.get("epoch")]):
+    if uso_reescribir(
+        [l for l in lineas if float(l.get("epoch") or 0) >= corte or not l.get("epoch")]
+    ):
         return len(fuera)
     return 0
 
@@ -3218,8 +3508,7 @@ def uso_rotar(dias=90):
 
 # Segundos que un catálogo descubierto sigue valiendo sin volver a mirarlo.
 OPENCODE_TTL = 600
-OPENCODE_CACHE = {"t": 0.0, "ok": False, "origen": "", "modelos": [],
-                  "error": ""}
+OPENCODE_CACHE = {"t": 0.0, "ok": False, "origen": "", "modelos": [], "error": ""}
 # Si un modelo de OpenCode falla, se anota y no se vuelve a probar en un
 # rato: así algo que está caído no se paga con unos segundos en CADA
 # llamada. Se anota POR MODELO, no por fuente, porque el 2026-10-05 se vio
@@ -3255,11 +3544,10 @@ OPENCODE_FALLO = {"t": 0.0, "motivo": "", "modelos": {}}
 # en /api/admin/ia/fuentes, y puede apagar una fuente a mano con
 # config.json («ia.fuentes_off») sin tocar el orquestador.
 
-IA_PAUSAS_DEFECTO = {"auth": 600, "cuota": 60, "modelo": 120,
-                     "servidor": 90, "red": 90}
-IA_FUENTES_ESTADO = {}   # fuente → {"pausa_hasta", "clase", "motivo",
-                         #            "detalle", "retry_after", "ultimo_ok",
-                         #            "ultima_comprobacion", "aviso_dado"}
+IA_PAUSAS_DEFECTO = {"auth": 600, "cuota": 60, "modelo": 120, "servidor": 90, "red": 90}
+IA_FUENTES_ESTADO = {}  # fuente → {"pausa_hasta", "clase", "motivo",
+#            "detalle", "retry_after", "ultimo_ok",
+#            "ultima_comprobacion", "aviso_dado"}
 
 
 def _ia_pausas_config():
@@ -3283,9 +3571,11 @@ def _ia_pausas_config():
 # IA_FUENTES_ESTADO — el mismo objeto dict que siguen leyendo, mutando y
 # vaciando el resto del fichero (estado de administración, el pop("groq")
 # de la ruta de administradores y las pruebas de verificar.py).
-IA_GESTOR = nucleo_ia.GestorPausas(ruta_estado=ARCHIVO_IA_ESTADO,
-                                   pausas_extra=lambda: _ia_pausas_config(),
-                                   estado=IA_FUENTES_ESTADO)
+IA_GESTOR = nucleo_ia.GestorPausas(
+    ruta_estado=ARCHIVO_IA_ESTADO,
+    pausas_extra=lambda: _ia_pausas_config(),
+    estado=IA_FUENTES_ESTADO,
+)
 
 
 def ia_estado_cargar():
@@ -3328,8 +3618,10 @@ def ia_clasificar_http_proveedor(proveedor, codigo, detalle=""):
     """
     clase, motivo = ia_clasificar_http(codigo, detalle)
     if clase == "auth" and str(proveedor or "") in IA_SIN_CREDENCIAL:
-        return "proveedor", ("el proveedor rechazó la petición (HTTP %s); "
-                             "no usa credencial propia" % codigo)
+        return "proveedor", (
+            "el proveedor rechazó la petición (HTTP %s); "
+            "no usa credencial propia" % codigo
+        )
     return clase, motivo
 
 
@@ -3405,8 +3697,12 @@ def ia_freellmapi_raiz():
     disponible» con el router en marcha. Comprobado contra FreeLLMAPI
     0.16.11."""
     base = ia_freellmapi_base().rstrip("/")
-    for sufijo in ("/v1/chat/completions", "/chat/completions",
-                   "/v1/completions", "/completions"):
+    for sufijo in (
+        "/v1/chat/completions",
+        "/chat/completions",
+        "/v1/completions",
+        "/completions",
+    ):
         if base.endswith(sufijo):
             return base[: -len(sufijo)]
     return base
@@ -3418,6 +3714,7 @@ def ia_capacidad(modelo):
     = voz sintética, guard/safeguard = moderación. El resto, chat/texto.
     No se atribuye a nadie separación de fuentes ni generación musical."""
     return nucleo_ia.capacidad(modelo)
+
 
 def ia_ultima_generacion():
     """Última generación OK real por fuente, del registro de uso. Sirve
@@ -3493,36 +3790,47 @@ def ia_freellmapi_puede_servir(forzar=False):
     """
     global FLM_SERVICIO_CACHE
     ahora = time.time()
-    if (not forzar and FLM_SERVICIO_CACHE["t"]
-            and ahora - FLM_SERVICIO_CACHE["t"] < FLM_SERVICIO_CACHE_S):
+    if (
+        not forzar
+        and FLM_SERVICIO_CACHE["t"]
+        and ahora - FLM_SERVICIO_CACHE["t"] < FLM_SERVICIO_CACHE_S
+    ):
         return dict(FLM_SERVICIO_CACHE)
     if not ia_freellmapi_token():
-        r = {"estado": "no_sirve",
-             "motivo": _msg("ia_sin_freellm", self.headers),
-             "claves": 0}
+        r = {
+            "estado": "no_sirve",
+            "motivo": _msg("ia_sin_freellm"),
+            "claves": 0,
+        }
         FLM_SERVICIO_CACHE = dict(r, t=ahora)
         return r
     try:
         import flm_admin
+
         est = flm_admin.AdminFLM().proveedores_estado()
     except Exception as e:
-        r = {"estado": "desconocido",
-             "motivo": _msg("ad_router_no", self.headers, str(e)[:80]),
-             "claves": 0}
+        r = {
+            "estado": "desconocido",
+            "motivo": _msg("ad_router_no", "", str(e)[:80]),
+            "claves": 0,
+        }
         FLM_SERVICIO_CACHE = dict(r, t=ahora)
         return r
     if not est.get("ok"):
-        r = {"estado": "desconocido",
-             "motivo": est.get("error") or "el router no informa de sus claves",
-             "claves": 0}
+        r = {
+            "estado": "desconocido",
+            "motivo": est.get("error") or "el router no informa de sus claves",
+            "claves": 0,
+        }
         FLM_SERVICIO_CACHE = dict(r, t=ahora)
         return r
-    claves = sum(int(p.get("claves") or 0)
-                 for p in est.get("proveedores") or [])
+    claves = sum(int(p.get("claves") or 0) for p in est.get("proveedores") or [])
     if claves <= 0:
-        r = {"estado": "no_sirve",
-             "motivo": _msg("ia_router_sin_claves", self.headers),
-             "claves": 0}
+        r = {
+            "estado": "no_sirve",
+            "motivo": _msg("ia_router_sin_claves"),
+            "claves": 0,
+        }
     else:
         r = {"estado": "sirve", "motivo": "", "claves": claves}
     FLM_SERVICIO_CACHE = dict(r, t=ahora)
@@ -3554,25 +3862,41 @@ def ia_freellmapi_modelos():
         try:
             peticion = urllib.request.Request(
                 base + camino,
-                headers={"Authorization": "Bearer " + token,
-                         "Accept": "application/json",
-                         "User-Agent": "SkateDS-IA/1.3"})
-            with urllib.request.urlopen(peticion, timeout=6, context=_SSL,
-                                        ) as resp:
+                headers={
+                    "Authorization": "Bearer " + token,
+                    "Accept": "application/json",
+                    "User-Agent": "SkateDS-IA/1.3",
+                },
+            )
+            with urllib.request.urlopen(
+                peticion,
+                timeout=6,
+                context=_SSL,
+            ) as resp:
                 datos = json.loads(resp.read().decode("utf-8"))
             lista = datos.get("data") if isinstance(datos, dict) else datos
-            for x in (lista or []):
-                mid = (x.get("id") or x.get("name") or "") if isinstance(x, dict) else str(x)
+            for x in lista or []:
+                mid = (
+                    (x.get("id") or x.get("name") or "")
+                    if isinstance(x, dict)
+                    else str(x)
+                )
                 if mid:
                     salida.append(str(mid))
             if salida:
                 break
-        except (urllib.error.HTTPError, urllib.error.URLError,
-                socket.timeout, ValueError, OSError):
+        except (
+            urllib.error.HTTPError,
+            urllib.error.URLError,
+            socket.timeout,
+            ValueError,
+            OSError,
+        ):
             continue
     if salida:
-        IA_FLM_CATALOGO.update({"t": ahora, "modelos": salida,
-                                "ultimos": salida, "ultimos_t": ahora})
+        IA_FLM_CATALOGO.update(
+            {"t": ahora, "modelos": salida, "ultimos": salida, "ultimos_t": ahora}
+        )
     else:
         # Router caído o sin respuesta: la lista VIVA queda vacía, pero el
         # último catálogo bueno se conserva para poder decir «esto es lo
@@ -3588,8 +3912,7 @@ def ia_freellmapi_ultimos():
     nunca respondió. Es HISTÓRICO: no significa que sigan ahí."""
     ult = list(IA_FLM_CATALOGO.get("ultimos") or [])
     ts = IA_FLM_CATALOGO.get("ultimos_t") or 0
-    fecha = datetime.datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M") \
-        if ts else ""
+    fecha = datetime.datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M") if ts else ""
     return ult, fecha
 
 
@@ -3609,6 +3932,25 @@ def _clave_nvidia_hay():
             return bool(f.read().strip())
     except (OSError, ValueError):
         return False
+
+
+def _clave_runcomputer_hay():
+    """¿Hay clave de Runcomputer en disco? (presencia, nunca el valor)."""
+    return bool(_clave_runcomputer())
+
+
+def _clave_freeinference():
+    """Clave de FreeInference (solo en datos/, 0600). Nunca sale por respuesta."""
+    try:
+        with open(ARCHIVO_IA_FREEINFERENCE, "r", encoding="utf-8") as f:
+            return f.read().strip()
+    except (OSError, ValueError):
+        return ""
+
+
+def _clave_freeinference_hay():
+    """¿Hay clave de FreeInference en disco? (presencia, nunca el valor)."""
+    return bool(_clave_freeinference())
 
 
 def ia_comprobar_credencial(fuente):
@@ -3631,16 +3973,21 @@ def ia_comprobar_credencial(fuente):
         except (OSError, ValueError):
             pass
         if not clave:
-            ia_anotar_fallo("groq", "auth", "no hay clave de Groq "
-                            "(falta ia_groq.key)")
+            ia_anotar_fallo("groq", "auth", "no hay clave de Groq (falta ia_groq.key)")
             return False, "auth", "sin clave configurada"
         try:
             req = urllib.request.Request(
                 "https://api.groq.com/openai/v1/models",
-                headers={"Authorization": "Bearer " + clave,
-                         "User-Agent": "SkateDS-IA/1.3"})
-            with urllib.request.urlopen(req, timeout=15, context=_SSL,
-                                        ) as resp:
+                headers={
+                    "Authorization": "Bearer " + clave,
+                    "User-Agent": "SkateDS-IA/1.3",
+                },
+            )
+            with urllib.request.urlopen(
+                req,
+                timeout=15,
+                context=_SSL,
+            ) as resp:
                 json.loads(resp.read().decode("utf-8"))
             ia_anotar_ok("groq")
             return True, "", "clave válida"
@@ -3649,34 +3996,42 @@ def ia_comprobar_credencial(fuente):
             ia_anotar_fallo("groq", clase, motivo, _retry_de(e), str(e)[:200])
             return False, clase, motivo
         except Exception as e:
-            ia_anotar_fallo("groq", "red", "sin respuesta de Groq",
-                            None, str(e)[:200])
+            ia_anotar_fallo("groq", "red", "sin respuesta de Groq", None, str(e)[:200])
             return False, "red", str(e)[:200]
     if fuente == "freellmapi":
         url_base = ia_freellmapi_base()
         token = ia_freellmapi_token()
         if not token:
-            ia_anotar_fallo("freellmapi", "auth",
-                            "no hay token de FreeLLMAPI "
-                            "(falta freellmapi.token)")
+            ia_anotar_fallo(
+                "freellmapi",
+                "auth",
+                "no hay token de FreeLLMAPI (falta freellmapi.token)",
+            )
             return False, "auth", "sin token configurado"
         try:
             req = urllib.request.Request(
                 ia_freellmapi_raiz() + "/v1/models",
-                headers={"Authorization": "Bearer " + token,
-                         "User-Agent": "SkateDS-IA/1.3"})
+                headers={
+                    "Authorization": "Bearer " + token,
+                    "User-Agent": "SkateDS-IA/1.3",
+                },
+            )
             with urllib.request.urlopen(req, timeout=8, context=_SSL) as resp:
                 json.loads(resp.read().decode("utf-8"))
             ia_anotar_ok("freellmapi")
             return True, "", "router local responde y el token vale"
         except urllib.error.HTTPError as e:
             clase, motivo = ia_clasificar_http(e.code)
-            ia_anotar_fallo("freellmapi", clase, motivo, _retry_de(e),
-                            str(e)[:200])
+            ia_anotar_fallo("freellmapi", clase, motivo, _retry_de(e), str(e)[:200])
             return False, clase, motivo
         except Exception as e:
-            ia_anotar_fallo("freellmapi", "red", "FreeLLMAPI no responde en "
-                            + url_base, None, str(e)[:200])
+            ia_anotar_fallo(
+                "freellmapi",
+                "red",
+                "FreeLLMAPI no responde en " + url_base,
+                None,
+                str(e)[:200],
+            )
             return False, "red", str(e)[:200]
     if fuente == "nvidia":
         clave = ""
@@ -3686,40 +4041,148 @@ def ia_comprobar_credencial(fuente):
         except (OSError, ValueError):
             pass
         if not clave:
-            ia_anotar_fallo("nvidia", "auth", "no hay clave de NVIDIA "
-                            "(falta ia_nvidia.key)")
+            ia_anotar_fallo(
+                "nvidia", "auth", "no hay clave de NVIDIA (falta ia_nvidia.key)"
+            )
             return False, "auth", "sin clave configurada"
         try:
-                        # El catálogo (/v1/models) es PÚBLICO: responde 200 con la lista
-                        # completa INCLUSO con una clave inválida (comprobado contra el
-                        # servicio real el 11 nov 2026: con clave falsa devuelve 84
-                        # modelos y HTTP 200). Por eso listar modelos NO dice si la
-                        # credencial vale. Lo que la distingue es una llamada de chat:
-                        # con la clave buena responde 200 y con una falsa, 401. Una sola
-                        # llamada, con max_tokens 1, para no gastar nada.
-                        cuerpo = json.dumps({
-                            "model": NVIDIA_MODELO,
-                            "messages": [{"role": "user", "content": "ok"}],
-                            "max_tokens": 1,
-                        }).encode("utf-8")
-                        req = urllib.request.Request(
-                            NVIDIA_URL, data=cuerpo,
-                            headers={"Authorization": "Bearer " + clave,
-                                     "Content-Type": "application/json",
-                                     "User-Agent": "SkateDS-IA/1.3"})
-                        with urllib.request.urlopen(req, timeout=30, context=_SSL) as resp:
-                            resp.read()
-                        ia_anotar_ok("nvidia")
-                        desc = descubrir_nvidia(forzar=True)
-                        return True, "", ("credencial válida (%d modelos en el catálogo)"
-                                          % len(desc.get("modelos") or []))
+            # El catálogo (/v1/models) es PÚBLICO: responde 200 con la lista
+            # completa INCLUSO con una clave inválida (comprobado contra el
+            # servicio real el 11 nov 2026: con clave falsa devuelve 84
+            # modelos y HTTP 200). Por eso listar modelos NO dice si la
+            # credencial vale. Lo que la distingue es una llamada de chat:
+            # con la clave buena responde 200 y con una falsa, 401. Una sola
+            # llamada, con max_tokens 1, para no gastar nada.
+            cuerpo = json.dumps(
+                {
+                    "model": NVIDIA_MODELO,
+                    "messages": [{"role": "user", "content": "ok"}],
+                    "max_tokens": 1,
+                }
+            ).encode("utf-8")
+            req = urllib.request.Request(
+                NVIDIA_URL,
+                data=cuerpo,
+                headers={
+                    "Authorization": "Bearer " + clave,
+                    "Content-Type": "application/json",
+                    "User-Agent": "SkateDS-IA/1.3",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=30, context=_SSL) as resp:
+                resp.read()
+            ia_anotar_ok("nvidia")
+            desc = descubrir_nvidia(forzar=True)
+            return (
+                True,
+                "",
+                (
+                    "credencial válida (%d modelos en el catálogo)"
+                    % len(desc.get("modelos") or [])
+                ),
+            )
         except urllib.error.HTTPError as e:
             clase, motivo = ia_clasificar_http(e.code)
             ia_anotar_fallo("nvidia", clase, motivo, _retry_de(e), str(e)[:200])
             return False, clase, motivo
         except Exception as e:
-            ia_anotar_fallo("nvidia", "red", "sin respuesta de NVIDIA",
-                            None, str(e)[:200])
+            ia_anotar_fallo(
+                "nvidia", "red", "sin respuesta de NVIDIA", None, str(e)[:200]
+            )
+            return False, "red", str(e)[:200]
+    if fuente == "runcomputer":
+        clave = _clave_runcomputer()
+        if not clave:
+            ia_anotar_fallo(
+                "runcomputer",
+                "auth",
+                "no hay clave de Runcomputer (falta ia_runcomputer.key)",
+            )
+            return False, "auth", "sin clave configurada"
+        try:
+            # GET /v1/models no gasta tokens. Con clave válida devuelve 61
+            # modelos (medido dic 2026); con una falsa, 401.
+            req = urllib.request.Request(
+                "https://api.runcomputer.id/v1/models",
+                headers={
+                    "Authorization": "Bearer " + clave,
+                    "Accept": "application/json",
+                    "User-Agent": "SkateDS-IA/1.3",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=15, context=_SSL) as resp:
+                datos = json.loads(resp.read().decode("utf-8"))
+            ids = [str(x.get("id") or "") for x in (datos.get("data") or [])]
+            ids = [i for i in ids if i]
+            if not ids:
+                ia_anotar_fallo(
+                    "runcomputer",
+                    "auth",
+                    "el catálogo de Runcomputer llegó vacío (clave no válida)",
+                )
+                return False, "auth", "catálogo vacío: clave no válida"
+            ia_anotar_ok("runcomputer")
+            return True, "", "credencial válida (%d modelos en el catálogo)" % len(ids)
+        except urllib.error.HTTPError as e:
+            clase, motivo = ia_clasificar_http(e.code)
+            ia_anotar_fallo("runcomputer", clase, motivo, _retry_de(e), str(e)[:200])
+            return False, clase, motivo
+        except Exception as e:
+            ia_anotar_fallo(
+                "runcomputer",
+                "red",
+                "sin respuesta de Runcomputer",
+                None,
+                str(e)[:200],
+            )
+            return False, "red", str(e)[:200]
+    if fuente == "freeinference":
+        clave = _clave_freeinference()
+        if not clave:
+            ia_anotar_fallo(
+                "freeinference",
+                "auth",
+                "no hay clave de FreeInference (falta ia_freeinference.key)",
+            )
+            return False, "auth", "sin clave configurada"
+        try:
+            # GET /v1/models no gasta cuota. El User-Agent de navegador es
+            # OBLIGATORIO: con el de Python, Cloudflare corta con 403/1010.
+            req = urllib.request.Request(
+                "https://freeinference.org/v1/models",
+                headers={
+                    "Authorization": "Bearer " + clave,
+                    "Accept": "application/json",
+                    "User-Agent": FREEINFERENCE_UA,
+                },
+            )
+            with urllib.request.urlopen(req, timeout=20, context=_SSL) as resp:
+                datos = json.loads(resp.read().decode("utf-8"))
+            ids = [str(x.get("id") or "") for x in (datos.get("data") or [])]
+            ids = [i for i in ids if i]
+            if not ids:
+                ia_anotar_fallo(
+                    "freeinference",
+                    "auth",
+                    "el catálogo llegó vacío (clave no válida)",
+                )
+                return False, "auth", "catálogo vacío: clave no válida"
+            ia_anotar_ok("freeinference")
+            return True, "", "credencial válida (%d modelos en el catálogo)" % len(ids)
+        except urllib.error.HTTPError as e:
+            clase, motivo = ia_clasificar_http(e.code)
+            if e.code in (403, 1010):
+                clase, motivo = "auth", "Cloudflare bloquea la petición (403)"
+            ia_anotar_fallo("freeinference", clase, motivo, _retry_de(e), str(e)[:200])
+            return False, clase, motivo
+        except Exception as e:
+            ia_anotar_fallo(
+                "freeinference",
+                "red",
+                "sin respuesta de FreeInference",
+                None,
+                str(e)[:200],
+            )
             return False, "red", str(e)[:200]
     return False, "", "esta fuente no tiene comprobación propia"
 
@@ -3727,21 +4190,29 @@ def ia_comprobar_credencial(fuente):
 def _retry_de(excepcion):
     """Retry-After (segundos) de un HTTPError, si el proveedor lo trae."""
     try:
-        valor = excepcion.headers.get("Retry-After") if \
-            excepcion.headers else None
+        valor = excepcion.headers.get("Retry-After") if excepcion.headers else None
         return float(valor) if valor else None
     except Exception:
         return None
+
 
 # Contexto mínimo que se pide a cada tipo de tarea, en tokens. Es una
 # POLÍTICA (no un dato de nadie): «reglamento» manda páginas enteras y
 # «clasificacion» solo una etiqueta. Un modelo que no dice cuánto soporta
 # no se descarta por esto: se pone detrás de los que sí lo dicen.
 TAREAS_CONTEXTO = {
-    "general": 0, "busqueda": 0, "clasificacion": 0, "recomendaciones": 0,
-    "montaje": 4096, "coreografia": 4096, "analisis": 4096,
-    "reescritura": 8192, "idea": 8192, "consolidacion": 8192,
-    "explicacion": 8192, "reglamento": 16384,
+    "general": 0,
+    "busqueda": 0,
+    "clasificacion": 0,
+    "recomendaciones": 0,
+    "montaje": 4096,
+    "coreografia": 4096,
+    "analisis": 4096,
+    "reescritura": 8192,
+    "idea": 8192,
+    "consolidacion": 8192,
+    "explicacion": 8192,
+    "reglamento": 16384,
 }
 # Última latencia medida por fuente (segundos). Sirve de desempate: no se
 # opina sobre la velocidad, se apunta la que se ha visto.
@@ -3786,8 +4257,7 @@ def _opencode_cli(argv, timeout=25):
     if os.path.isfile(cfg):
         entorno["OPENCODE_CONFIG"] = cfg
     try:
-        p = subprocess.run(argv, capture_output=True, timeout=timeout,
-                           env=entorno)
+        p = subprocess.run(argv, capture_output=True, timeout=timeout, env=entorno)
     except FileNotFoundError:
         return False, "", "no está el cliente de OpenCode"
     except subprocess.TimeoutExpired:
@@ -3816,34 +4286,38 @@ def _opencode_normalizar(datos):
         if not isinstance(m, dict):
             continue
         coste = m.get("cost")
-        c0 = coste[0] if isinstance(coste, list) and coste and \
-            isinstance(coste[0], dict) else {}
-        limite = m.get("limit") if isinstance(m.get("limit"), dict) else {}
-        caps = m.get("capabilities") if isinstance(m.get("capabilities"), dict) \
+        c0 = (
+            coste[0]
+            if isinstance(coste, list) and coste and isinstance(coste[0], dict)
             else {}
+        )
+        limite = m.get("limit") if isinstance(m.get("limit"), dict) else {}
+        caps = m.get("capabilities") if isinstance(m.get("capabilities"), dict) else {}
         tiempo = m.get("time") if isinstance(m.get("time"), dict) else {}
         gratis = None
         if "input" in c0 and "output" in c0:
-            gratis = (c0.get("input") == 0 and c0.get("output") == 0)
-        modelos.append({
-            "fuente": "opencode",
-            "id": str(m.get("id") or "")[:120],
-            "modelo": str(m.get("modelID") or m.get("id") or "")[:120],
-            "proveedor": str(m.get("providerID") or "opencode")[:60],
-            "nombre": str(m.get("name") or "")[:120],
-            "gratuito": gratis,
-            "estado": str(m.get("status") or "")[:20],
-            "habilitado": bool(m.get("enabled", True)),
-            "contexto": int(limite.get("context") or 0),
-            "salida": int(limite.get("output") or 0),
-            "herramientas": bool(caps.get("tools")),
-            "lanzado": tiempo.get("released"),
-            "motivo": "",
-        })
+            gratis = c0.get("input") == 0 and c0.get("output") == 0
+        modelos.append(
+            {
+                "fuente": "opencode",
+                "id": str(m.get("id") or "")[:120],
+                "modelo": str(m.get("modelID") or m.get("id") or "")[:120],
+                "proveedor": str(m.get("providerID") or "opencode")[:60],
+                "nombre": str(m.get("name") or "")[:120],
+                "gratuito": gratis,
+                "estado": str(m.get("status") or "")[:20],
+                "habilitado": bool(m.get("enabled", True)),
+                "contexto": int(limite.get("context") or 0),
+                "salida": int(limite.get("output") or 0),
+                "herramientas": bool(caps.get("tools")),
+                "lanzado": tiempo.get("released"),
+                "motivo": "",
+            }
+        )
     return modelos
 
 
-def descubrir_opencode(forzar=False):
+def descubrir_opencode(forzar=False, cabeceras=None):
     """Los modelos de OpenCode que hay AHORA, cacheados diez minutos.
 
     Mecanismo real (comprobado el 2026-10-05 en este Mac): su propio
@@ -3863,13 +4337,20 @@ def descubrir_opencode(forzar=False):
         return dict(OPENCODE_CACHE)
     binario = opencode_binario()
     if not binario:
-        OPENCODE_CACHE.update({"t": ahora, "ok": False,
-                               "origen": "sin-cliente", "modelos": [],
-                               "error": _msg("ia_sin_opencode", self.headers)})
+        OPENCODE_CACHE.update(
+            {
+                "t": ahora,
+                "ok": False,
+                "origen": "sin-cliente",
+                "modelos": [],
+                "error": _msg("ia_sin_opencode", cabeceras),
+            }
+        )
         return dict(OPENCODE_CACHE)
     ok, salida, error = _opencode_cli(
-        [binario, "api", "GET", "/api/model",
-         "--param", "location[directory]=" + BASE], timeout=90)
+        [binario, "api", "GET", "/api/model", "--param", "location[directory]=" + BASE],
+        timeout=90,
+    )
     modelos = []
     if ok:
         try:
@@ -3883,29 +4364,46 @@ def descubrir_opencode(forzar=False):
                 linea = linea.strip()
                 if "/" in linea and not linea.startswith("-"):
                     prov, mod = linea.split("/", 1)
-                    modelos.append({"fuente": "opencode", "id": mod,
-                                    "modelo": mod, "proveedor": prov[:60],
-                                    "nombre": mod, "gratuito": None,
-                                    "estado": "", "habilitado": True,
-                                    "contexto": 0, "salida": 0,
-                                    "herramientas": False, "lanzado": None,
-                                    "motivo": ""})
+                    modelos.append(
+                        {
+                            "fuente": "opencode",
+                            "id": mod,
+                            "modelo": mod,
+                            "proveedor": prov[:60],
+                            "nombre": mod,
+                            "gratuito": None,
+                            "estado": "",
+                            "habilitado": True,
+                            "contexto": 0,
+                            "salida": 0,
+                            "herramientas": False,
+                            "lanzado": None,
+                            "motivo": "",
+                        }
+                    )
         elif not modelos:
             ok, error = False, error or error2
     previos = OPENCODE_CACHE.get("modelos") or []
     previo_ok = OPENCODE_CACHE.get("ok") and previos
     extra = {}
     if not ok and previo_ok:
-        extra = {"ultimosBuenos": list(previos),
-                 "desactualizadoDesde": datetime.datetime.fromtimestamp(
-                     OPENCODE_CACHE.get("t") or ahora).strftime(
-                         "%Y-%m-%d %H:%M")}
+        extra = {
+            "ultimosBuenos": list(previos),
+            "desactualizadoDesde": datetime.datetime.fromtimestamp(
+                OPENCODE_CACHE.get("t") or ahora
+            ).strftime("%Y-%m-%d %H:%M"),
+        }
     elif ok:
         extra = {"ultimosBuenos": [], "desactualizadoDesde": ""}
-    OPENCODE_CACHE.update({"t": ahora, "ok": bool(ok),
-                           "origen": "cliente" if ok else "error",
-                           "modelos": modelos,
-                           "error": "" if ok else (error or "sin catálogo")})
+    OPENCODE_CACHE.update(
+        {
+            "t": ahora,
+            "ok": bool(ok),
+            "origen": "cliente" if ok else "error",
+            "modelos": modelos,
+            "error": "" if ok else (error or "sin catálogo"),
+        }
+    )
     OPENCODE_CACHE.update(extra)
     return dict(OPENCODE_CACHE)
 
@@ -3936,8 +4434,11 @@ def opencode_anotar_fallo(motivo, modelo=""):
         OPENCODE_FALLO.update({"t": ahora, "motivo": texto})
         return
     OPENCODE_FALLO["modelos"][modelo] = {"t": ahora, "motivo": texto}
-    for k in [k for k, v in list(OPENCODE_FALLO["modelos"].items())
-              if (ahora - v.get("t", 0.0)) >= OPENCODE_TTL]:
+    for k in [
+        k
+        for k, v in list(OPENCODE_FALLO["modelos"].items())
+        if (ahora - v.get("t", 0.0)) >= OPENCODE_TTL
+    ]:
         OPENCODE_FALLO["modelos"].pop(k, None)
     if len(OPENCODE_FALLO["modelos"]) >= 3:
         OPENCODE_FALLO.update({"t": ahora, "motivo": texto})
@@ -3966,7 +4467,16 @@ def _clave_nvidia():
         return ""
 
 
-def descubrir_nvidia(forzar=False):
+def _clave_runcomputer():
+    """Clave de Runcomputer (solo en datos/, 0600). Nunca sale por respuesta."""
+    try:
+        with open(ARCHIVO_IA_RUNCOMPUTER, "r", encoding="utf-8") as f:
+            return f.read().strip()
+    except (OSError, ValueError):
+        return ""
+
+
+def descubrir_nvidia(forzar=False, cabeceras=None):
     """Los modelos que la credencial de NVIDIA puede usar AHORA.
 
     Se pregunta a la API (`/v1/models`), no se deduce de ninguna lista fija:
@@ -3983,42 +4493,61 @@ def descubrir_nvidia(forzar=False):
     """
     global NVIDIA_CACHE
     ahora = time.time()
-    if (not forzar and NVIDIA_CACHE["modelos"] and
-            ahora - NVIDIA_CACHE["t"] < NVIDIA_CACHE_S):
+    if (
+        not forzar
+        and NVIDIA_CACHE["modelos"]
+        and ahora - NVIDIA_CACHE["t"] < NVIDIA_CACHE_S
+    ):
         return dict(NVIDIA_CACHE)
     clave = _clave_nvidia()
     if not clave:
-        NVIDIA_CACHE = {"t": ahora, "ok": False,
-                        "motivo": _msg("ia_sin_nvidia", self.headers),
-                        "modelos": []}
+        NVIDIA_CACHE = {
+            "t": ahora,
+            "ok": False,
+            "motivo": _msg("ia_sin_nvidia", cabeceras),
+            "modelos": [],
+        }
         return dict(NVIDIA_CACHE)
     try:
         req = urllib.request.Request(
             "https://integrate.api.nvidia.com/v1/models",
-            headers={"Authorization": "Bearer " + clave,
-                     "Accept": "application/json",
-                     "User-Agent": "SkateDS-IA/1.3"})
+            headers={
+                "Authorization": "Bearer " + clave,
+                "Accept": "application/json",
+                "User-Agent": "SkateDS-IA/1.3",
+            },
+        )
         with urllib.request.urlopen(req, timeout=20, context=_SSL) as r:
             datos = json.loads(r.read().decode("utf-8"))
         ids = [str(x.get("id") or "") for x in (datos.get("data") or [])]
         ids = [i for i in ids if i]
         if not ids:
             # Clave que no abre el catálogo: HTTP 200 con lista vacía.
-            NVIDIA_CACHE = {"t": ahora, "ok": False,
-                            "motivo": _msg("ad_cred_no_cat", self.headers),
-                            "modelos": []}
+            NVIDIA_CACHE = {
+                "t": ahora,
+                "ok": False,
+                "motivo": _msg("ad_cred_no_cat", cabeceras),
+                "modelos": [],
+            }
             return dict(NVIDIA_CACHE)
         NVIDIA_CACHE = {"t": ahora, "ok": True, "motivo": "", "modelos": ids}
         return dict(NVIDIA_CACHE)
     except urllib.error.HTTPError as e:
         clase, motivo = ia_clasificar_http(e.code)
-        NVIDIA_CACHE = {"t": ahora, "ok": False,
-                        "motivo": "%s (%s)" % (motivo, clase), "modelos": []}
+        NVIDIA_CACHE = {
+            "t": ahora,
+            "ok": False,
+            "motivo": "%s (%s)" % (motivo, clase),
+            "modelos": [],
+        }
         return dict(NVIDIA_CACHE)
     except Exception as e:
-        NVIDIA_CACHE = {"t": ahora, "ok": False,
-                        "motivo": _msg("ia_nvidia_resp", self.headers)% str(e)[:80],
-                        "modelos": []}
+        NVIDIA_CACHE = {
+            "t": ahora,
+            "ok": False,
+            "motivo": _msg("ia_nvidia_resp", cabeceras) % str(e)[:80],
+            "modelos": [],
+        }
         return dict(NVIDIA_CACHE)
 
 
@@ -4049,38 +4578,134 @@ def candidatos_fijos():
     elif servicio["estado"] == "no_sirve":
         flm_disponible, flm_motivo = False, servicio["motivo"]
     else:
-        flm_disponible, flm_motivo = False, "sin confirmar: " + (
-            servicio["motivo"] or "no se pudo comprobar el router")
+        flm_disponible, flm_motivo = (
+            False,
+            "sin confirmar: "
+            + (servicio["motivo"] or "no se pudo comprobar el router"),
+        )
     catalogo_fijo = [
-        {"fuente": "groq", "id": GROQ_MODELO, "modelo": GROQ_MODELO,
-         "proveedor": "groq", "nombre": "Groq", "gratuito": True,
-         "estado": "", "habilitado": True, "contexto": 0, "salida": 0,
-         "herramientas": False, "lanzado": None,
-         "disponible": bool(clave),
-         "motivo": "" if clave else "sin clave de Groq (falta ia_groq.key)"},
-        {"fuente": "vireonix", "id": "auto", "modelo": "auto",
-         "proveedor": "vireonix", "nombre": "Vireonix", "gratuito": True,
-         "estado": "", "habilitado": True, "contexto": 0, "salida": 0,
-         "herramientas": False, "lanzado": None,
-         "disponible": True, "motivo": ""},
-        {"fuente": "freellmapi", "id": "auto", "modelo": "auto",
-         "proveedor": "freellmapi", "nombre": "FreeLLMAPI", "gratuito": True,
-         "estado": "", "habilitado": True, "contexto": 0, "salida": 0,
-         "herramientas": False, "lanzado": None,
-         "disponible": flm_disponible, "motivo": flm_motivo},
-          # NVIDIA: NO es una lista fija. Se descubre de la API con la
-          # credencial (`descubrir_nvidia`) y cada modelo entra con dos
-          # marcos posibles: autorizado por el administrador (config
-          # `ia.modelos_nvidia`) o recién descubierto. Los autorizados son
-          # los que el orquestador puede elegir; los demás se ven en el
-          # catálogo con su motivo, para que el administrador los autorice
-          # si procede. El modelo que ya se venía usando (Step 5 Preview) se
-          # mantiene siempre: es el que está dando servicio.
+        {
+            "fuente": "groq",
+            "id": GROQ_MODELO,
+            "modelo": GROQ_MODELO,
+            "proveedor": "groq",
+            "nombre": "Groq",
+            "gratuito": True,
+            "estado": "",
+            "habilitado": True,
+            "contexto": 0,
+            "salida": 0,
+            "herramientas": False,
+            "lanzado": None,
+            "disponible": bool(clave),
+            "motivo": "" if clave else "sin clave de Groq (falta ia_groq.key)",
+        },
+        {
+            "fuente": "vireonix",
+            "id": "auto",
+            "modelo": "auto",
+            "proveedor": "vireonix",
+            "nombre": "Vireonix",
+            "gratuito": True,
+            "estado": "",
+            "habilitado": True,
+            "contexto": 0,
+            "salida": 0,
+            "herramientas": False,
+            "lanzado": None,
+            "disponible": True,
+            "motivo": "",
+        },
+        {
+            "fuente": "freellmapi",
+            "id": "auto",
+            "modelo": "auto",
+            "proveedor": "freellmapi",
+            "nombre": "FreeLLMAPI",
+            "gratuito": True,
+            "estado": "",
+            "habilitado": True,
+            "contexto": 0,
+            "salida": 0,
+            "herramientas": False,
+            "lanzado": None,
+            "disponible": flm_disponible,
+            "motivo": flm_motivo,
+        },
+        # Runcomputer (v15.20.39): SOLO sus dos modelos de coste 0 declarado.
+        # `gratuito: True` es la declaración del proveedor (medido en su
+        # página de precios); el orquestador puede elegirlos en «auto» sin
+        # autorización extra, igual que Groq o Vireonix.
+        {
+            "fuente": "runcomputer",
+            "id": RUNCOMPUTER_MODELO,
+            "modelo": RUNCOMPUTER_MODELO,
+            "proveedor": "runcomputer",
+            "nombre": "Runcomputer",
+            "gratuito": True,
+            "estado": "",
+            "habilitado": True,
+            "contexto": 0,
+            "salida": 0,
+            "herramientas": False,
+            "lanzado": None,
+            "disponible": _clave_runcomputer_hay(),
+            "motivo": ""
+            if _clave_runcomputer_hay()
+            else "sin clave de Runcomputer (falta ia_runcomputer.key)",
+        },
+        {
+            "fuente": "runcomputer",
+            "id": RUNCOMPUTER_MODELO_LARGO,
+            "modelo": RUNCOMPUTER_MODELO_LARGO,
+            "proveedor": "runcomputer",
+            "nombre": "Runcomputer",
+            "gratuito": True,
+            "estado": "",
+            "habilitado": True,
+            "contexto": 4000000,
+            "salida": 32768,
+            "herramientas": False,
+            "lanzado": None,
+            "disponible": _clave_runcomputer_hay(),
+            "motivo": ""
+            if _clave_runcomputer_hay()
+            else "sin clave de Runcomputer (falta ia_runcomputer.key)",
+        },
+        # FreeInference (v15.20.40): un único modelo, GLM-5.3 Flash. `gratuito`
+        # es lo que deja al orquestador elegirlo en «auto»; la cuota de la
+        # cuenta la controla el proveedor, no SkateDS.
+        {
+            "fuente": "freeinference",
+            "id": FREEINFERENCE_MODELO,
+            "modelo": FREEINFERENCE_MODELO,
+            "proveedor": "freeinference",
+            "nombre": "FreeInference",
+            "gratuito": True,
+            "estado": "",
+            "habilitado": True,
+            "contexto": 1000000,
+            "salida": 131072,
+            "herramientas": False,
+            "lanzado": None,
+            "disponible": _clave_freeinference_hay(),
+            "motivo": ""
+            if _clave_freeinference_hay()
+            else "sin clave de FreeInference (falta ia_freeinference.key)",
+        },
+        # NVIDIA: NO es una lista fija. Se descubre de la API con la
+        # credencial (`descubrir_nvidia`) y cada modelo entra con dos
+        # marcos posibles: autorizado por el administrador (config
+        # `ia.modelos_nvidia`) o recién descubierto. Los autorizados son
+        # los que el orquestador puede elegir; los demás se ven en el
+        # catálogo con su motivo, para que el administrador los autorice
+        # si procede. El modelo que ya se venía usando (Step 5 Preview) se
+        # mantiene siempre: es el que está dando servicio.
     ]
     catalogo_fijo.extend(_nvidia_candidatos())
     return catalogo_fijo
-        
-        
+
+
 def _nvidia_candidatos():
     """Modelos de NVIDIA: descubiertos + autorización explícita del admin.
 
@@ -4114,16 +4739,28 @@ def _nvidia_candidatos():
         elif not desc.get("ok"):
             motivo = desc.get("motivo") or "catálogo no disponible"
         else:
-            motivo = ("coste no declarado por NVIDIA: el administrador lo "
-                      "autoriza en ia.modelos_nvidia")
-        salida.append({
-            "fuente": "nvidia", "id": mid, "modelo": mid,
-            "proveedor": "nvidia", "nombre": "NVIDIA", "gratuito": gratuito,
-            "estado": "", "habilitado": True, "contexto": 0, "salida": 0,
-            "herramientas": False, "lanzado": None,
-            "disponible": bool(hay_clave) and gratuito is True,
-            "motivo": motivo,
-        })
+            motivo = (
+                "coste no declarado por NVIDIA: el administrador lo "
+                "autoriza en ia.modelos_nvidia"
+            )
+        salida.append(
+            {
+                "fuente": "nvidia",
+                "id": mid,
+                "modelo": mid,
+                "proveedor": "nvidia",
+                "nombre": "NVIDIA",
+                "gratuito": gratuito,
+                "estado": "",
+                "habilitado": True,
+                "contexto": 0,
+                "salida": 0,
+                "herramientas": False,
+                "lanzado": None,
+                "disponible": bool(hay_clave) and gratuito is True,
+                "motivo": motivo,
+            }
+        )
     return salida
 
 
@@ -4147,20 +4784,33 @@ def catalogo_modelos(caidos=()):
     desc = descubrir_opencode()
     catalogo = nucleo_ia.aplicar_disponibilidad(
         [dict(m) for m in desc.get("modelos", [])],
-        caidos=caidos, fuentes_off=apagadas, gestor_pausas=IA_GESTOR,
+        caidos=caidos,
+        fuentes_off=apagadas,
+        gestor_pausas=IA_GESTOR,
         motivo_modelo=lambda c: (
-            "ha fallado hace poco: " + (
-                OPENCODE_FALLO["modelos"].get(c.get("modelo", ""), {})
-                .get("motivo") or "sin detalle")
-            if opencode_modelo_caido(c.get("modelo", "")) else ""),
+            "ha fallado hace poco: "
+            + (
+                OPENCODE_FALLO["modelos"].get(c.get("modelo", ""), {}).get("motivo")
+                or "sin detalle"
+            )
+            if opencode_modelo_caido(c.get("modelo", ""))
+            else ""
+        ),
         motivo_fuente=lambda c: (
-            "ahora no responde: " + (OPENCODE_FALLO["motivo"] or
-                                     "sin detalle")
-            if opencode_caido() else ""))
-    catalogo.extend(nucleo_ia.aplicar_disponibilidad(
-        [dict(c) for c in candidatos_fijos()],
-        caidos=caidos, fuentes_off=apagadas, gestor_pausas=IA_GESTOR,
-        pre_resueltos=True))
+            "ahora no responde: " + (OPENCODE_FALLO["motivo"] or "sin detalle")
+            if opencode_caido()
+            else ""
+        ),
+    )
+    catalogo.extend(
+        nucleo_ia.aplicar_disponibilidad(
+            [dict(c) for c in candidatos_fijos()],
+            caidos=caidos,
+            fuentes_off=apagadas,
+            gestor_pausas=IA_GESTOR,
+            pre_resueltos=True,
+        )
+    )
     return catalogo
 
 
@@ -4172,8 +4822,9 @@ def orquestador_puntuar(c, tarea):
     último desempate (la desconocida va delante: contra ella no hay nada
     en su contra).
     """
-    return nucleo_ia.puntuar(c, tarea, tareas_contexto=TAREAS_CONTEXTO,
-                             latencias=ORQ_LATENCIA)
+    return nucleo_ia.puntuar(
+        c, tarea, tareas_contexto=TAREAS_CONTEXTO, latencias=ORQ_LATENCIA
+    )
 
 
 def orquestador_seleccionar(tarea, catalogo, caidos=()):
@@ -4184,9 +4835,9 @@ def orquestador_seleccionar(tarea, catalogo, caidos=()):
     que a igualdad se respeta el orden de entrada: cuando no hay OpenCode
     (la Raspberry), «auto» sigue siendo Groq → Vireonix, igual que siempre.
     """
-    return nucleo_ia.seleccionar(tarea, catalogo, caidos,
-                                 tareas_contexto=TAREAS_CONTEXTO,
-                                 latencias=ORQ_LATENCIA)
+    return nucleo_ia.seleccionar(
+        tarea, catalogo, caidos, tareas_contexto=TAREAS_CONTEXTO, latencias=ORQ_LATENCIA
+    )
 
 
 def orquestador_estado(solicitud, tarea):
@@ -4208,8 +4859,9 @@ def orquestador_consolidar(parcial, nuevo):
     return nucleo_ia.consolidar(parcial, nuevo)
 
 
-def orquestador_ejecutar(estado, candidatos, llamar, registrar=None,
-                         latencias=None, max_intentos=4):
+def orquestador_ejecutar(
+    estado, candidatos, llamar, registrar=None, latencias=None, max_intentos=4
+):
     """Prueba los candidatos en orden hasta tener respuesta COMPLETA.
 
     - Si uno devuelve algo a medias, se guarda como parcial y se sigue con
@@ -4221,26 +4873,33 @@ def orquestador_ejecutar(estado, candidatos, llamar, registrar=None,
       red, y por eso se puede probar sin servicios de fuera.
     Devuelve el mismo estado.
     """
-    for c in list(candidatos)[:max(1, int(max_intentos or 1))]:
+    for c in list(candidatos)[: max(1, int(max_intentos or 1))]:
         etiqueta = "%s · %s" % (c.get("fuente", ""), c.get("modelo", ""))
         inicio = time.time()
         try:
             r = llamar(c) or {}
         except Exception as e:
-            r = {"ok": False, "texto": "", "modelo": "",
-                 "error": str(e)[:300], "parcial": False}
+            r = {
+                "ok": False,
+                "texto": "",
+                "modelo": "",
+                "error": str(e)[:300],
+                "parcial": False,
+            }
         if latencias is not None:
             try:
                 latencias[c.get("fuente", "")] = round(time.time() - inicio, 3)
             except Exception:
                 pass
         texto = str(r.get("texto") or "")
-        intento = {"fuente": c.get("fuente", ""),
-                   "modelo": str(r.get("modelo") or c.get("modelo") or ""),
-                   "ok": bool(r.get("ok")),
-                   "parcial": bool(r.get("parcial")),
-                   "error": str(r.get("error") or "")[:300],
-                   "etiqueta": etiqueta}
+        intento = {
+            "fuente": c.get("fuente", ""),
+            "modelo": str(r.get("modelo") or c.get("modelo") or ""),
+            "ok": bool(r.get("ok")),
+            "parcial": bool(r.get("parcial")),
+            "error": str(r.get("error") or "")[:300],
+            "etiqueta": etiqueta,
+        }
         estado["intentos"].append(intento)
         if callable(registrar):
             try:
@@ -4248,8 +4907,7 @@ def orquestador_ejecutar(estado, candidatos, llamar, registrar=None,
             except Exception:
                 pass
         if texto.strip():
-            estado["parcial"] = orquestador_consolidar(estado["parcial"],
-                                                       texto)
+            estado["parcial"] = orquestador_consolidar(estado["parcial"], texto)
             estado["ruta"].append(etiqueta)
         if r.get("ok") and texto.strip() and not r.get("parcial"):
             # Si hay respuesta COMPLETA, se devuelve ESA respuesta. Los
@@ -4267,11 +4925,14 @@ def orquestador_error_amable():
         texto = config_leer().get("texto_ia_fallo") or ""
     except Exception:
         texto = ""
-    return texto or ("La IA no está disponible ahora mismo; la app sigue "
-                     "funcionando con sus criterios propios.")
+    return texto or (
+        "La IA no está disponible ahora mismo; la app sigue "
+        "funcionando con sus criterios propios."
+    )
 
 
 # ---------------- solicitudes Pro y emails SMTP ----------------
+
 
 def pro_leer():
     try:
@@ -4310,8 +4971,11 @@ def mis_proyectos_guardar(lista):
 
 def mis_proyectos_de(usuario):
     """Los proyectos de UNA persona. Nunca se mezclan entre usuarios."""
-    return [x for x in mis_proyectos_leer()
-            if str(x.get("usuario") or "") == str(usuario or "")]
+    return [
+        x
+        for x in mis_proyectos_leer()
+        if str(x.get("usuario") or "") == str(usuario or "")
+    ]
 
 
 # ---------------- Audio de proyectos asociado a cuenta ----------------
@@ -4321,6 +4985,7 @@ def mis_proyectos_de(usuario):
 # segundo sistema de proyectos: aquí sólo se guardan los binarios y su relación
 # `cuenta -> proyecto -> tema`. El nombre del fichero lo genera el servidor;
 # nunca se usa como credencial ni se expone por la API.
+
 
 def _audio_nube_leer():
     try:
@@ -4400,12 +5065,14 @@ def _audio_nube_borrar_proyecto(quien, proyecto):
 
 def _audio_nube_tipo_ok(tipo):
     tipo = (tipo or "").strip().lower()
-    return (tipo.startswith("audio/") or tipo.startswith("video/") or
-            tipo in ("application/octet-stream", ""))
+    return (
+        tipo.startswith("audio/")
+        or tipo.startswith("video/")
+        or tipo in ("application/octet-stream", "")
+    )
 
 
-
-def computo_analizar(wav, tope=MAX_AUDIO):
+def computo_analizar(wav, tope=MAX_AUDIO, cabeceras=None):
     """Analiza un WAV con el motor de la app, EJECUTADO EN EL SERVIDOR (J16).
 
     Por qué existe: hasta ahora el análisis solo podía correr en el navegador
@@ -4425,46 +5092,57 @@ def computo_analizar(wav, tope=MAX_AUDIO):
     COMPUTO_TIMEOUT_S), 500 (el arnés falló por algo que no es el audio).
     """
     if not wav:
-        return 400, {"ok": False,
-                     "error": _msg("computo_sin_cuerpo", self.headers)}
+        return 400, {"ok": False, "error": _msg("computo_sin_cuerpo", cabeceras)}
     if len(wav) > tope:
-        return 413, {"ok": False,
-                     "error": _msg("computo_grande", self.headers, tope // (1024 * 1024))}
+        return 413, {
+            "ok": False,
+            "error": _msg("computo_grande", cabeceras, tope // (1024 * 1024)),
+        }
     if not os.path.isfile(RUTA_COMPUTO):
-        return 500, {"ok": False,
-                     "error": _msg("computo_sin_arnes", self.headers)}
+        return 500, {"ok": False, "error": _msg("computo_sin_arnes", cabeceras)}
     if not shutil.which("node"):
-        return 503, {"ok": False, "error": _msg("computo_sin_motor", self.headers),
-                     "detalle": _msg("computo_sin_node", self.headers)}
+        return 503, {
+            "ok": False,
+            "error": _msg("computo_sin_motor", cabeceras),
+            "detalle": _msg("computo_sin_node", cabeceras),
+        }
     try:
         r = subprocess.run(
-            ["node", RUTA_COMPUTO], input=wav,
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            timeout=COMPUTO_TIMEOUT_S)
+            ["node", RUTA_COMPUTO],
+            input=wav,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=COMPUTO_TIMEOUT_S,
+        )
     except subprocess.TimeoutExpired:
-        return 504, {"ok": False,
-                     "error": _msg("computo_tarda", self.headers)% COMPUTO_TIMEOUT_S}
+        return 504, {
+            "ok": False,
+            "error": _msg("computo_tarda", cabeceras) % COMPUTO_TIMEOUT_S,
+        }
     except OSError as e:
-        return 503, {"ok": False, "error": _msg("computo_sin_motor", self.headers),
-                     "detalle": str(e)[:200]}
+        return 503, {
+            "ok": False,
+            "error": _msg("computo_sin_motor", cabeceras),
+            "detalle": str(e)[:200],
+        }
 
     try:
-        res = json.loads((r.stdout or b"").decode("utf-8", "replace").strip()
-                         or "{}")
+        res = json.loads((r.stdout or b"").decode("utf-8", "replace").strip() or "{}")
     except ValueError:
         res = {}
     if r.returncode != 0 or not res.get("ok"):
         detalle = str(res.get("error") or "").strip()
         if not detalle:
-            detalle = (r.stderr or b"").decode("utf-8", "replace") \
-                          .strip()[:300] or "fallo desconocido al analizar"
+            detalle = (r.stderr or b"").decode("utf-8", "replace").strip()[
+                :300
+            ] or "fallo desconocido al analizar"
         # ¿Es el AUDIO el que está mal? Entonces es 400 (cliente), no 500:
         # el mismo criterio que el resto de la API.
         codigo = 400 if "wav inválido" in detalle else 500
         return codigo, {"ok": False, "error": detalle}
     analisis = res.get("analisis")
     if not isinstance(analisis, dict) or not analisis:
-        return 500, {"ok": False, "error": _msg("computo_vacio", self.headers)}
+        return 500, {"ok": False, "error": _msg("computo_vacio", cabeceras)}
     return 200, {
         "ok": True,
         "analisis": analisis,
@@ -4489,6 +5167,7 @@ def smtp_leer():
 
 # ---------------- usuarios (admin / pro / free) ----------------
 
+
 def usuarios_leer():
     """Carga usuarios.json. Migra el admin antiguo (acceso.json) si hace falta."""
     try:
@@ -4500,15 +5179,22 @@ def usuarios_leer():
         pass
     lista = []
     viejo = leer_acceso()
-    if viejo:   # migración: el dueño pasa a ser el primer admin
-        lista.append({
-            "id": "u_" + secrets.token_hex(4), "usuario": viejo["usuario"],
-            "email": "", "sal": viejo["sal"], "hash": viejo["hash"],
-            "rol": "admin", "estado": "activo",
-            "creado": viejo.get("creado", ""), "creado_ts": time.time(),
-            "pro_hasta": None,
-            "nota": "migrado del acceso original",
-        })
+    if viejo:  # migración: el dueño pasa a ser el primer admin
+        lista.append(
+            {
+                "id": "u_" + secrets.token_hex(4),
+                "usuario": viejo["usuario"],
+                "email": "",
+                "sal": viejo["sal"],
+                "hash": viejo["hash"],
+                "rol": "admin",
+                "estado": "activo",
+                "creado": viejo.get("creado", ""),
+                "creado_ts": time.time(),
+                "pro_hasta": None,
+                "nota": "migrado del acceso original",
+            }
+        )
         usuarios_guardar(lista)
     return lista
 
@@ -4536,6 +5222,7 @@ def email_libre(email):
     email = (email or "").strip().lower()
     return not any(u.get("email", "").lower() == email for u in usuarios_leer())
 
+
 def admins_activos(excluir=None):
     """Administradores activos en los DOS registros.
 
@@ -4548,12 +5235,18 @@ def admins_activos(excluir=None):
     """
     n = 0
     for x in usuarios_leer():
-        if x.get("rol") == "admin" and x.get("estado") != "bloqueado" \
-                and x.get("id") != excluir:
+        if (
+            x.get("rol") == "admin"
+            and x.get("estado") != "bloqueado"
+            and x.get("id") != excluir
+        ):
             n += 1
     for x in (_free_leer().get("usuarios") or {}).values():
-        if x.get("rol") == "admin" and x.get("estado") != "bloqueado" \
-                and x.get("id") != excluir:
+        if (
+            x.get("rol") == "admin"
+            and x.get("estado") != "bloqueado"
+            and x.get("id") != excluir
+        ):
             n += 1
     return n
 
@@ -4585,6 +5278,7 @@ def trial_restante(u, dias):
 # ni secretos: sólo operativa (correo, fechas, estado, dispositivos y señales
 # mínimas de IP). La IP se guarda RESUMIDA (hash con sal por instalación),
 # nunca como dirección en claro.
+
 
 def _free_leer():
     """Lee el registro Free. Si está corrupto, se reorganiza vacío."""
@@ -4635,14 +5329,20 @@ def _free_ip_resumida(d, ip):
     """Hash de la IP con sal de la instalación: señal de abuso, no identidad."""
     if not ip:
         return ""
-    return hashlib.sha256((d.get("ip_sal", "") + "|" + str(ip)).encode("utf-8")).hexdigest()[:32]
+    return hashlib.sha256(
+        (d.get("ip_sal", "") + "|" + str(ip)).encode("utf-8")
+    ).hexdigest()[:32]
 
 
 def _free_evento(u, tipo, detalle=""):
     u.setdefault("eventos", [])
-    u["eventos"].append({"t": round(time.time(), 3),
-                         "tipo": str(tipo)[:40],
-                         "detalle": str(detalle)[:160]})
+    u["eventos"].append(
+        {
+            "t": round(time.time(), 3),
+            "tipo": str(tipo)[:40],
+            "detalle": str(detalle)[:160],
+        }
+    )
     if len(u["eventos"]) > 80:
         del u["eventos"][:-80]
 
@@ -4658,16 +5358,26 @@ def _free_asociar(u, ip_h, dispositivo, ip_real):
     """Asocia un identificador aleatorio y una señal de IP mínima."""
     if dispositivo:
         disp = u.setdefault("dispositivos", {})
-        d0 = disp.setdefault(dispositivo, {"primera": round(time.time(), 3),
-                                           "ultima": round(time.time(), 3),
-                                           "veces": 0})
+        d0 = disp.setdefault(
+            dispositivo,
+            {
+                "primera": round(time.time(), 3),
+                "ultima": round(time.time(), 3),
+                "veces": 0,
+            },
+        )
         d0["ultima"] = round(time.time(), 3)
         d0["veces"] = int(d0.get("veces", 0)) + 1
     if ip_h:
         ips = u.setdefault("ips", {})
-        i0 = ips.setdefault(ip_h, {"primera": round(time.time(), 3),
-                                   "ultima": round(time.time(), 3),
-                                   "veces": 0})
+        i0 = ips.setdefault(
+            ip_h,
+            {
+                "primera": round(time.time(), 3),
+                "ultima": round(time.time(), 3),
+                "veces": 0,
+            },
+        )
         i0["ultima"] = round(time.time(), 3)
         i0["veces"] = int(i0.get("veces", 0)) + 1
 
@@ -4772,6 +5482,7 @@ def _free_por_email(email):
             return u
     return None
 
+
 def _free_por_email_con_clave(email):
     """Cuenta creada por correo con ese correo Y con contraseña (o None).
 
@@ -4793,8 +5504,7 @@ def _free_usuarios_por_dispositivo(d, dispositivo):
 def _free_ips_usadas(d, ip_h):
     if not ip_h:
         return 0
-    return sum(1 for u in d["usuarios"].values()
-               if ip_h in (u.get("ips") or {}))
+    return sum(1 for u in d["usuarios"].values() if ip_h in (u.get("ips") or {}))
 
 
 # ---------------- Código de acceso Free (sin enlace mágico) ----------------
@@ -4811,6 +5521,7 @@ def _free_ips_usadas(d, ip_h):
 # recibieran el mismo código, con índice por código una podría verificar la
 # otra.
 
+
 def _free_cfg_codigo():
     """Ajustes del código, acotados para que un valor absurdo no rompa nada."""
     cfg = config_leer()
@@ -4822,19 +5533,22 @@ def _free_cfg_codigo():
             v = por_defecto
         return max(minimo, min(maximo, v))
 
-    return {"largo": _i("free_codigo_largo", 6, 4, 10),
-            "minutos": _i("free_codigo_minutos", 15, 1, 1440),
-            "intentos": _i("free_codigo_intentos", 5, 3, 20),
-            "reenvio_seg": _i("free_reenvio_seg", 60, 0, 3600),
-            "envios_hora": _i("free_envios_hora", 5, 1, 50)}
+    return {
+        "largo": _i("free_codigo_largo", 6, 4, 10),
+        "minutos": _i("free_codigo_minutos", 15, 1, 1440),
+        "intentos": _i("free_codigo_intentos", 5, 3, 20),
+        "reenvio_seg": _i("free_reenvio_seg", 60, 0, 3600),
+        "envios_hora": _i("free_envios_hora", 5, 1, 50),
+    }
 
 
 def _free_codigo_hash(usuario_id, codigo):
     """Hash del código. PBKDF2 con 120k vueltas porque un código de 6 dígitos
     es corto: adivinarlo desde el fichero de registro tiene que salir caro."""
     sal = ("mds-free-codigo:" + str(usuario_id or "")).encode("utf-8")
-    return hashlib.pbkdf2_hmac("sha256", str(codigo or "").encode("utf-8"),
-                               sal, 120000).hex()
+    return hashlib.pbkdf2_hmac(
+        "sha256", str(codigo or "").encode("utf-8"), sal, 120000
+    ).hex()
 
 
 def _free_codigo_nuevo(largo):
@@ -4853,8 +5567,7 @@ def _free_codigo_emitir(d, u, cfg=None):
     codigo = _free_codigo_nuevo(cfg["largo"])
     ahora = time.time()
     reg = d.setdefault("codigos", {}).get(u["id"]) or {}
-    envios = [t for t in (reg.get("envios") or [])
-              if ahora - t < 3600]
+    envios = [t for t in (reg.get("envios") or []) if ahora - t < 3600]
     envios.append(ahora)
     d.setdefault("codigos", {})[u["id"]] = {
         "hash": _free_codigo_hash(u.get("id"), codigo),
@@ -4903,14 +5616,14 @@ def _free_ultimo_acceso(u):
     return max([e.get("t") or 0 for e in (u.get("eventos") or [])] or [0]) or None
 
 
-def free_solicitar(email, ip, dispositivo):
+def free_solicitar(email, ip, dispositivo, cabeceras=None):
     """Crea o recupera una prueba identificada. Devuelve estado y éxito email."""
     d = _free_leer()
     email = _free_email_normal(email)
     if not email or "@" not in email or "." not in email.split("@")[-1]:
-        return {"ok": False, "error": _msg("free_correo_mal", self.headers)}
+        return {"ok": False, "error": _msg("free_correo_mal", cabeceras)}
     if len(email) > 200:
-        return {"ok": False, "error": _msg("free_correo_largo", self.headers)}
+        return {"ok": False, "error": _msg("free_correo_largo", cabeceras)}
     dispositivo = _free_dispositivo_id(dispositivo)
     ip_h = _free_ip_resumida(d, ip)
     cfg = _free_cfg_codigo()
@@ -4921,19 +5634,25 @@ def free_solicitar(email, ip, dispositivo):
     u_previa = _free_usuario_por_email(d, email)
     if u_previa:
         reg = (d.get("codigos") or {}).get(u_previa["id"]) or {}
-        envios = [t for t in (reg.get("envios") or [])
-                  if time.time() - t < 3600]
-        if envios and cfg["reenvio_seg"] and \
-                time.time() - max(envios) < cfg["reenvio_seg"]:
+        envios = [t for t in (reg.get("envios") or []) if time.time() - t < 3600]
+        if (
+            envios
+            and cfg["reenvio_seg"]
+            and time.time() - max(envios) < cfg["reenvio_seg"]
+        ):
             _free_guardar(d)
-            return {"ok": False,
-                    "error": _msg("free_codigo_pronto", self.headers),
-                    "estado": "espera"}
+            return {
+                "ok": False,
+                "error": _msg("free_codigo_pronto", cabeceras),
+                "estado": "espera",
+            }
         if len(envios) >= cfg["envios_hora"]:
             _free_guardar(d)
-            return {"ok": False,
-                    "error": _msg("free_demasiados", self.headers),
-                    "estado": "limite"}
+            return {
+                "ok": False,
+                "error": _msg("free_demasiados", cabeceras),
+                "estado": "limite",
+            }
 
     u = u_previa
     if u:
@@ -4948,15 +5667,22 @@ def free_solicitar(email, ip, dispositivo):
             # asociase antes de comprobarlo, cualquier navegador nuevo pasaría
             # por conocido y la recuperación sin correo sería universal.
             dispositivo_conocido = bool(
-                dispositivo and dispositivo in (u.get("dispositivos") or {}))
+                dispositivo and dispositivo in (u.get("dispositivos") or {})
+            )
             _free_asociar(u, ip_h, dispositivo, ip)
             _free_evento(u, "recuperada", estado)
             if dispositivo_conocido:
                 token_acceso = _free_emitir_acceso(d, u)
                 _free_guardar(d)
-                return {"ok": True, "enviado": False,
-                        "estado": "recuperada", "access_token": token_acceso,
-                        "free": free_estado_publico(u, int(config_leer().get("dias_prueba", 7) or 7))}
+                return {
+                    "ok": True,
+                    "enviado": False,
+                    "estado": "recuperada",
+                    "access_token": token_acceso,
+                    "free": free_estado_publico(
+                        u, int(config_leer().get("dias_prueba", 7) or 7)
+                    ),
+                }
             # Dispositivo nuevo: hay que volver a demostrar que se posee el
             # correo. Sin SMTP ello no es posible, y se dice con honestidad.
             cfg = _free_cfg_codigo()
@@ -4968,30 +5694,42 @@ def free_solicitar(email, ip, dispositivo):
                 "Has pedido recuperar tu prueba gratuita de SkateDS.\n\n"
                 "Tu código de verificación es:\n\n    " + codigo + "\n\n"
                 "Escríbelo en la pantalla de SkateDS que lo está pidiendo.\n"
-                "Caduca en %d minutos y sólo se puede usar una vez.\n"
-                % cfg["minutos"])
-            return {"ok": True, "enviado": ok_mail, "estado": "recuperacion",
-                    "detalle": detalle if not ok_mail else "",
-                    "free": free_estado_publico(u, int(config_leer().get("dias_prueba", 7) or 7))}
+                "Caduca en %d minutos y sólo se puede usar una vez.\n" % cfg["minutos"],
+            )
+            return {
+                "ok": True,
+                "enviado": ok_mail,
+                "estado": "recuperacion",
+                "detalle": detalle if not ok_mail else "",
+                "free": free_estado_publico(
+                    u, int(config_leer().get("dias_prueba", 7) or 7)
+                ),
+            }
 
     # Cuenta nueva con un correo que no tiene prueba previa.
     if dispositivo:
         usados = _free_usuarios_por_dispositivo(d, dispositivo)
         if any(x.get("email_verificado") for x in usados):
             _free_guardar(d)
-            return {"ok": False,
-                    "error": _msg("free_ya_usado", self.headers)}
+            return {"ok": False, "error": _msg("free_ya_usado", cabeceras)}
     if _free_ips_usadas(d, ip_h) >= 5:
         _free_guardar(d)
-        return {"ok": False,
-                "error": _msg("free_red", self.headers)}
+        return {"ok": False, "error": _msg("free_red", cabeceras)}
 
     ahora = time.time()
     if not u:
         uid = "free_" + secrets.token_hex(8)
-        u = {"id": uid, "email": email, "email_verificado": False,
-             "creado_ts": ahora, "inicio_ts": None, "caduca_ts": None,
-             "dispositivos": {}, "ips": {}, "eventos": []}
+        u = {
+            "id": uid,
+            "email": email,
+            "email_verificado": False,
+            "creado_ts": ahora,
+            "inicio_ts": None,
+            "caduca_ts": None,
+            "dispositivos": {},
+            "ips": {},
+            "eventos": [],
+        }
         d["usuarios"][uid] = u
     _free_evento(u, "solicitud", "correo pendiente de verificación")
     if ip_h:
@@ -5006,14 +5744,18 @@ def free_solicitar(email, ip, dispositivo):
         "Has solicitado la prueba gratuita de SkateDS.\n\n"
         "Tu código de verificación es:\n\n    " + codigo + "\n\n"
         "Escríbelo en la pantalla de SkateDS que lo está pidiendo.\n"
-        "Caduca en %d minutos y sólo se puede usar una vez.\n"
-        % cfg["minutos"])
-    return {"ok": True, "enviado": ok_mail, "estado": "pendiente",
-            "detalle": detalle if not ok_mail else "",
-            "free": free_estado_publico(u, int(config_leer().get("dias_prueba", 7) or 7))}
+        "Caduca en %d minutos y sólo se puede usar una vez.\n" % cfg["minutos"],
+    )
+    return {
+        "ok": True,
+        "enviado": ok_mail,
+        "estado": "pendiente",
+        "detalle": detalle if not ok_mail else "",
+        "free": free_estado_publico(u, int(config_leer().get("dias_prueba", 7) or 7)),
+    }
 
 
-def free_verificar_codigo(email, codigo, ip, dispositivo):
+def free_verificar_codigo(email, codigo, ip, dispositivo, cabeceras=None):
     """Verifica el CÓDIGO que llega por correo. El servidor manda.
 
     Sin enlace mágico: esto se llama con el código que la persona tecleó en
@@ -5028,16 +5770,15 @@ def free_verificar_codigo(email, codigo, ip, dispositivo):
     codigo = re.sub(r"\D", "", str(codigo or ""))
     u = _free_usuario_por_email(d, email)
     if not u or not codigo:
-        return {"ok": False, "error": _msg("free_codigo_mal", self.headers)}
+        return {"ok": False, "error": _msg("free_codigo_mal", cabeceras)}
     reg, error = _free_codigo_consultar(d, u["id"])
     if error:
         _free_guardar(d)
         return {"ok": False, "error": error}
-    if not hmac.compare_digest(reg.get("hash", ""),
-                               _free_codigo_hash(u["id"], codigo)):
+    if not hmac.compare_digest(reg.get("hash", ""), _free_codigo_hash(u["id"], codigo)):
         reg["intentos"] = int(reg.get("intentos") or 0) + 1
         _free_guardar(d)
-        return {"ok": False, "error": _msg("free_codigo_mal", self.headers)}
+        return {"ok": False, "error": _msg("free_codigo_mal", cabeceras)}
     # Correcto: el código se consume aquí, no puede volver a usarse.
     d["codigos"].pop(u["id"], None)
     dias = int(config_leer().get("dias_prueba", 7) or 7)
@@ -5046,33 +5787,41 @@ def free_verificar_codigo(email, codigo, ip, dispositivo):
     if not u.get("inicio_ts") or not u.get("caduca_ts"):
         u["inicio_ts"] = ahora
         u["caduca_ts"] = ahora + dias * 86400
-    _free_asociar(u, _free_ip_resumida(d, ip),
-                  _free_dispositivo_id(dispositivo), ip)
+    _free_asociar(u, _free_ip_resumida(d, ip), _free_dispositivo_id(dispositivo), ip)
     _free_evento(u, "verificada", "correo verificado con código")
     token_acceso = _free_emitir_acceso(d, u)
     _free_guardar(d)
-    return {"ok": True, "estado": "activa",
-            "access_token": token_acceso,
-            "free": free_estado_publico(u, dias)}
+    return {
+        "ok": True,
+        "estado": "activa",
+        "access_token": token_acceso,
+        "free": free_estado_publico(u, dias),
+    }
 
 
-def free_estado_para_sesion(usuario_id, ip, dispositivo):
+def free_estado_para_sesion(usuario_id, ip, dispositivo, cabeceras=None):
     """Estado operativo de una cuenta Free ya verificada."""
     d = _free_leer()
     u = d["usuarios"].get(usuario_id)
     if not u:
-        return {"ok": False, "error": _msg("free_sin_cuenta", self.headers)}
+        return {"ok": False, "error": _msg("free_sin_cuenta", cabeceras)}
     dias = int(config_leer().get("dias_prueba", 7) or 7)
     if not u.get("email_verificado"):
-        return {"ok": False, "error": _msg("free_sin_verificar", self.headers),
-                "free": free_estado_publico(u, dias)}
-    _free_asociar(u, _free_ip_resumida(d, ip),
-                  _free_dispositivo_id(dispositivo), ip)
+        return {
+            "ok": False,
+            "error": _msg("free_sin_verificar", cabeceras),
+            "free": free_estado_publico(u, dias),
+        }
+    _free_asociar(u, _free_ip_resumida(d, ip), _free_dispositivo_id(dispositivo), ip)
     _free_evento(u, "entrada", "sesión Free verificada")
     _free_guardar(d)
     estado = free_estado_publico(u, dias)
     if estado["estado"] == "expirada":
-        return {"ok": False, "error": _msg("free_caducada", self.headers), "free": estado}
+        return {
+            "ok": False,
+            "error": _msg("free_caducada", cabeceras),
+            "free": estado,
+        }
     return {"ok": True, "free": estado}
 
 
@@ -5093,7 +5842,11 @@ def smtp_modo(cfg):
       3. Si el puerto tampoco sirve, se deduce del host (`gmail`/`outlook`/
          `office365`/`yahoo` son STARTTLS casi siempre).
     """
-    m = str((cfg or {}).get("modo") or (cfg or {}).get("security") or "").strip().lower()
+    m = (
+        str((cfg or {}).get("modo") or (cfg or {}).get("security") or "")
+        .strip()
+        .lower()
+    )
     if m in ("ssl", "smtps", "tls_directo", "465"):
         return "ssl"
     if m in ("starttls", "tls", "587", "submission"):
@@ -5107,8 +5860,18 @@ def smtp_modo(cfg):
     if puerto in (587, 25, 2525):
         return "starttls"
     host = str((cfg or {}).get("host") or "").lower()
-    if any(x in host for x in ("gmail", "google", "outlook", "office365",
-                               "hotmail", "yahoo", "icloud")):
+    if any(
+        x in host
+        for x in (
+            "gmail",
+            "google",
+            "outlook",
+            "office365",
+            "hotmail",
+            "yahoo",
+            "icloud",
+        )
+    ):
         return "starttls"
     return "ssl"
 
@@ -5157,8 +5920,17 @@ MARCA = "SkateDS"
 # y documentación (RFC 2606) más los que usa la instalación local de mentora.
 # `admin@local.test` —que Gmail rechazaba con «no se ha encontrado el dominio
 # local.test»— sale de aquí, no de un destino configurado a propósito.
-_DOMINIOS_NO_REALES = ("test", "invalid", "localhost", "example", "local",
-                       "internal", "lan", "home", "arpa")
+_DOMINIOS_NO_REALES = (
+    "test",
+    "invalid",
+    "localhost",
+    "example",
+    "local",
+    "internal",
+    "lan",
+    "home",
+    "arpa",
+)
 
 
 def correo_destino_valido(direccion):
@@ -5175,7 +5947,7 @@ def correo_destino_valido(direccion):
     usuario, dominio = d.split("@", 1)
     if not usuario or not dominio:
         return False, "falta el usuario o el dominio"
-    if any(c in d for c in " \t<>(),:;\"[]\\"):
+    if any(c in d for c in ' \t<>(),:;"[]\\'):
         return False, "la dirección tiene caracteres no válidos"
     partes = dominio.lower().split(".")
     if len(partes) < 2 or not all(partes):
@@ -5183,8 +5955,10 @@ def correo_destino_valido(direccion):
     if len(partes[-1]) < 2:
         return False, "la extensión del dominio es demasiado corta para ser real"
     if partes[-1] in _DOMINIOS_NO_REALES:
-        return False, "el dominio «%s» es de pruebas, no existe en Internet" % \
-            dominio.lower()
+        return (
+            False,
+            "el dominio «%s» es de pruebas, no existe en Internet" % dominio.lower(),
+        )
     return True, ""
 
 
@@ -5197,10 +5971,11 @@ def correo_remitente_visible(cfg):
     direccion = str(cfg.get("from") or cfg.get("user") or "").strip()
     if not direccion:
         return ""
-    if "<" in direccion:            # ya trae nombre: se respeta
+    if "<" in direccion:  # ya trae nombre: se respeta
         return direccion
     try:
         from email.utils import formataddr
+
         return formataddr((MARCA, direccion))
     except Exception:
         return direccion
@@ -5233,93 +6008,101 @@ PLANTILLAS_CORREO = {
             "gl": "⛸️ SkateDS actualízase: novidades para a túa xestión diaria",
         },
         "cuerpo": {
-            "es": ("Hola, [Nombre del usuario]:\n\n"
-                   "Tenemos buenas noticias. Acabamos de lanzar una nueva "
-                   "actualización de SkateDS, diseñada para que la gestión de "
-                   "tus programas de patinaje artístico sea aún más ágil y "
-                   "completa. ⛸️\n\n"
-                   "🆕 ¿Qué hay de nuevo?\n"
-                   "Hemos trabajado en mejoras pensadas para tu día a día:\n\n"
-                   "[Novedades de la versión] ✨\n\n"
-                   "🕹️ ¿Cómo probarlo?\n"
-                   "Solo tienes que abrir este enlace en tu dispositivo:\n\n"
-                   "👉 https://skateds.duckdns.org\n\n"
-                   "Si aún no ves la actualización, espera unos minutos y "
-                   "vuelve a probarlo. La actualización se aplicará "
-                   "automáticamente.\n\n"
-                   "💬 Queremos saber tu opinión\n"
-                   "Pruébalo y cuéntanos qué te parece. ¿Te resulta útil? "
-                   "¿Echas algo en falta? ¿Tienes alguna idea para mejorar la "
-                   "gestión de tus programas? Responde a este correo y nos lo "
-                   "cuentas. Leemos todos los comentarios.\n\n"
-                   "¡Dale caña y disfruta de la nueva versión! ⛸️\n\n"
-                   "Un saludo,\nEl equipo de SkateDS\n"
-                   "Tu patinaje, bajo control. 🏆\n"),
-            "ca": ("Hola, [Nombre del usuario]:\n\n"
-                   "Tenim molt bones notícies. Acabem de llançar una nova "
-                   "actualització de SkateDS, pensada perquè la gestió dels "
-                   "teus programes de patinatge artístic sigui encara més "
-                   "àgil i completa. ⛸️\n\n"
-                   "🆕 Què hi ha de nou?\n"
-                   "Hem treballat en millores pensades per al teu dia a dia:\n\n"
-                   "[Novedades de la versión] ✨\n\n"
-                   "🕹️ Com provar-ho?\n"
-                   "Només has d'obrir aquest enllaç al teu dispositiu:\n\n"
-                   "👉 https://skateds.duckdns.org\n\n"
-                   "Si encara no veus l'actualització, espera uns minuts i "
-                   "torna-ho a provar. L'actualització s'aplicarà "
-                   "automàticament.\n\n"
-                   "💬 Volem saber la teva opinió\n"
-                   "Prova-la i explica'ns què et sembla. T'és útil? Trobes que "
-                   "manca res? Tens alguna idea per millorar la gestió dels "
-                   "teus programes? Respon a aquest correu i explica'ns-ho. "
-                   "Llegim tots els comentaris.\n\n"
-                   "Som-hi ⛸️\n\n"
-                   "Una salutació,\nL'equip de SkateDS\n"
-                   "El teu patinatge, sota control. 🏆\n"),
-            "eu": ("Kaixo, [Nombre del usuario]:\n\n"
-                   "Berri oso onak ditugu. SkateDS-en eguneraketa berri bat "
-                   "atera dugu, arte-patinatze zure programen kudeaketa "
-                   "arinagoa eta osoagoa izan dadin diseinatua. ⛸️\n\n"
-                   "🆕 Zer berri?\n"
-                   "Zure egunerokorako pentsatutako hobekuntzetan lan egin "
-                   "dugu:\n\n"
-                   "[Novedades de la versión] ✨\n\n"
-                   "🕹️ Nola probatu?\n"
-                   "Zure gailuan esteka hau irekitzea besterik ez duzu:\n\n"
-                   "👉 https://skateds.duckdns.org\n\n"
-                   "Oraindik eguneraketa ikusten ez baduzu, itxaron minutu "
-                   "batzuk eta saiatu berriro. Eguneraketa automatikoki "
-                   "aplikatuko da.\n\n"
-                   "💬 Zure iritzia jakin nahi dugu\n"
-                   "Probatu eta konta iezaguzu zer iruditzen zaizun. "
-                   "Erabilgarria iruditzen zaizu? Zerbait falta zaizu? Zure "
-                   "programen kudeaketa hobetzeko ideiarik? Erantzun mezu honi "
-                   "eta konta iezaguzu. Iruzkin guztiak irakurtzen ditugu.\n\n"
-                   "Eman gogor!\n\n"
-                   "Agur bat,\nSkateDS taldea\n"
-                   "Zure patinatzea, kontrolpean. 🏆\n"),
-            "gl": ("Ola, [Nombre del usuario]:\n\n"
-                   "Temos moi boas novas. Acabamos de lanzar unha nova "
-                   "actualización de SkateDS, deseñada para que a xestión dos "
-                   "teus programas de patinaxe artística sexa aínda máis áxil "
-                   "e completa. ⛸️\n\n"
-                   "🆕 Que hai de novo?\n"
-                   "Traballamos en melloras pensadas para o teu día a día:\n\n"
-                   "[Novedades de la versión] ✨\n\n"
-                   "🕹️ Como probalo?\n"
-                   "Só tes que abrir esta ligazón no teu dispositivo:\n\n"
-                   "👉 https://skateds.duckdns.org\n\n"
-                   "Se aínda non ves a actualización, agarda uns minutos e "
-                   "volve probalo. A actualización aplicarase automaticamente.\n\n"
-                   "💬 Queremos saber a túa opinión\n"
-                   "Próbao e cóntanos que che parece. Resúltache útil? "
-                   "Fáltache algo? Tes algunha idea para mellorar a xestión "
-                   "dos teus programas? Responde a este correo e cóntanolo. "
-                   "Lemos todos os comentarios.\n\n"
-                   "A por elas, goza da nova versión ⛸️\n\n"
-                   "Un saúdo,\nO equipo de SkateDS\n"
-                   "A túa patinaxe, baixo control. 🏆\n"),
+            "es": (
+                "Hola, [Nombre del usuario]:\n\n"
+                "Tenemos buenas noticias. Acabamos de lanzar una nueva "
+                "actualización de SkateDS, diseñada para que la gestión de "
+                "tus programas de patinaje artístico sea aún más ágil y "
+                "completa. ⛸️\n\n"
+                "🆕 ¿Qué hay de nuevo?\n"
+                "Hemos trabajado en mejoras pensadas para tu día a día:\n\n"
+                "[Novedades de la versión] ✨\n\n"
+                "🕹️ ¿Cómo probarlo?\n"
+                "Solo tienes que abrir este enlace en tu dispositivo:\n\n"
+                "👉 https://skateds.duckdns.org\n\n"
+                "Si aún no ves la actualización, espera unos minutos y "
+                "vuelve a probarlo. La actualización se aplicará "
+                "automáticamente.\n\n"
+                "💬 Queremos saber tu opinión\n"
+                "Pruébalo y cuéntanos qué te parece. ¿Te resulta útil? "
+                "¿Echas algo en falta? ¿Tienes alguna idea para mejorar la "
+                "gestión de tus programas? Responde a este correo y nos lo "
+                "cuentas. Leemos todos los comentarios.\n\n"
+                "¡Dale caña y disfruta de la nueva versión! ⛸️\n\n"
+                "Un saludo,\nEl equipo de SkateDS\n"
+                "Tu patinaje, bajo control. 🏆\n"
+            ),
+            "ca": (
+                "Hola, [Nombre del usuario]:\n\n"
+                "Tenim molt bones notícies. Acabem de llançar una nova "
+                "actualització de SkateDS, pensada perquè la gestió dels "
+                "teus programes de patinatge artístic sigui encara més "
+                "àgil i completa. ⛸️\n\n"
+                "🆕 Què hi ha de nou?\n"
+                "Hem treballat en millores pensades per al teu dia a dia:\n\n"
+                "[Novedades de la versión] ✨\n\n"
+                "🕹️ Com provar-ho?\n"
+                "Només has d'obrir aquest enllaç al teu dispositiu:\n\n"
+                "👉 https://skateds.duckdns.org\n\n"
+                "Si encara no veus l'actualització, espera uns minuts i "
+                "torna-ho a provar. L'actualització s'aplicarà "
+                "automàticament.\n\n"
+                "💬 Volem saber la teva opinió\n"
+                "Prova-la i explica'ns què et sembla. T'és útil? Trobes que "
+                "manca res? Tens alguna idea per millorar la gestió dels "
+                "teus programes? Respon a aquest correu i explica'ns-ho. "
+                "Llegim tots els comentaris.\n\n"
+                "Som-hi ⛸️\n\n"
+                "Una salutació,\nL'equip de SkateDS\n"
+                "El teu patinatge, sota control. 🏆\n"
+            ),
+            "eu": (
+                "Kaixo, [Nombre del usuario]:\n\n"
+                "Berri oso onak ditugu. SkateDS-en eguneraketa berri bat "
+                "atera dugu, arte-patinatze zure programen kudeaketa "
+                "arinagoa eta osoagoa izan dadin diseinatua. ⛸️\n\n"
+                "🆕 Zer berri?\n"
+                "Zure egunerokorako pentsatutako hobekuntzetan lan egin "
+                "dugu:\n\n"
+                "[Novedades de la versión] ✨\n\n"
+                "🕹️ Nola probatu?\n"
+                "Zure gailuan esteka hau irekitzea besterik ez duzu:\n\n"
+                "👉 https://skateds.duckdns.org\n\n"
+                "Oraindik eguneraketa ikusten ez baduzu, itxaron minutu "
+                "batzuk eta saiatu berriro. Eguneraketa automatikoki "
+                "aplikatuko da.\n\n"
+                "💬 Zure iritzia jakin nahi dugu\n"
+                "Probatu eta konta iezaguzu zer iruditzen zaizun. "
+                "Erabilgarria iruditzen zaizu? Zerbait falta zaizu? Zure "
+                "programen kudeaketa hobetzeko ideiarik? Erantzun mezu honi "
+                "eta konta iezaguzu. Iruzkin guztiak irakurtzen ditugu.\n\n"
+                "Eman gogor!\n\n"
+                "Agur bat,\nSkateDS taldea\n"
+                "Zure patinatzea, kontrolpean. 🏆\n"
+            ),
+            "gl": (
+                "Ola, [Nombre del usuario]:\n\n"
+                "Temos moi boas novas. Acabamos de lanzar unha nova "
+                "actualización de SkateDS, deseñada para que a xestión dos "
+                "teus programas de patinaxe artística sexa aínda máis áxil "
+                "e completa. ⛸️\n\n"
+                "🆕 Que hai de novo?\n"
+                "Traballamos en melloras pensadas para o teu día a día:\n\n"
+                "[Novedades de la versión] ✨\n\n"
+                "🕹️ Como probalo?\n"
+                "Só tes que abrir esta ligazón no teu dispositivo:\n\n"
+                "👉 https://skateds.duckdns.org\n\n"
+                "Se aínda non ves a actualización, agarda uns minutos e "
+                "volve probalo. A actualización aplicarase automaticamente.\n\n"
+                "💬 Queremos saber a túa opinión\n"
+                "Próbao e cóntanos que che parece. Resúltache útil? "
+                "Fáltache algo? Tes algunha idea para mellorar a xestión "
+                "dos teus programas? Responde a este correo e cóntanolo. "
+                "Lemos todos os comentarios.\n\n"
+                "A por elas, goza da nova versión ⛸️\n\n"
+                "Un saúdo,\nO equipo de SkateDS\n"
+                "A túa patinaxe, baixo control. 🏆\n"
+            ),
         },
     },
     "errores": {
@@ -5336,92 +6119,100 @@ PLANTILLAS_CORREO = {
             "gl": "⚠️ Aviso importante: estamos arranxando un problema en SkateDS",
         },
         "cuerpo": {
-            "es": ("Hola, [Nombre del usuario]:\n\n"
-                   "Te escribimos para informarte de que en estos momentos "
-                   "SkateDS está experimentando problemas técnicos que afectan "
-                   "al funcionamiento de la aplicación. ⛸️\n\n"
-                   "Sabemos que esto puede afectar a tu trabajo diario, así que "
-                   "queremos darte toda la información clara y directa.\n\n"
-                   "🛠️ ¿Qué estamos haciendo?\n"
-                   "Nuestro equipo técnico ya ha identificado el origen del "
-                   "fallo y está trabajando con máxima prioridad para "
-                   "restablecer el servicio lo antes posible.\n\n"
-                   "Estado actual: 🚧 En proceso de reparación. (Queda menos)\n"
-                   "Tus datos: 🔒 Tu cuenta y toda tu información (programas, "
-                   "coreografías, música, reglamentos) están completamente a "
-                   "salvo. No te preocupes por nada.\n\n"
-                   "⏳ ¿Y ahora qué?\n"
-                   "No hace falta que hagas nada. Te volveremos a escribir en "
-                   "cuanto todo vuelva a funcionar con normalidad.\n\n"
-                   "Perdón por las molestias y gracias por tu paciencia. 🙏\n\n"
-                   "Gracias por confiar en SkateDS,\n"
-                   "El equipo técnico de SkateDS\n"
-                   "Tu patinaje, bajo control. 🏆\n"),
-            "ca": ("Hola, [Nombre del usuario]:\n\n"
-                   "T'escrivim per informar-te que en aquests moments SkateDS "
-                   "està experimentant problemes tècnics que afecten el "
-                   "funcionament de l'aplicació. ⛸️\n\n"
-                   "Sabem que això pot afectar la teva feina diària, així que "
-                   "volem donar-te tota la informació clara i directa.\n\n"
-                   "🛠️ Què estem fent?\n"
-                   "El nostre equip tècnic ja ha identificat l'origen de la "
-                   "fallada i està treballant amb màxima prioritat per "
-                   "restablir el servei com més aviat millor.\n\n"
-                   "Estat actual: 🚧 En procés de reparació. (Queda poc)\n"
-                   "Les teves dades: 🔒 El teu compte i tota la teva informació "
-                   "(programes, coreografies, música, reglaments) estan "
-                   "completament fora de perill. No et preocupis per res.\n\n"
-                   "⏳ I ara què?\n"
-                   "No cal que facis res. Et tornarem a escriure quan tot "
-                   "torni a funcionar amb normalitat.\n\n"
-                   "Demanem disculpes per les molèsties i gràcies per la teva "
-                   "paciència. 🙏\n\n"
-                   "Gràcies per confiar en SkateDS,\n"
-                   "L'equip tècnic de SkateDS\n"
-                   "El teu patinatge, sota control. 🏆\n"),
-            "eu": ("Kaixo, [Nombre del usuario]:\n\n"
-                   "Mezu honetan SkateDS oraingoz arazo teknikoak ari direla "
-                   "jakinarazi nahi dizugu, aplikazioaren funtzionamenduari "
-                   "eragiten diotenak. ⛸️\n\n"
-                   "Badakigu zure eguneroko lanari eragingo zaiola, beraz "
-                   "informazio argia eta zuzena eman nahi dizugu.\n\n"
-                   "🛠️ Zer ari gara egiten?\n"
-                   "Gure talde teknikoa dagoeneko hutsegitearen jatorria "
-                   "identifikatu du eta lehentasun handiarekin ari da lanean "
-                   "zerbitzua ahalik eta azkarren berrezartzeko.\n\n"
-                   "Egoera orain: 🚧 Konpontzen ari dira. (Gutxi falta)\n"
-                   "Zure datuak: 🔒 Zure kontua eta zure informazio guztia "
-                   "(programak, koreografiak, musika, araudiak) osorik gordeta "
-                   "daude. Ez kezkatu ezer.\n\n"
-                   "⏳ Eta orain zer?\n"
-                   "Ez duzu ezer egin behar. Guztia normaltasunarekin jaikitzen "
-                   "den bezain laster idatziko dizugu berriro.\n\n"
-                   "Barkatu eragindako molestak eta eskerrik asko zure "
-                   "pasientziagatik. 🙏\n\n"
-                   "Eskerrik asko SkateDS-en fidetzearren,\n"
-                   "SkateDS talde teknikoa\n"
-                   "Zure patinatzea, kontrolpean. 🏆\n"),
-            "gl": ("Ola, [Nombre del usuario]:\n\n"
-                   "Escribímosche para informarte de que nestes intres SkateDS "
-                   "está experimentando problemas técnicos que afectan ao "
-                   "funcionamento da aplicación. ⛸️\n\n"
-                   "Sabemos que isto pode afectar ao teu traballo diario, así "
-                   "que queremos darte toda a información clara e directa.\n\n"
-                   "🛠️ Que estamos facendo?\n"
-                   "O noso equipo técnico xa identificou a orixe da falla e "
-                   "está traballando coa máxima prioridade para restablecer o "
-                   "servizo canto antes.\n\n"
-                   "Estado actual: 🚧 En proceso de reparación. (Queda menos)\n"
-                   "Os teus datos: 🔒 A túa conta e toda a túa información "
-                   "(programas, coreografías, música, regulamentos) están "
-                   "completamente a salvo. Non te preocupes por nada.\n\n"
-                   "⏳ E agora que?\n"
-                   "Non fai falta que fagas nada. Volveremos escribirche en "
-                   "canto todo volva funcionar con normalidade.\n\n"
-                   "Desculpa as molestias e grazas pola túa paciencia. 🙏\n\n"
-                   "Grazas por confiar en SkateDS,\n"
-                   "O equipo técnico de SkateDS\n"
-                   "A túa patinaxe, baixo control. 🏆\n"),
+            "es": (
+                "Hola, [Nombre del usuario]:\n\n"
+                "Te escribimos para informarte de que en estos momentos "
+                "SkateDS está experimentando problemas técnicos que afectan "
+                "al funcionamiento de la aplicación. ⛸️\n\n"
+                "Sabemos que esto puede afectar a tu trabajo diario, así que "
+                "queremos darte toda la información clara y directa.\n\n"
+                "🛠️ ¿Qué estamos haciendo?\n"
+                "Nuestro equipo técnico ya ha identificado el origen del "
+                "fallo y está trabajando con máxima prioridad para "
+                "restablecer el servicio lo antes posible.\n\n"
+                "Estado actual: 🚧 En proceso de reparación. (Queda menos)\n"
+                "Tus datos: 🔒 Tu cuenta y toda tu información (programas, "
+                "coreografías, música, reglamentos) están completamente a "
+                "salvo. No te preocupes por nada.\n\n"
+                "⏳ ¿Y ahora qué?\n"
+                "No hace falta que hagas nada. Te volveremos a escribir en "
+                "cuanto todo vuelva a funcionar con normalidad.\n\n"
+                "Perdón por las molestias y gracias por tu paciencia. 🙏\n\n"
+                "Gracias por confiar en SkateDS,\n"
+                "El equipo técnico de SkateDS\n"
+                "Tu patinaje, bajo control. 🏆\n"
+            ),
+            "ca": (
+                "Hola, [Nombre del usuario]:\n\n"
+                "T'escrivim per informar-te que en aquests moments SkateDS "
+                "està experimentant problemes tècnics que afecten el "
+                "funcionament de l'aplicació. ⛸️\n\n"
+                "Sabem que això pot afectar la teva feina diària, així que "
+                "volem donar-te tota la informació clara i directa.\n\n"
+                "🛠️ Què estem fent?\n"
+                "El nostre equip tècnic ja ha identificat l'origen de la "
+                "fallada i està treballant amb màxima prioritat per "
+                "restablir el servei com més aviat millor.\n\n"
+                "Estat actual: 🚧 En procés de reparació. (Queda poc)\n"
+                "Les teves dades: 🔒 El teu compte i tota la teva informació "
+                "(programes, coreografies, música, reglaments) estan "
+                "completament fora de perill. No et preocupis per res.\n\n"
+                "⏳ I ara què?\n"
+                "No cal que facis res. Et tornarem a escriure quan tot "
+                "torni a funcionar amb normalitat.\n\n"
+                "Demanem disculpes per les molèsties i gràcies per la teva "
+                "paciència. 🙏\n\n"
+                "Gràcies per confiar en SkateDS,\n"
+                "L'equip tècnic de SkateDS\n"
+                "El teu patinatge, sota control. 🏆\n"
+            ),
+            "eu": (
+                "Kaixo, [Nombre del usuario]:\n\n"
+                "Mezu honetan SkateDS oraingoz arazo teknikoak ari direla "
+                "jakinarazi nahi dizugu, aplikazioaren funtzionamenduari "
+                "eragiten diotenak. ⛸️\n\n"
+                "Badakigu zure eguneroko lanari eragingo zaiola, beraz "
+                "informazio argia eta zuzena eman nahi dizugu.\n\n"
+                "🛠️ Zer ari gara egiten?\n"
+                "Gure talde teknikoa dagoeneko hutsegitearen jatorria "
+                "identifikatu du eta lehentasun handiarekin ari da lanean "
+                "zerbitzua ahalik eta azkarren berrezartzeko.\n\n"
+                "Egoera orain: 🚧 Konpontzen ari dira. (Gutxi falta)\n"
+                "Zure datuak: 🔒 Zure kontua eta zure informazio guztia "
+                "(programak, koreografiak, musika, araudiak) osorik gordeta "
+                "daude. Ez kezkatu ezer.\n\n"
+                "⏳ Eta orain zer?\n"
+                "Ez duzu ezer egin behar. Guztia normaltasunarekin jaikitzen "
+                "den bezain laster idatziko dizugu berriro.\n\n"
+                "Barkatu eragindako molestak eta eskerrik asko zure "
+                "pasientziagatik. 🙏\n\n"
+                "Eskerrik asko SkateDS-en fidetzearren,\n"
+                "SkateDS talde teknikoa\n"
+                "Zure patinatzea, kontrolpean. 🏆\n"
+            ),
+            "gl": (
+                "Ola, [Nombre del usuario]:\n\n"
+                "Escribímosche para informarte de que nestes intres SkateDS "
+                "está experimentando problemas técnicos que afectan ao "
+                "funcionamento da aplicación. ⛸️\n\n"
+                "Sabemos que isto pode afectar ao teu traballo diario, así "
+                "que queremos darte toda a información clara e directa.\n\n"
+                "🛠️ Que estamos facendo?\n"
+                "O noso equipo técnico xa identificou a orixe da falla e "
+                "está traballando coa máxima prioridade para restablecer o "
+                "servizo canto antes.\n\n"
+                "Estado actual: 🚧 En proceso de reparación. (Queda menos)\n"
+                "Os teus datos: 🔒 A túa conta e toda a túa información "
+                "(programas, coreografías, música, regulamentos) están "
+                "completamente a salvo. Non te preocupes por nada.\n\n"
+                "⏳ E agora que?\n"
+                "Non fai falta que fagas nada. Volveremos escribirche en "
+                "canto todo volva funcionar con normalidade.\n\n"
+                "Desculpa as molestias e grazas pola túa paciencia. 🙏\n\n"
+                "Grazas por confiar en SkateDS,\n"
+                "O equipo técnico de SkateDS\n"
+                "A túa patinaxe, baixo control. 🏆\n"
+            ),
         },
     },
     "reinicios": {
@@ -5438,95 +6229,103 @@ PLANTILLAS_CORREO = {
             "gl": "🛠️ Aviso: pequena mantemento programado para hoxe (10-15 min)",
         },
         "cuerpo": {
-            "es": ("Hola, [Nombre del usuario]:\n\n"
-                   "Te informamos de que hoy realizaremos un reinicio rutinario "
-                   "en nuestros servidores para aplicar mejoras de rendimiento "
-                   "y estabilidad en SkateDS. ⛸️\n\n"
-                   "Para que puedas organizarte con tiempo, aquí tienes los "
-                   "detalles:\n\n"
-                   "⏰ ¿Cómo te afectará?\n"
-                   "• Horario previsto: Hoy, de [Hora inicio] a [Hora fin] "
-                   "([Zona horaria]).\n"
-                   "• Duración estimada: Unos 10-15 minutos (el tiempo justo "
-                   "para un calentamiento o un café ☕).\n"
-                   "• Impacto: Es posible que experimentes una breve "
-                   "desconexión o que la app tarde unos segundos más en cargar "
-                   "durante ese intervalo.\n\n"
-                   "💡 Un consejo rápido\n"
-                   "Si estás trabajando en algo importante (coreografías, "
-                   "listas de música, reglamentos...), guarda cualquier cambio "
-                   "unos minutos antes de la hora indicada. Pasado ese tiempo, "
-                   "todo volverá a funcionar con normalidad de forma "
-                   "automática. 🚀\n\n"
-                   "Gracias por tu comprensión,\n"
-                   "El equipo técnico de SkateDS\n"
-                   "Tu patinaje, bajo control. 🏆\n"),
-            "ca": ("Hola, [Nombre del usuario]:\n\n"
-                   "T'informem que avui farem un reinici rutinari als nostres "
-                   "servidors per aplicar millores de rendiment i establitat a "
-                   "SkateDS. ⛸️\n\n"
-                   "Perquè puguis organitzar-te amb temps, aquí tens els "
-                   "detalls:\n\n"
-                   "⏰ Com t'afectarà?\n"
-                   "• Horari previst: Avui, de [Hora inicio] a [Hora fin] "
-                   "([Zona horaria]).\n"
-                   "• Durada estimada: Uns 10-15 minuts (el temps just per a un "
-                   "escalfament o un cafè ☕).\n"
-                   "• Impacte: És possible que experimentis una breu "
-                   "desconnexió o que l'app trigui uns segons més a carregar "
-                   "durant aquest interval.\n\n"
-                   "💡 Un consell ràpid\n"
-                   "Si estàs treballant en alguna cosa important "
-                   "(coreografies, llistes de música, reglaments...), desa "
-                   "qualsevol canvi uns minuts abans de l'hora indicada. Passat "
-                   "aquest temps, tot tornarà a funcionar amb normalitat de "
-                   "forma automàtica. 🚀\n\n"
-                   "Gràcies per la teva comprensió,\n"
-                   "L'equip tècnic de SkateDS\n"
-                   "El teu patinatge, sota control. 🏆\n"),
-            "eu": ("Kaixo, [Nombre del usuario]:\n\n"
-                   "Gaur zerbitzarietan etxebizitza-berrabiaraztea egingo "
-                   "dugula jakinarazi nahi dizugu, SkateDS-en errendimendu- "
-                   "eta egonkortasun-hobekuntzak aplikatzeko. ⛸️\n\n"
-                   "Antolatze-lagungarri gisa, hemen dituzu xehetasunak:\n\n"
-                   "⏰ Nola eraging dizu?\n"
-                   "• Aurreikusitako ordutegia: Gaur, [Hora inicio]-tik "
-                   "[Hora fin]-ra ([Zona horaria]).\n"
-                   "• Iraupen estimatua: 10-15 minutu inguru (beroketarako edo "
-                   "kafe baterako tartea ☕).\n"
-                   "• Eragina: Baliteke deskonexio labur bat izatea edo "
-                   "aplikazioak segundo batzuk gehiago erostea kargatzeko tarte "
-                   "horretan.\n\n"
-                   "💡 Aholku azkar bat\n"
-                   "Zerbait garrantzitsuan (koreografietan, musika-zerrendetan, "
-                   "araudian...) ari bazara lanean, gorde edozein aldatu "
-                   "finkatutako minutuak baino lehen. Tarte hori igaro ostean, "
-                   "guztia bere kabuz berriz funtzionatuko da. 🚀\n\n"
-                   "Eskerrik asko zuren ulermenagatik,\n"
-                   "SkateDS talde teknikoa\n"
-                   "Zure patinatzea, kontrolpean. 🏆\n"),
-            "gl": ("Ola, [Nombre del usuario]:\n\n"
-                   "Infórmote de que hoxe imos realizar un reinicio rutineiro "
-                   "nos nosos servidores para aplicar melloras de rendemento e "
-                   "estabilidade en SkateDS. ⛸️\n\n"
-                   "Para que te poidas organizar con tempo, aquí tes os "
-                   "detalles:\n\n"
-                   "⏰ Como che afectará?\n"
-                   "• Horario previsto: Hoxe, das [Hora inicio] ás [Hora fin] "
-                   "([Zona horaria]).\n"
-                   "• Duración estimada: Uns 10-15 minutos (o tempo xusto para "
-                   "un quentamento ou un café ☕).\n"
-                   "• Impacto: É posible que experimentes unha breve "
-                   "desconexión ou que a app tarde uns segundos máis en cargar "
-                   "durante ese intervalo.\n\n"
-                   "💡 Un consello rápido\n"
-                   "Se estás traballando en algo importante (coreografías, "
-                   "listas de música, regulamentos...), garda calquera cambio "
-                   "uns minutos antes da hora indicada. Pasado ese tempo, todo "
-                   "volverá a funcionar con normalidade de forma automática. 🚀\n\n"
-                   "Grazas pola túa comprensión,\n"
-                   "O equipo técnico de SkateDS\n"
-                   "A túa patinaxe, baixo control. 🏆\n"),
+            "es": (
+                "Hola, [Nombre del usuario]:\n\n"
+                "Te informamos de que hoy realizaremos un reinicio rutinario "
+                "en nuestros servidores para aplicar mejoras de rendimiento "
+                "y estabilidad en SkateDS. ⛸️\n\n"
+                "Para que puedas organizarte con tiempo, aquí tienes los "
+                "detalles:\n\n"
+                "⏰ ¿Cómo te afectará?\n"
+                "• Horario previsto: Hoy, de [Hora inicio] a [Hora fin] "
+                "([Zona horaria]).\n"
+                "• Duración estimada: Unos 10-15 minutos (el tiempo justo "
+                "para un calentamiento o un café ☕).\n"
+                "• Impacto: Es posible que experimentes una breve "
+                "desconexión o que la app tarde unos segundos más en cargar "
+                "durante ese intervalo.\n\n"
+                "💡 Un consejo rápido\n"
+                "Si estás trabajando en algo importante (coreografías, "
+                "listas de música, reglamentos...), guarda cualquier cambio "
+                "unos minutos antes de la hora indicada. Pasado ese tiempo, "
+                "todo volverá a funcionar con normalidad de forma "
+                "automática. 🚀\n\n"
+                "Gracias por tu comprensión,\n"
+                "El equipo técnico de SkateDS\n"
+                "Tu patinaje, bajo control. 🏆\n"
+            ),
+            "ca": (
+                "Hola, [Nombre del usuario]:\n\n"
+                "T'informem que avui farem un reinici rutinari als nostres "
+                "servidors per aplicar millores de rendiment i establitat a "
+                "SkateDS. ⛸️\n\n"
+                "Perquè puguis organitzar-te amb temps, aquí tens els "
+                "detalls:\n\n"
+                "⏰ Com t'afectarà?\n"
+                "• Horari previst: Avui, de [Hora inicio] a [Hora fin] "
+                "([Zona horaria]).\n"
+                "• Durada estimada: Uns 10-15 minuts (el temps just per a un "
+                "escalfament o un cafè ☕).\n"
+                "• Impacte: És possible que experimentis una breu "
+                "desconnexió o que l'app trigui uns segons més a carregar "
+                "durant aquest interval.\n\n"
+                "💡 Un consell ràpid\n"
+                "Si estàs treballant en alguna cosa important "
+                "(coreografies, llistes de música, reglaments...), desa "
+                "qualsevol canvi uns minuts abans de l'hora indicada. Passat "
+                "aquest temps, tot tornarà a funcionar amb normalitat de "
+                "forma automàtica. 🚀\n\n"
+                "Gràcies per la teva comprensió,\n"
+                "L'equip tècnic de SkateDS\n"
+                "El teu patinatge, sota control. 🏆\n"
+            ),
+            "eu": (
+                "Kaixo, [Nombre del usuario]:\n\n"
+                "Gaur zerbitzarietan etxebizitza-berrabiaraztea egingo "
+                "dugula jakinarazi nahi dizugu, SkateDS-en errendimendu- "
+                "eta egonkortasun-hobekuntzak aplikatzeko. ⛸️\n\n"
+                "Antolatze-lagungarri gisa, hemen dituzu xehetasunak:\n\n"
+                "⏰ Nola eraging dizu?\n"
+                "• Aurreikusitako ordutegia: Gaur, [Hora inicio]-tik "
+                "[Hora fin]-ra ([Zona horaria]).\n"
+                "• Iraupen estimatua: 10-15 minutu inguru (beroketarako edo "
+                "kafe baterako tartea ☕).\n"
+                "• Eragina: Baliteke deskonexio labur bat izatea edo "
+                "aplikazioak segundo batzuk gehiago erostea kargatzeko tarte "
+                "horretan.\n\n"
+                "💡 Aholku azkar bat\n"
+                "Zerbait garrantzitsuan (koreografietan, musika-zerrendetan, "
+                "araudian...) ari bazara lanean, gorde edozein aldatu "
+                "finkatutako minutuak baino lehen. Tarte hori igaro ostean, "
+                "guztia bere kabuz berriz funtzionatuko da. 🚀\n\n"
+                "Eskerrik asko zuren ulermenagatik,\n"
+                "SkateDS talde teknikoa\n"
+                "Zure patinatzea, kontrolpean. 🏆\n"
+            ),
+            "gl": (
+                "Ola, [Nombre del usuario]:\n\n"
+                "Infórmote de que hoxe imos realizar un reinicio rutineiro "
+                "nos nosos servidores para aplicar melloras de rendemento e "
+                "estabilidade en SkateDS. ⛸️\n\n"
+                "Para que te poidas organizar con tempo, aquí tes os "
+                "detalles:\n\n"
+                "⏰ Como che afectará?\n"
+                "• Horario previsto: Hoxe, das [Hora inicio] ás [Hora fin] "
+                "([Zona horaria]).\n"
+                "• Duración estimada: Uns 10-15 minutos (o tempo xusto para "
+                "un quentamento ou un café ☕).\n"
+                "• Impacto: É posible que experimentes unha breve "
+                "desconexión ou que a app tarde uns segundos máis en cargar "
+                "durante ese intervalo.\n\n"
+                "💡 Un consello rápido\n"
+                "Se estás traballando en algo importante (coreografías, "
+                "listas de música, regulamentos...), garda calquera cambio "
+                "uns minutos antes da hora indicada. Pasado ese tempo, todo "
+                "volverá a funcionar con normalidade de forma automática. 🚀\n\n"
+                "Grazas pola túa comprensión,\n"
+                "O equipo técnico de SkateDS\n"
+                "A túa patinaxe, baixo control. 🏆\n"
+            ),
         },
     },
 }
@@ -5557,15 +6356,23 @@ PIE_BAJA = {
     # Texto que va al FINAL de todos los envíos, con el enlace de baja
     # detrás (el servidor lo añade). Está en los tres tipos de plantilla a
     # propósito: nadie debe quedar atrapado en una lista de correos.
-    "es": ("\n---\nRecibes este correo porque tienes una cuenta en SkateDS. "
-           "Si no quieres recibir más avisos, puedes darte de baja aquí: "),
-    "ca": ("\n---\nRebs aquest correu perquè tens un compte a SkateDS. Si "
-           "no vols rebre més avisos, pots donar-te de baixa aquí: "),
-    "eu": ("\n---\nSkateDS-en kontu bat duzulako jaso duzu mezu elektroniko "
-           "hau. Abisu gehiagorik jaso nahi ez baduzu, baja eman dezakezu "
-           "hemen: "),
-    "gl": ("\n---\nRecibes este correo porque tes unha conta en SkateDS. Se "
-           "non queres recibir máis avisos, podes darte de baixa aquí: "),
+    "es": (
+        "\n---\nRecibes este correo porque tienes una cuenta en SkateDS. "
+        "Si no quieres recibir más avisos, puedes darte de baja aquí: "
+    ),
+    "ca": (
+        "\n---\nRebs aquest correu perquè tens un compte a SkateDS. Si "
+        "no vols rebre més avisos, pots donar-te de baixa aquí: "
+    ),
+    "eu": (
+        "\n---\nSkateDS-en kontu bat duzulako jaso duzu mezu elektroniko "
+        "hau. Abisu gehiagorik jaso nahi ez baduzu, baja eman dezakezu "
+        "hemen: "
+    ),
+    "gl": (
+        "\n---\nRecibes este correo porque tes unha conta en SkateDS. Se "
+        "non queres recibir máis avisos, podes darte de baixa aquí: "
+    ),
 }
 
 
@@ -5609,11 +6416,13 @@ def correo_html(titulo, texto, logo_url="", idioma="es", pie="", boton=None):
     copiarlo a mano)."""
     import html as _h
     import re as _re
+
     bloques = []
     if logo_url:
         bloques.append(
             '<img src="' + _h.escape(logo_url) + '" width="34" height="34" '
-            'alt="" style="display:block;border:0;border-radius:7px">')
+            'alt="" style="display:block;border:0;border-radius:7px">'
+        )
     # La dirección de la app, para reconocerla dentro del texto y poner el
     # botón justo después (donde el destinatario la está leyendo).
     url_app = (boton or {}).get("url") or ""
@@ -5624,72 +6433,89 @@ def correo_html(titulo, texto, logo_url="", idioma="es", pie="", boton=None):
             parrafos.append('<div style="height:10px"></div>')
             continue
         if linea.lstrip().startswith("\u2022"):
-            parrafos.append('<div style="margin:0 0 6px 14px">' +
-                            _h.escape(linea.strip()) + '</div>')
+            parrafos.append(
+                '<div style="margin:0 0 6px 14px">'
+                + _h.escape(linea.strip())
+                + "</div>"
+            )
         else:
             # Si la línea contiene la dirección de la app, se convierte en
             # enlace clicable (y el botón va justo detrás, una sola vez).
             troceada = _h.escape(linea)
             if url_app and url_app in linea and not puestas_boton:
-                enlace = ('<a href="' + _h.escape(url_app) +
-                          '" style="color:#1d4e89;text-decoration:underline">' +
-                          _h.escape(url_app) + '</a>')
-                troceada = _h.escape(linea).replace(
-                    _h.escape(url_app), enlace)
-                parrafos.append('<div style="margin:0 0 10px">' + troceada +
-                                '</div>')
+                enlace = (
+                    '<a href="'
+                    + _h.escape(url_app)
+                    + '" style="color:#1d4e89;text-decoration:underline">'
+                    + _h.escape(url_app)
+                    + "</a>"
+                )
+                troceada = _h.escape(linea).replace(_h.escape(url_app), enlace)
+                parrafos.append('<div style="margin:0 0 10px">' + troceada + "</div>")
                 if boton and (boton.get("texto") or ""):
                     parrafos.append(
                         '<div style="margin:14px 0 16px">'
                         '<a href="' + _h.escape(url_app) + '" style="'
-                        'display:inline-block;background:#2b5f9e;'
-                        'color:#ffffff;text-decoration:none;font-weight:700;'
-                        'font-size:15px;padding:13px 26px;'
-                        'border-radius:9px">' +
-                        _h.escape(boton["texto"]) + '</a></div>')
+                        "display:inline-block;background:#2b5f9e;"
+                        "color:#ffffff;text-decoration:none;font-weight:700;"
+                        "font-size:15px;padding:13px 26px;"
+                        'border-radius:9px">' + _h.escape(boton["texto"]) + "</a></div>"
+                    )
                     puestas_boton = True
             else:
-                parrafos.append('<div style="margin:0 0 10px">' + troceada +
-                                '</div>')
+                parrafos.append('<div style="margin:0 0 10px">' + troceada + "</div>")
     pie_html = ""
     if pie:
         # El enlace de baja, clicable: se pone al final del texto.
         m = _re.search(r"(https?://\S+)", pie)
         if m:
             url = m.group(1)
-            pie_lindo = (pie[:m.start()] +
-                         '<a href="' + _h.escape(url) + '" style="color:#1d4e89;'
-                         'text-decoration:underline">' + _h.escape(url) +
-                         '</a>' + pie[m.end():])
-            pie_html = ('<div style="margin-top:14px;padding-top:10px;'
-                        'border-top:1px solid #e2e5ee;font-size:11.5px;'
-                        'color:#7c8299">' + pie_lindo + '</div>')
+            pie_lindo = (
+                pie[: m.start()]
+                + '<a href="'
+                + _h.escape(url)
+                + '" style="color:#1d4e89;'
+                'text-decoration:underline">' + _h.escape(url) + "</a>" + pie[m.end() :]
+            )
+            pie_html = (
+                '<div style="margin-top:14px;padding-top:10px;'
+                "border-top:1px solid #e2e5ee;font-size:11.5px;"
+                'color:#7c8299">' + pie_lindo + "</div>"
+            )
         else:
-            pie_html = ('<div style="margin-top:14px;padding-top:10px;'
-                        'border-top:1px solid #e2e5ee;font-size:11.5px;'
-                        'color:#7c8299">' + _h.escape(pie) + '</div>')
+            pie_html = (
+                '<div style="margin-top:14px;padding-top:10px;'
+                "border-top:1px solid #e2e5ee;font-size:11.5px;"
+                'color:#7c8299">' + _h.escape(pie) + "</div>"
+            )
     lang = idioma if idioma in IDIOMAS_CORREO else "es"
-    return "".join([
-        '<!DOCTYPE html><html lang="' + lang + '"><body style="margin:0;padding:0;background:#f2f4f8">',
-        '<div style="max-width:560px;margin:0 auto;padding:22px 14px;',
-        "font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;",
-        'color:#1a1a2e;font-size:15px;line-height:1.55">',
-        '<div style="display:flex;align-items:center;gap:10px;',
-        'background:#ffffff;border:1px solid #dcdff0;border-radius:12px;',
-        'padding:14px 16px;margin-bottom:14px">',
-        "".join(bloques),
-        '<div><div style="font-weight:800;font-size:18px">' + _h.escape(MARCA),
-        '</div><div style="font-size:12.5px;color:#5a6280">' + _h.escape(titulo or ""),
-        '</div></div></div>',
-        '<div style="background:#ffffff;border:1px solid #dcdff0;',
-        'border-radius:12px;padding:18px 20px">',
-        "".join(parrafos),
-        pie_html,
-        '</div>',
-        '<div style="text-align:center;font-size:11.5px;color:#7c8299;margin-top:14px">',
-        _h.escape(MARCA) + ' \u00b7 skateds.duckdns.org</div>',
-        '</div></body></html>',
-    ])
+    return "".join(
+        [
+            '<!DOCTYPE html><html lang="'
+            + lang
+            + '"><body style="margin:0;padding:0;background:#f2f4f8">',
+            '<div style="max-width:560px;margin:0 auto;padding:22px 14px;',
+            "font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;",
+            'color:#1a1a2e;font-size:15px;line-height:1.55">',
+            '<div style="display:flex;align-items:center;gap:10px;',
+            "background:#ffffff;border:1px solid #dcdff0;border-radius:12px;",
+            'padding:14px 16px;margin-bottom:14px">',
+            "".join(bloques),
+            '<div><div style="font-weight:800;font-size:18px">' + _h.escape(MARCA),
+            '</div><div style="font-size:12.5px;color:#5a6280">'
+            + _h.escape(titulo or ""),
+            "</div></div></div>",
+            '<div style="background:#ffffff;border:1px solid #dcdff0;',
+            'border-radius:12px;padding:18px 20px">',
+            "".join(parrafos),
+            pie_html,
+            "</div>",
+            '<div style="text-align:center;font-size:11.5px;color:#7c8299;margin-top:14px">',
+            _h.escape(MARCA) + " \u00b7 skateds.duckdns.org</div>",
+            "</div></body></html>",
+        ]
+    )
+
 
 def correo_enviar_bcc(destinos, asunto, cuerpo, html=None):
     """Envía UN mensaje a muchos destinatarios en COPIA OCULTA (CCO).
@@ -5717,6 +6543,7 @@ def correo_enviar_bcc(destinos, asunto, cuerpo, html=None):
         import smtplib
         from email.mime.text import MIMEText
         from email.mime.multipart import MIMEMultipart
+
         texto = cuerpo.replace("\r\n", "\n").replace("\r", "\n")
         if html:
             msg = MIMEMultipart("alternative")
@@ -5738,20 +6565,28 @@ def correo_enviar_bcc(destinos, asunto, cuerpo, html=None):
                     s.starttls()
                     s.ehlo()
                 except smtplib.SMTPException as e:
-                    return False, ("STARTTLS no disponible en %s:%s (%s). "
-                                   "Si el servidor pide SSL directo, hay que "
-                                   "usar el modo SSL en Admin → Correo."
-                                   % (cfg["host"], puerto, str(e)[:120]))
+                    return False, (
+                        "STARTTLS no disponible en %s:%s (%s). "
+                        "Si el servidor pide SSL directo, hay que "
+                        "usar el modo SSL en Admin → Correo."
+                        % (cfg["host"], puerto, str(e)[:120])
+                    )
                 s.login(cfg["user"], cfg["password"])
                 # to_addrs manda sobre las cabeceras: por aquí salen TODOS los
                 # destinatarios sin que ninguno se entere de los otros.
-                s.send_message(msg, from_addr=cfg.get("user") or cfg.get("from") or "",
-                               to_addrs=limpios)
+                s.send_message(
+                    msg,
+                    from_addr=cfg.get("user") or cfg.get("from") or "",
+                    to_addrs=limpios,
+                )
         else:
             with smtplib.SMTP_SSL(cfg["host"], puerto, timeout=30) as s:
                 s.login(cfg["user"], cfg["password"])
-                s.send_message(msg, from_addr=cfg.get("user") or cfg.get("from") or "",
-                               to_addrs=limpios)
+                s.send_message(
+                    msg,
+                    from_addr=cfg.get("user") or cfg.get("from") or "",
+                    to_addrs=limpios,
+                )
         return True, ""
     except Exception as e:
         return False, _smtp_error_seguro(e, cfg)
@@ -5781,17 +6616,23 @@ def correo_enviar_individual_lote(items, asunto):
         if not vale:
             fallos.append((email[:60], "dirección no válida: " + motivo))
             continue
-        if email in vistos:      # el mismo correo dos veces: se manda una
+        if email in vistos:  # el mismo correo dos veces: se manda una
             continue
         vistos.add(email)
-        preparados.append((email, str((it or {}).get("cuerpo") or ""),
-                           str((it or {}).get("html") or "")))
+        preparados.append(
+            (
+                email,
+                str((it or {}).get("cuerpo") or ""),
+                str((it or {}).get("html") or ""),
+            )
+        )
     if not preparados:
         return 0, fallos or [("", "ningún destinatario válido")]
     modo = smtp_modo(cfg)
     enviados = 0
     try:
         import smtplib
+
         puerto = int(cfg.get("port") or (465 if modo == "ssl" else 587))
         if modo == "starttls":
             with smtplib.SMTP(cfg["host"], puerto, timeout=30) as s:
@@ -5800,9 +6641,16 @@ def correo_enviar_individual_lote(items, asunto):
                     s.starttls()
                     s.ehlo()
                 except smtplib.SMTPException as e:
-                    return 0, ([("", "STARTTLS no disponible en %s:%s (%s)"
-                                 % (cfg["host"], puerto, str(e)[:120]))]
-                               + fallos)
+                    return 0, (
+                        [
+                            (
+                                "",
+                                "STARTTLS no disponible en %s:%s (%s)"
+                                % (cfg["host"], puerto, str(e)[:120]),
+                            )
+                        ]
+                        + fallos
+                    )
                 s.login(cfg["user"], cfg["password"])
                 for email, cuerpo, html in preparados:
                     ok, err = _smtp_uno(s, email, asunto, cuerpo, cfg, html)
@@ -5821,11 +6669,11 @@ def correo_enviar_individual_lote(items, asunto):
                         fallos.append((email[:60], err))
         return enviados, fallos
     except Exception as e:
-            # El error general se guarda como una entrada más del mismo
-            # formato (correo, motivo). Si se colara como texto suelto, el
-            # que lo lea esperando dos campos reventaría justo cuando más
-            # importa explicar qué ha pasado.
-            return enviados, fallos + [("", _smtp_error_seguro(e, cfg))]
+        # El error general se guarda como una entrada más del mismo
+        # formato (correo, motivo). Si se colara como texto suelto, el
+        # que lo lea esperando dos campos reventaría justo cuando más
+        # importa explicar qué ha pasado.
+        return enviados, fallos + [("", _smtp_error_seguro(e, cfg))]
 
 
 def _smtp_uno(conn, destino, asunto, cuerpo, cfg, html=""):
@@ -5833,6 +6681,7 @@ def _smtp_uno(conn, destino, asunto, cuerpo, cfg, html=""):
     try:
         from email.mime.text import MIMEText
         from email.mime.multipart import MIMEMultipart
+
         texto = cuerpo.replace("\r\n", "\n").replace("\r", "\n")
         if html:
             msg = MIMEMultipart("alternative")
@@ -5863,13 +6712,16 @@ def correo_enviar(destino, asunto, cuerpo, html=None):
     modo = smtp_modo(cfg)
     vale, motivo = correo_destino_valido(destino)
     if not vale:
-        return False, ("destinatario no válido (%s): %s. Se configura en "
-                       "Administración → Usuarios, en el correo del "
-                       "administrador." % (str(destino)[:60], motivo))
+        return False, (
+            "destinatario no válido (%s): %s. Se configura en "
+            "Administración → Usuarios, en el correo del "
+            "administrador." % (str(destino)[:60], motivo)
+        )
     try:
         import smtplib
         from email.mime.text import MIMEText
         from email.mime.multipart import MIMEMultipart
+
         texto = cuerpo.replace("\r\n", "\n").replace("\r", "\n")
         if html:
             # multipart/alternative: el lector elige la parte que sepa mostrar.
@@ -5893,10 +6745,12 @@ def correo_enviar(destino, asunto, cuerpo, html=None):
                     s.starttls()
                     s.ehlo()
                 except smtplib.SMTPException as e:
-                    return False, ("STARTTLS no disponible en %s:%s (%s). "
-                                   "Si el servidor pide SSL directo, hay que "
-                                   "usar el modo SSL en Admin → Correo."
-                                   % (cfg["host"], puerto, str(e)[:120]))
+                    return False, (
+                        "STARTTLS no disponible en %s:%s (%s). "
+                        "Si el servidor pide SSL directo, hay que "
+                        "usar el modo SSL en Admin → Correo."
+                        % (cfg["host"], puerto, str(e)[:120])
+                    )
                 s.login(cfg["user"], cfg["password"])
                 s.send_message(msg)
         else:
@@ -5909,6 +6763,7 @@ def correo_enviar(destino, asunto, cuerpo, html=None):
 
 
 # ---------------- sesiones ----------------
+
 
 def _bloqueado():
     with _FALLOS_LOCK:
@@ -5946,7 +6801,11 @@ def _cargar_sesiones():
     # por el nombre exacto).
     migradas = 0
     for token, ses in list((datos or {}).items()):
-        if isinstance(ses, dict) and ses.get("usuario") == "" and not ses.get("migrado", False):
+        if (
+            isinstance(ses, dict)
+            and ses.get("usuario") == ""
+            and not ses.get("migrado", False)
+        ):
             ses["usuario"] = "anon_" + secrets.token_hex(6)
             ses["migrado"] = True
             migradas += 1
@@ -5955,7 +6814,7 @@ def _cargar_sesiones():
             if isinstance(ses, dict) and ses.get("caduca", 0) > ahora:
                 SESIONES[token] = ses
     if migradas:
-        _guardar_sesiones()      # persiste la migración (y purga caducadas)
+        _guardar_sesiones()  # persiste la migración (y purga caducadas)
 
 
 def _guardar_sesiones():
@@ -5972,7 +6831,7 @@ def _guardar_sesiones():
         except Exception:
             pass
     except Exception:
-        pass        # si el disco falla, la sesión sigue solo en memoria
+        pass  # si el disco falla, la sesión sigue solo en memoria
 
 
 def _nueva_sesion(rol, usuario="", usuario_id=None):
@@ -5984,9 +6843,12 @@ def _nueva_sesion(rol, usuario="", usuario_id=None):
         usuario = "anon_" + secrets.token_hex(8)
     token = secrets.token_hex(32)
     with _SESION_LOCK:
-        SESIONES[token] = {"caduca": time.time() + SES_DIAS * 86400,
-                           "rol": rol, "usuario": usuario,
-                           "usuario_id": usuario_id}
+        SESIONES[token] = {
+            "caduca": time.time() + SES_DIAS * 86400,
+            "rol": rol,
+            "usuario": usuario,
+            "usuario_id": usuario_id,
+        }
     _guardar_sesiones()
     return token
 
@@ -6082,18 +6944,19 @@ DRIVE_AUTH = "https://accounts.google.com/o/oauth2/v2/auth"
 # El endpoint real de Google. Se puede cambiar por variable de entorno SOLO
 # para las pruebas de extremo a extremo (un Google de mentira en local); en
 # producción nadie la define y sigue siendo el de Google.
-DRIVE_TOKEN_URL = os.environ.get("MDS_DRIVE_TOKEN_URL") or \
-    "https://oauth2.googleapis.com/token"
+DRIVE_TOKEN_URL = (
+    os.environ.get("MDS_DRIVE_TOKEN_URL") or "https://oauth2.googleapis.com/token"
+)
 DRIVE_REVOCAR_URL = "https://oauth2.googleapis.com/revoke"
 # Ámbito MÍNIMO: con drive.file la aplicación solo ve los ficheros que ella
 # misma ha creado en Drive. No puede leer el resto de la unidad, que es lo
 # que se necesita para subir, verificar y purgar copias propias.
 DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file"
-DRIVE_REMOTO = "drive"          # nombre del remoto dentro de rclone.conf
-ARCHIVO_DRIVE_CLIENTE = _d("drive_cliente.json")   # client_id + client_secret
-ARCHIVO_DRIVE_TOKEN = _d("drive_token.json")       # token de la cuenta
-ARCHIVO_DRIVE_PEND = _d("drive_pendiente.json")    # state + verificador PKCE
-ARCHIVO_RCLONE_CONF = _d("rclone.conf")            # lo que lee backup.py
+DRIVE_REMOTO = "drive"  # nombre del remoto dentro de rclone.conf
+ARCHIVO_DRIVE_CLIENTE = _d("drive_cliente.json")  # client_id + client_secret
+ARCHIVO_DRIVE_TOKEN = _d("drive_token.json")  # token de la cuenta
+ARCHIVO_DRIVE_PEND = _d("drive_pendiente.json")  # state + verificador PKCE
+ARCHIVO_RCLONE_CONF = _d("rclone.conf")  # lo que lee backup.py
 DRIVE_ESTADO_MINUTOS = 10
 
 
@@ -6139,8 +7002,9 @@ def drive_cliente():
 
 
 def drive_guardar_cliente(client_id, client_secret):
-    _datos_json_guardar(ARCHIVO_DRIVE_CLIENTE,
-                        {"client_id": client_id, "client_secret": client_secret})
+    _datos_json_guardar(
+        ARCHIVO_DRIVE_CLIENTE, {"client_id": client_id, "client_secret": client_secret}
+    )
 
 
 def drive_token():
@@ -6162,6 +7026,7 @@ def drive_caduca(tok):
         return ""
     try:
         import datetime
+
         limpio = exp.strip().rstrip("Z")
         return limpio.replace("T", " ")[:19]
     except Exception:
@@ -6197,23 +7062,26 @@ def drive_iniciar(headers, sesion=None):
     se reinicia, pero 10 minutos de margen bastan para volver a empezar."""
     cli = drive_cliente()
     if not cli:
-        return {"ok": False,
-                "error": _msg("oidc_sin_credencial", self.headers)}
+        return {"ok": False, "error": _msg("oidc_sin_credencial", headers)}
     ses = sesion or {}
     if not ses.get("usuario_id"):
         # Sin sesión válida no se empieza: así ninguna vuelta anónima puede
         # aprovecharse de un estado que otra sesión dejó a medias.
-        return {"ok": False, "error": _msg("sin_sesion", self.headers)}
+        return {"ok": False, "error": _msg("sin_sesion", headers)}
     estado = secrets.token_urlsafe(24)
     verificador = secrets.token_urlsafe(48)
-    _datos_json_guardar(ARCHIVO_DRIVE_PEND, {
-        "state": estado, "verificador": verificador,
-        "expira": time.time() + DRIVE_ESTADO_MINUTOS * 60,
-        "usuario_id": str(ses.get("usuario_id") or ""),
-        # El token de LA sesión concreta, no de la cuenta: dos sesiones del
-        # mismo administrador son dos sesiones.
-        "sesion_token": str(ses.get("sesion_token") or ""),
-    })
+    _datos_json_guardar(
+        ARCHIVO_DRIVE_PEND,
+        {
+            "state": estado,
+            "verificador": verificador,
+            "expira": time.time() + DRIVE_ESTADO_MINUTOS * 60,
+            "usuario_id": str(ses.get("usuario_id") or ""),
+            # El token de LA sesión concreta, no de la cuenta: dos sesiones del
+            # mismo administrador son dos sesiones.
+            "sesion_token": str(ses.get("sesion_token") or ""),
+        },
+    )
     params = {
         "client_id": cli["client_id"],
         "redirect_uri": url_publica(headers) + "/api/admin/drive/callback",
@@ -6236,7 +7104,8 @@ def _drive_token_intercambio(params):
     pet = urllib.request.Request(
         DRIVE_TOKEN_URL,
         data=urllib.parse.urlencode(params).encode("utf-8"),
-        headers={"Content-Type": "application/x-www-form-urlencoded"})
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+    )
     try:
         with urllib.request.urlopen(pet, timeout=25, context=_SSL) as r:
             d = json.loads(r.read().decode("utf-8", "replace"))
@@ -6250,7 +7119,8 @@ def _drive_token_intercambio(params):
         except Exception:
             det = ""
         return None, "Google ha rechazado la autorización%s" % (
-            ": " + str(det)[:120] if det else "")
+            ": " + str(det)[:120] if det else ""
+        )
     except Exception as e:
         return None, "no se ha podido hablar con Google (%s)" % str(e)[:100]
 
@@ -6258,41 +7128,41 @@ def _drive_token_intercambio(params):
 def drive_callback(code, state, headers, sesion=None):
     """Vuelta de Google: comprueba el state y canjea el código EN EL SERVIDOR."""
     if not code:
-        return {"ok": False, "error": _msg("oidc_sin_codigo", self.headers)}
+        return {"ok": False, "error": _msg("oidc_sin_codigo", headers)}
     if not state:
-        return {"ok": False, "error": _msg("oidc_sin_state", self.headers)}
+        return {"ok": False, "error": _msg("oidc_sin_state", headers)}
     pend = _datos_json_leer(ARCHIVO_DRIVE_PEND)
     if not pend or str(pend.get("state") or "") != state:
-        return {"ok": False,
-                "error": _msg("oidc_state_mal", self.headers)}
+        return {"ok": False, "error": _msg("oidc_state_mal", headers)}
     # La sesión que vuelve tiene que SER la que empezó. Sin esto, el state
     # aleatorio protege de un código inventado pero no de que otra sesión de
     # administrador complete el paso y se quede con la conexión.
     ses = sesion or {}
-    if not ses.get("usuario_id") or \
-            str(ses.get("sesion_token") or "") != \
-            str(pend.get("sesion_token") or "") or \
-            str(ses.get("usuario_id") or "") != \
-            str(pend.get("usuario_id") or ""):
-        return {"ok": False,
-                "error": _msg("oidc_sesion_cambio", self.headers)}
+    if (
+        not ses.get("usuario_id")
+        or str(ses.get("sesion_token") or "") != str(pend.get("sesion_token") or "")
+        or str(ses.get("usuario_id") or "") != str(pend.get("usuario_id") or "")
+    ):
+        return {"ok": False, "error": _msg("oidc_sesion_cambio", headers)}
     if float(pend.get("expira") or 0) < time.time():
         try:
             os.remove(ARCHIVO_DRIVE_PEND)
         except OSError:
             pass
-        return {"ok": False, "error": _msg("oidc_caducada", self.headers)}
+        return {"ok": False, "error": _msg("oidc_caducada", headers)}
     cli = drive_cliente()
     if not cli:
-        return {"ok": False, "error": _msg("oidc_sin_credencial2", self.headers)}
-    tok, err = _drive_token_intercambio({
-        "grant_type": "authorization_code",
-        "code": code,
-        "redirect_uri": url_publica(headers) + "/api/admin/drive/callback",
-        "client_id": cli["client_id"],
-        "client_secret": cli["client_secret"],
-        "code_verifier": str(pend.get("verificador") or ""),
-    })
+        return {"ok": False, "error": _msg("oidc_sin_credencial2", headers)}
+    tok, err = _drive_token_intercambio(
+        {
+            "grant_type": "authorization_code",
+            "code": code,
+            "redirect_uri": url_publica(headers) + "/api/admin/drive/callback",
+            "client_id": cli["client_id"],
+            "client_secret": cli["client_secret"],
+            "code_verifier": str(pend.get("verificador") or ""),
+        }
+    )
     if not tok:
         return {"ok": False, "error": err}
     # Se guarda lo que hace falta para rclone: acceso, refresco y caducidad.
@@ -6302,7 +7172,7 @@ def drive_callback(code, state, headers, sesion=None):
         "token_type": str(tok.get("token_type") or "Bearer"),
         "scope": str(tok.get("scope") or DRIVE_SCOPE),
         "expiry": drive_expiry(tok.get("expires_in")),
-        "cuenta": "personal",       # informativo; nunca se muestra el correo
+        "cuenta": "personal",  # informativo; nunca se muestra el correo
     }
     # Si Google no manda refresh_token (pasa si ya se autorizó antes sin
     # prompt=consent) se conserva el que hubiera, que es el que importa.
@@ -6310,8 +7180,7 @@ def drive_callback(code, state, headers, sesion=None):
         viejo = drive_token() or {}
         guardar["refresh_token"] = str(viejo.get("refresh_token") or "")
     if not guardar["refresh_token"]:
-        return {"ok": False,
-                "error": _msg("oidc_sin_permiso", self.headers)}
+        return {"ok": False, "error": _msg("oidc_sin_permiso", headers)}
     drive_guardar_token(guardar)
     try:
         os.remove(ARCHIVO_DRIVE_PEND)
@@ -6326,12 +7195,14 @@ def drive_callback(code, state, headers, sesion=None):
 def drive_expiry(expires_in):
     """Caducidad en el formato que usa rclone (RFC3339 en UTC)."""
     import datetime
+
     try:
         seg = float(expires_in or 3600)
     except (TypeError, ValueError):
         seg = 3600.0
-    cuando = datetime.datetime.now(datetime.timezone.utc) + \
-        datetime.timedelta(seconds=seg)
+    cuando = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
+        seconds=seg
+    )
     return cuando.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
@@ -6343,12 +7214,14 @@ def drive_refrescar():
     cli = drive_cliente()
     if not cli:
         return None, "falta la credencial del cliente OAuth"
-    nuevo, err = _drive_token_intercambio({
-        "grant_type": "refresh_token",
-        "refresh_token": tok["refresh_token"],
-        "client_id": cli["client_id"],
-        "client_secret": cli["client_secret"],
-    })
+    nuevo, err = _drive_token_intercambio(
+        {
+            "grant_type": "refresh_token",
+            "refresh_token": tok["refresh_token"],
+            "client_id": cli["client_id"],
+            "client_secret": cli["client_secret"],
+        }
+    )
     if not nuevo:
         # Un refresh_token revocado o caducado deja la cuenta inservible: se
         # borra para que el panel lo diga claro en vez de reintentar siempre.
@@ -6381,6 +7254,7 @@ def drive_token_vivo():
     if exp:
         try:
             import datetime
+
             cuando = datetime.datetime.strptime(exp, "%Y-%m-%d %H:%M:%S")
             if (cuando - datetime.datetime.utcnow()).total_seconds() < 120:
                 tok, err = drive_refrescar()
@@ -6415,12 +7289,18 @@ def drive_escribir_conf():
     conf.set(DRIVE_REMOTO, "scope", str(tok.get("scope") or DRIVE_SCOPE))
     conf.set(DRIVE_REMOTO, "client_id", cli["client_id"])
     conf.set(DRIVE_REMOTO, "client_secret", cli["client_secret"])
-    conf.set(DRIVE_REMOTO, "token", json.dumps({
-        "access_token": tok.get("access_token") or "",
-        "token_type": tok.get("token_type") or "Bearer",
-        "refresh_token": tok.get("refresh_token") or "",
-        "expiry": tok.get("expiry") or "",
-    }))
+    conf.set(
+        DRIVE_REMOTO,
+        "token",
+        json.dumps(
+            {
+                "access_token": tok.get("access_token") or "",
+                "token_type": tok.get("token_type") or "Bearer",
+                "refresh_token": tok.get("refresh_token") or "",
+                "expiry": tok.get("expiry") or "",
+            }
+        ),
+    )
     tmp = ARCHIVO_RCLONE_CONF + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         conf.write(f)
@@ -6445,12 +7325,15 @@ def drive_revocar():
     if tok.get("access_token"):
         try:
             pet = urllib.request.Request(
-                DRIVE_REVOCAR_URL + "?token=" + urllib.parse.quote(
-                    str(tok["access_token"])), method="POST")
+                DRIVE_REVOCAR_URL
+                + "?token="
+                + urllib.parse.quote(str(tok["access_token"])),
+                method="POST",
+            )
             with urllib.request.urlopen(pet, timeout=20, context=_SSL) as r:
                 r.read()
         except Exception:
-            pass        # si Google no responde, se borra igualmente lo local
+            pass  # si Google no responde, se borra igualmente lo local
     for ruta in (ARCHIVO_DRIVE_TOKEN,):
         try:
             os.remove(ruta)
@@ -6477,19 +7360,25 @@ def drive_revocar():
     return {"ok": True, "conectado": False}
 
 
-def drive_comprobar():
+def drive_comprobar(cabeceras=None):
     """Comprueba la conexión real con Drive usando rclone y el conf escrito."""
     if not drive_token():
-        return {"ok": False, "error": _msg("oidc_sin_cuenta", self.headers)}
+        return {"ok": False, "error": _msg("oidc_sin_cuenta", cabeceras)}
     if not os.path.isfile(ARCHIVO_RCLONE_CONF):
-        return {"ok": False, "error": _msg("oidc_sin_rclone", self.headers)}
+        return {"ok": False, "error": _msg("oidc_sin_rclone", cabeceras)}
     import backup
-    codigo, salida, err = backup._leer_mando(["rclone", "about",
-                                              DRIVE_REMOTO + ":"], timeout=60)
+
+    codigo, salida, err = backup._leer_mando(
+        ["rclone", "about", DRIVE_REMOTO + ":"], timeout=60
+    )
     if codigo != 0:
-        return {"ok": False,
-                "error": ("rclone no ha podido hablar con Drive: %s"
-                          % (err or salida or "sin detalle"))[:200]}
+        return {
+            "ok": False,
+            "error": (
+                "rclone no ha podido hablar con Drive: %s"
+                % (err or salida or "sin detalle")
+            )[:200],
+        }
     return {"ok": True, "detalle": (salida or "").split("\n")[0][:120]}
 
 
@@ -6668,8 +7557,7 @@ def url_publica(sesion_headers=None):
 
 
 def oidc_redirect_uri(prov, sesion_headers=None):
-    return (url_publica(sesion_headers) +
-            "/api/oidc/%s/callback" % prov)
+    return url_publica(sesion_headers) + "/api/oidc/%s/callback" % prov
 
 
 def oidc_privado(prov, sesion_headers=None):
@@ -6678,16 +7566,22 @@ def oidc_privado(prov, sesion_headers=None):
     if not cfg.get("activo") or not str(cfg.get("client_id") or "").strip():
         return None
     meta = OIDC_PROVEEDORES[prov]
-    return {"client_id": str(cfg["client_id"]).strip(),
-            "client_secret": str(cfg.get("client_secret") or "").strip(),
-            # La URI de retorno se Calcula con la URL pública real (ver
-            # `url_publica`): es la que el proveedor tiene registrada.
-            "redirect": oidc_redirect_uri(prov, sesion_headers),
-            "iss": meta["iss"], "auth": meta["auth"], "token": meta["token"],
-            "jwks": meta["jwks"], "scope": meta["scope"]}
+    return {
+        "client_id": str(cfg["client_id"]).strip(),
+        "client_secret": str(cfg.get("client_secret") or "").strip(),
+        # La URI de retorno se Calcula con la URL pública real (ver
+        # `url_publica`): es la que el proveedor tiene registrada.
+        "redirect": oidc_redirect_uri(prov, sesion_headers),
+        "iss": meta["iss"],
+        "auth": meta["auth"],
+        "token": meta["token"],
+        "jwks": meta["jwks"],
+        "scope": meta["scope"],
+    }
 
 
 # ---- Validación criptográfica del id_token (RS256, sin dependencias) ----
+
 
 def oidc_jwk_a_clave_rsa(jwk):
     n = int.from_bytes(oidc_b64url_datos(jwk.get("n")), "big")
@@ -6761,14 +7655,15 @@ def oidc_iss_valido(iss, prov, cfg):
     if not iss:
         return False
     if prov == "microsoft":
-        m = re.match(r"^https://login\.microsoftonline\.com/([^/]+)/v2\.0$",
-                     str(iss))
+        m = re.match(r"^https://login\.microsoftonline\.com/([^/]+)/v2\.0$", str(iss))
         if not m:
             return False
         inquilino = m.group(1)
         # consumidores (personales) o cualquier inquilino válido (trabajo)
-        return bool(inquilino == OIDC_MS_CONSUMERS_TID or
-                    re.match(r"^[0-9a-fA-F-]{36}$", inquilino))
+        return bool(
+            inquilino == OIDC_MS_CONSUMERS_TID
+            or re.match(r"^[0-9a-fA-F-]{36}$", inquilino)
+        )
     return bool(str(iss) == str(cfg.get("iss") or ""))
 
 
@@ -6818,7 +7713,7 @@ def oidc_id_token_valido(token, prov, cfg, nonce_esperado):
         exp = float(claims.get("exp") or 0)
     except (TypeError, ValueError):
         exp = 0
-    if exp < time.time() - 120:        # 2 min de margen de reloj
+    if exp < time.time() - 120:  # 2 min de margen de reloj
         return None, "el id_token ha caducado"
     if nonce_esperado and claims.get("nonce") != nonce_esperado:
         return None, "el nonce no corresponde (respuesta repetida)"
@@ -6826,6 +7721,7 @@ def oidc_id_token_valido(token, prov, cfg, nonce_esperado):
 
 
 # ---- Vinculación de la identidad externa con la cuenta interna ----
+
 
 def oidc_cuenta_por_sub(lista, prov, sub):
     """Busca una cuenta interna por la identidad estable del proveedor.
@@ -6865,8 +7761,9 @@ def _revocar_sesiones_de(usuario_id):
     abierta seguiría dentro con las credenciales antiguas.
     """
     with _SESION_LOCK:
-        afectadas = [t for t, s in SESIONES.items()
-                     if s.get("usuario_id") == usuario_id]
+        afectadas = [
+            t for t, s in SESIONES.items() if s.get("usuario_id") == usuario_id
+        ]
         for t in afectadas:
             SESIONES.pop(t, None)
     if afectadas:
@@ -6931,11 +7828,12 @@ def _purgar_caducados(cuentas):
             continue
         expira = reg.get("expira")
         if not isinstance(expira, (int, float)) or expira <= 0:
-            quedan[clave] = reg          # sin caducidad legible: se conserva
+            quedan[clave] = reg  # sin caducidad legible: se conserva
             continue
         envios_recientes = any(
             isinstance(t, (int, float)) and ahora - t < 3600
-            for t in (reg.get("envios") or []))
+            for t in (reg.get("envios") or [])
+        )
         if expira < ahora and not envios_recientes:
             fuera += 1
             continue
@@ -6961,14 +7859,14 @@ def _recuperacion_guardar(d):
 
 def _recuperacion_hash(usuario_id, codigo):
     sal = ("mds-recuperacion:" + str(usuario_id or "")).encode("utf-8")
-    return hashlib.pbkdf2_hmac("sha256", str(codigo or "").encode("utf-8"),
-                               sal, 120000).hex()
+    return hashlib.pbkdf2_hmac(
+        "sha256", str(codigo or "").encode("utf-8"), sal, 120000
+    ).hex()
 
 
 def _recuperacion_emitir(d, u):
     """Genera el código y guarda sólo su hash. Uno vigente por cuenta."""
-    codigo = _free_codigo_nuevo(int(config_leer().get(
-        "free_codigo_largo", 6) or 6))
+    codigo = _free_codigo_nuevo(int(config_leer().get("free_codigo_largo", 6) or 6))
     ahora = time.time()
     reg = d["cuentas"].get(u.get("id")) or {}
     envios = [t for t in (reg.get("envios") or []) if ahora - t < 3600]
@@ -6989,15 +7887,18 @@ def _recuperacion_limite(d, u):
     ahora = time.time()
     envios = [t for t in (reg.get("envios") or []) if ahora - t < 3600]
     if envios and ahora - max(envios) < RECUPERACION_REENVIO_SEG:
-        return True, ("ya se ha enviado un código hace poco; espera un "
-                      "momento antes de pedir otro")
+        return True, (
+            "ya se ha enviado un código hace poco; espera un "
+            "momento antes de pedir otro"
+        )
     if len(envios) >= RECUPERACION_ENVIOS_HORA:
-        return True, ("demasiados códigos para este correo en la última "
-                      "hora; inténtalo más tarde")
+        return True, (
+            "demasiados códigos para este correo en la última hora; inténtalo más tarde"
+        )
     return False, ""
 
 
-def acceso_recuperar(email):
+def acceso_recuperar(email, cabeceras=None):
     """Pide un código para restablecer la contraseña.
 
     Devuelve siempre lo mismo (ok, estado «enviado») exista o no el correo:
@@ -7013,8 +7914,14 @@ def acceso_recuperar(email):
     """
     email = str(email or "").strip().lower()
     d = _recuperacion_leer()
-    u = next((x for x in usuarios_leer()
-              if str(x.get("email") or "").strip().lower() == email), None)
+    u = next(
+        (
+            x
+            for x in usuarios_leer()
+            if str(x.get("email") or "").strip().lower() == email
+        ),
+        None,
+    )
     origen = "usuarios"
     if not u:
         u = _free_por_email(email)
@@ -7022,36 +7929,48 @@ def acceso_recuperar(email):
     if not u:
         # Mismo tiempo y misma forma de respuesta que con una cuenta real,
         # para que el «silencioso» no sea además el rápido.
-        return {"ok": True, "enviado": False, "estado": "enviado",
-                "detalle": _msg("rec_si_correo", self.headers)}
+        return {
+            "ok": True,
+            "enviado": False,
+            "estado": "enviado",
+            "detalle": _msg("rec_si_correo", cabeceras),
+        }
     limitado, msg = _recuperacion_limite(d, u)
     if limitado:
         return {"ok": False, "error": msg, "estado": "limite"}
     codigo = _recuperacion_emitir(d, u)
     _recuperacion_guardar(d)
     if origen == "prueba_correo" and not u.get("hash"):
-        texto = ("Has pedido una contraseña para tu cuenta de SkateDS.\n\n"
-                 "Tu código es:\n\n    " + codigo + "\n\n"
-                 "Escríbelo en la pantalla donde lo está pidiendo, junto con "
-                 "la contraseña nueva que quieras usar.\n"
-                 "Caduca en %d minutos y sólo se puede usar una vez.\n"
-                 "Después entrarás con tu correo y esa contraseña.\n"
-                 % RECUPERACION_MINUTOS)
+        texto = (
+            "Has pedido una contraseña para tu cuenta de SkateDS.\n\n"
+            "Tu código es:\n\n    " + codigo + "\n\n"
+            "Escríbelo en la pantalla donde lo está pidiendo, junto con "
+            "la contraseña nueva que quieras usar.\n"
+            "Caduca en %d minutos y sólo se puede usar una vez.\n"
+            "Después entrarás con tu correo y esa contraseña.\n" % RECUPERACION_MINUTOS
+        )
     else:
-        texto = ("Has pedido cambiar la contraseña de SkateDS.\n\n"
-                 "Tu código es:\n\n    " + codigo + "\n\n"
-                 "Escríbelo en la pantalla donde lo está pidiendo.\n"
-                 "Caduca en %d minutos y sólo se puede usar una vez.\n"
-                 % RECUPERACION_MINUTOS)
+        texto = (
+            "Has pedido cambiar la contraseña de SkateDS.\n\n"
+            "Tu código es:\n\n    " + codigo + "\n\n"
+            "Escríbelo en la pantalla donde lo está pidiendo.\n"
+            "Caduca en %d minutos y sólo se puede usar una vez.\n"
+            % RECUPERACION_MINUTOS
+        )
     ok_mail, detalle = correo_enviar(
-        email, "Código para cambiar tu contraseña de SkateDS", texto)
-    return {"ok": True, "enviado": ok_mail, "estado": "enviado",
-            "detalle": detalle if not ok_mail else "",
-            "origen": origen,
-            "tiene_clave": bool(u.get("hash"))}
+        email, "Código para cambiar tu contraseña de SkateDS", texto
+    )
+    return {
+        "ok": True,
+        "enviado": ok_mail,
+        "estado": "enviado",
+        "detalle": detalle if not ok_mail else "",
+        "origen": origen,
+        "tiene_clave": bool(u.get("hash")),
+    }
 
 
-def acceso_restablecer(email, codigo, clave):
+def acceso_restablecer(email, codigo, clave, cabeceras=None):
     """Cambia la contraseña con un código válido. Cierra las sesiones vivas.
 
     Sirve para las dos clases de cuenta: las de usuario y contraseña
@@ -7065,35 +7984,42 @@ def acceso_restablecer(email, codigo, clave):
     codigo = re.sub(r"\D", "", str(codigo or ""))
     clave = str(clave or "")
     if len(clave) < 8:
-        return {"ok": False, "error": _msg("rec_clave_corta", self.headers)}
+        return {"ok": False, "error": _msg("rec_clave_corta", cabeceras)}
     d = _recuperacion_leer()
-    u = next((x for x in usuarios_leer()
-              if str(x.get("email") or "").strip().lower() == email), None)
+    u = next(
+        (
+            x
+            for x in usuarios_leer()
+            if str(x.get("email") or "").strip().lower() == email
+        ),
+        None,
+    )
     origen = "usuarios"
     if not u:
         u = _free_por_email(email)
         origen = "prueba_correo"
     # Un solo mensaje para todos los caminos que fallan.
     if not u or not codigo:
-        return {"ok": False, "error": _msg("free_codigo_mal", self.headers)}
+        return {"ok": False, "error": _msg("free_codigo_mal", cabeceras)}
     reg = d["cuentas"].get(u.get("id"))
     if not reg:
-        return {"ok": False, "error": _msg("free_codigo_mal", self.headers)}
+        return {"ok": False, "error": _msg("free_codigo_mal", cabeceras)}
     if float(reg.get("expira") or 0) < time.time():
         d["cuentas"].pop(u.get("id"), None)
         _recuperacion_guardar(d)
-        return {"ok": False, "error": _msg("rec_codigo_caducado", self.headers)}
+        return {"ok": False, "error": _msg("rec_codigo_caducado", cabeceras)}
     if int(reg.get("intentos") or 0) >= RECUPERACION_INTENTOS:
-        return {"ok": False, "error": _msg("rec_demasiados", self.headers)}
-    if not hmac.compare_digest(reg.get("hash", ""),
-                               _recuperacion_hash(u.get("id"), codigo)):
+        return {"ok": False, "error": _msg("rec_demasiados", cabeceras)}
+    if not hmac.compare_digest(
+        reg.get("hash", ""), _recuperacion_hash(u.get("id"), codigo)
+    ):
         reg["intentos"] = int(reg.get("intentos") or 0) + 1
         _recuperacion_guardar(d)
-        return {"ok": False, "error": _msg("free_codigo_mal", self.headers)}
+        return {"ok": False, "error": _msg("free_codigo_mal", cabeceras)}
     # Código correcto. Una cuenta bloqueada no cambia su contraseña: el código
     # NO se gasta, por si la administración la desbloquea antes de que caduque.
     if u.get("estado") == "bloqueado":
-        return {"ok": False, "error": _msg("login_bloqueada", self.headers)}
+        return {"ok": False, "error": _msg("login_bloqueada", cabeceras)}
     # Correcto: se gasta el código y se cambia la contraseña.
     d["cuentas"].pop(u.get("id"), None)
     _recuperacion_guardar(d)
@@ -7102,25 +8028,32 @@ def acceso_restablecer(email, codigo, clave):
         lista = usuarios_leer()
         encontrado = next((x for x in lista if x.get("id") == u.get("id")), None)
         if not encontrado:
-            return {"ok": False, "error": _msg("cuenta_no_encontrada", self.headers)}
+            return {"ok": False, "error": _msg("cuenta_no_encontrada", cabeceras)}
         encontrado["sal"], encontrado["hash"] = sal, hash_clave(clave, sal)
         usuarios_guardar(lista)
         revocadas = _revocar_sesiones_de(u.get("id"))
-        return {"ok": True, "usuario": encontrado.get("usuario"),
-                "sesiones_cerradas": revocadas}
+        return {
+            "ok": True,
+            "usuario": encontrado.get("usuario"),
+            "sesiones_cerradas": revocadas,
+        }
     # Cuenta creada por correo: gana su contraseña. El nombre con el que se
     # entra es el propio correo, y la sesión lleva el rol de la cuenta.
     df = _free_leer()
     cuenta = (df.get("usuarios") or {}).get(u.get("id"))
     if not cuenta:
-        return {"ok": False, "error": _msg("cuenta_no_encontrada", self.headers)}
+        return {"ok": False, "error": _msg("cuenta_no_encontrada", cabeceras)}
     cuenta["sal"], cuenta["hash"] = sal, hash_clave(clave, sal)
     cuenta["clave_desde"] = round(time.time(), 3)
     _free_evento(cuenta, "clave", "contraseña puesta desde la recuperación")
     _free_guardar(df)
     revocadas = _revocar_sesiones_de(cuenta.get("id"))
-    return {"ok": True, "usuario": _free_email_normal(cuenta.get("email")),
-            "origen": "prueba_correo", "sesiones_cerradas": revocadas}
+    return {
+        "ok": True,
+        "usuario": _free_email_normal(cuenta.get("email")),
+        "origen": "prueba_correo",
+        "sesiones_cerradas": revocadas,
+    }
 
 
 # ---------------- páginas de acceso ----------------
@@ -7157,30 +8090,30 @@ LOGIN_TXT = {
         "eu": "Pasahitza aldatu da. Sar zaitezke «",
         "gl": "Contrasinal cambiado. Xa podes entrar con «",
     },
-    "\"con «Enviarme un código»: el que envía el administrador \"": {
-        "ca": "\"amb «Enviar-me un codi»: el que envia l'administrador \"",
-        "eu": "\"«Bidali kode bat» botoarekin: administratzaileak bidaltzen duena \"",
-        "gl": "\"con «Enviarme un código»: envíao o administrador \"",
+    '"con «Enviarme un código»: el que envía el administrador "': {
+        "ca": '"amb «Enviar-me un codi»: el que envia l\'administrador "',
+        "eu": '"«Bidali kode bat» botoarekin: administratzaileak bidaltzen duena "',
+        "gl": '"con «Enviarme un código»: envíao o administrador "',
     },
-    "\"para entrar es otro y no vale para cambiar la contraseña.\");": {
-        "ca": "\"per entrar és un altre i no serveix per canviar la contrasenya.\");",
-        "eu": "\"sartzekoa bestelakoa da eta ez du balio pasahitza aldatzeko.\");",
-        "gl": "\"para entrar é outro e non vale para cambiar o contrasinal.\");",
+    '"para entrar es otro y no vale para cambiar la contraseña.");': {
+        "ca": '"per entrar és un altre i no serveix per canviar la contrasenya.");',
+        "eu": '"sartzekoa bestelakoa da eta ez du balio pasahitza aldatzeko.");',
+        "gl": '"para entrar é outro e non vale para cambiar o contrasinal.");',
     },
-    "\" Pulsa «Enviarme un código» para recibir \"": {
-        "ca": "\" Prem «Enviar-me un codi» per rebre'n \"",
-        "eu": "\" Sakatu «Bidali kode bat» berri bat jasotzeko \"",
-        "gl": "\" Preme «Enviarme un código» para recibir \"",
+    '" Pulsa «Enviarme un código» para recibir "': {
+        "ca": '" Prem «Enviar-me un codi» per rebre\'n "',
+        "eu": '" Sakatu «Bidali kode bat» berri bat jasotzeko "',
+        "gl": '" Preme «Enviarme un código» para recibir "',
     },
-    "\"uno nuevo.\");": {
-        "ca": "\"un de nou.\");",
-        "eu": "\"bat.\");",
-        "gl": "\"un novo.\");",
+    '"uno nuevo.");': {
+        "ca": '"un de nou.");',
+        "eu": '"bat.");',
+        "gl": '"un novo.");',
     },
-    "\" El código de esta pantalla se pide aquí, \"": {
-        "ca": "\" El codi d'aquesta pantalla es demana aquí, \"",
-        "eu": "\" Pantaila honen kodea hemen eskatzen da, \"",
-        "gl": "\" O código desta pantalla pídese aquí, \"",
+    '" El código de esta pantalla se pide aquí, "': {
+        "ca": '" El codi d\'aquesta pantalla es demana aquí, "',
+        "eu": '" Pantaila honen kodea hemen eskatzen da, "',
+        "gl": '" O código desta pantalla pídese aquí, "',
     },
     "Crear usuario": {
         "ca": "Crear usuari",
@@ -7267,10 +8200,10 @@ LOGIN_TXT = {
         "eu": "Posta elektronikoa",
         "gl": "Correo electrónico",
     },
-    "placeholder=\"tu@correo.es\"": {
-        "ca": "placeholder=\"el-teu@correu.cat\"",
-        "eu": "placeholder=\"zurea@posta.eus\"",
-        "gl": "placeholder=\"ounon@correo.gal\"",
+    'placeholder="tu@correo.es"': {
+        "ca": 'placeholder="el-teu@correu.cat"',
+        "eu": 'placeholder="zurea@posta.eus"',
+        "gl": 'placeholder="ounon@correo.gal"',
     },
     " cifras del correo": {
         "ca": " xifres del correu",
@@ -7307,10 +8240,10 @@ LOGIN_TXT = {
         "eu": "Pro giltza",
         "gl": "Clave Pro",
     },
-    "placeholder=\"Clave de 12 caracteres\"": {
-        "ca": "placeholder=\"Clau de 12 caràcters\"",
-        "eu": "placeholder=\"12 karaktereko giltza\"",
-        "gl": "placeholder=\"Clave de 12 caracteres\"",
+    'placeholder="Clave de 12 caracteres"': {
+        "ca": 'placeholder="Clau de 12 caràcters"',
+        "eu": 'placeholder="12 karaktereko giltza"',
+        "gl": 'placeholder="Clave de 12 caracteres"',
     },
     "Te enviamos un código a tu correo y lo escribes aquí, con la": {
         "ca": "T'enviem un codi al teu correu i l'escrius aquí, amb la",
@@ -7523,19 +8456,29 @@ LOGIN_TXT = {
 def _html_login(crear=False, idioma="es"):
     titulo = "Crear usuario" if crear else "Entrar"
     accion = "crear_acceso" if crear else "login"
-    texto = ("Crea el usuario y la contraseña de SkateDS."
-             if crear else "Usuario y contraseña de SkateDS.")
+    texto = (
+        "Crea el usuario y la contraseña de SkateDS."
+        if crear
+        else "Usuario y contraseña de SkateDS."
+    )
     campo_clave2 = (
         '<label>Repite la contraseña<input type="password" id="clave2" '
-        'autocomplete="new-password"></label>' if crear else "")
+        'autocomplete="new-password"></label>'
+        if crear
+        else ""
+    )
     # «Mostrar contraseña» sirve en las dos pantallas; «recordar sesión»
     # solo al entrar, porque al crear usuario aún no hay sesión que guardar.
-    casillas = ('<label class="opcion"><input type="checkbox" id="ver_clave">'
-                'Mostrar contraseña</label>')
+    casillas = (
+        '<label class="opcion"><input type="checkbox" id="ver_clave">'
+        "Mostrar contraseña</label>"
+    )
     if not crear:
-        casillas += ('<label class="opcion">'
-                     '<input type="checkbox" id="recordar" checked>'
-                     'Recordar sesión (30 días)</label>')
+        casillas += (
+            '<label class="opcion">'
+            '<input type="checkbox" id="recordar" checked>'
+            "Recordar sesión (30 días)</label>"
+        )
     _html = """<!doctype html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8103,13 +9046,16 @@ if (%s) {
     if (b) b.disabled = false;
   });
 });
-</script></body></html>""" % (titulo, texto,
-                              "current-password" if not crear else "new-password",
-                              campo_clave2,
-                              "Entrar" if not crear else "Crear usuario",
-                              "null" if not crear else "document.getElementById(\"clave2\").value",
-                              accion,
-                              "true" if not crear else "false")
+</script></body></html>""" % (
+        titulo,
+        texto,
+        "current-password" if not crear else "new-password",
+        campo_clave2,
+        "Entrar" if not crear else "Crear usuario",
+        "null" if not crear else 'document.getElementById("clave2").value',
+        accion,
+        "true" if not crear else "false",
+    )
     # La longitud del código la decide la configuración, no el HTML: se
     # sustituye aquí para que la pantalla diga siempre la verdad.
     try:
@@ -8120,6 +9066,7 @@ if (%s) {
     # vuelven a pedirlo cuando cambia, en vez de quedarse con el de antes
     # (el síntoma era la pestaña con el pato de DuckDNS).
     from importlib import util as _util
+
     # Respaldo si falta `version.txt`: la fuente de verdad es el fichero
     # (hoy 15.18.1, versión del árbol). Este número solo se usa si ese
     # fichero no se puede leer, así que debe decir lo que lleva el árbol.
@@ -8129,12 +9076,13 @@ if (%s) {
             _v = _f.read().strip() or _v
     except Exception:
         pass
-    salida = _html.replace("<!--CASILLAS-->", casillas) \
-                 .replace("<!--LARGO_CODIGO-->", str(int(largo))) \
-                 .replace("ICONV", _v)
+    salida = (
+        _html.replace("<!--CASILLAS-->", casillas)
+        .replace("<!--LARGO_CODIGO-->", str(int(largo)))
+        .replace("ICONV", _v)
+    )
     if idioma and idioma != "es":
-        salida = salida.replace('<html lang="es">',
-                                '<html lang="%s">' % idioma)
+        salida = salida.replace('<html lang="es">', '<html lang="%s">' % idioma)
         # De la frase más larga a la más corta: si no, «Clave Pro» se
         # aplicaría dentro de «Clave Pro activada. Ya puedes entrar…» y la
         # frase larga se quedaría a medio traducir.
@@ -8143,7 +9091,6 @@ if (%s) {
             if trad.get(idioma) and trad[idioma] != es:
                 salida = salida.replace(es, trad[idioma])
     return salida
-
 
 
 # =====================================================================
@@ -8174,9 +9121,14 @@ def _leer_estado_normativa():
         with open(RUTA_ESTADO_NORM, "r", encoding="utf-8") as f:
             return json.load(f)
     except Exception:
-        return {"accion": None, "organismo": None, "hechos": [],
-                "terminado": None, "error": None,
-                "ultima_pasada_completa": None}
+        return {
+            "accion": None,
+            "organismo": None,
+            "hechos": [],
+            "terminado": None,
+            "error": None,
+            "ultima_pasada_completa": None,
+        }
 
 
 def _guardar_estado_normativa(estado):
@@ -8204,13 +9156,16 @@ def _motor_normativa():
     motor «no estaba» aunque el fichero vinía con el paquete: ese era el fallo
     que dejaba el botón «Comprobar si han cambiado» sin motor."""
     try:
-        cands = [os.path.join(BASE, "herramientas"),
-                 os.path.join(os.path.dirname(BASE), "herramientas")]
+        cands = [
+            os.path.join(BASE, "herramientas"),
+            os.path.join(os.path.dirname(BASE), "herramientas"),
+        ]
         for ruta in cands:
             if os.path.isfile(os.path.join(ruta, "descubridor.py")):
                 if ruta not in sys.path:
                     sys.path.insert(0, ruta)
                 import descubridor
+
                 return descubridor
         return None
     except Exception:
@@ -8229,16 +9184,19 @@ def _trabajo_normativa(accion, organismos):
 
     D = _motor_normativa()
     if D is None:
-        estado["error"] = ("el motor de descubrimiento no está disponible "
-                           "(falta herramientas/descubridor.py)")
+        estado["error"] = (
+            "el motor de descubrimiento no está disponible "
+            "(falta herramientas/descubridor.py)"
+        )
         estado["terminado"] = time.time()
         _guardar_estado_normativa(estado)
         return
 
     def anotar(clave, *mensajes):
         estado["organismo"] = clave
-        estado["hechos"] = (estado.get("hechos") or [])[-40:] + \
-            ["%s: %s" % (clave, " ".join(str(m) for m in mensajes))]
+        estado["hechos"] = (estado.get("hechos") or [])[-40:] + [
+            "%s: %s" % (clave, " ".join(str(m) for m in mensajes))
+        ]
         _guardar_estado_normativa(estado)
 
     try:
@@ -8250,10 +9208,12 @@ def _trabajo_normativa(accion, organismos):
             reg.guardar()
             estado["hechos"].append(
                 "Comprobados %d documento(s): %d con cambios, %d sin acceso."
-                % (r["revisados"], len(r["cambios"]), r["errores"]))
+                % (r["revisados"], len(r["cambios"]), r["errores"])
+            )
             for c in r["cambios"]:
-                estado["hechos"].append("  \u26a0 CAMBIADO: %s"
-                                        % (c.get("titulo", "")[:60]))
+                estado["hechos"].append(
+                    "  \u26a0 CAMBIADO: %s" % (c.get("titulo", "")[:60])
+                )
         else:
             claves = organismos or list(D.ORGANISMOS.keys())
             total = 0
@@ -8283,8 +9243,8 @@ def lanzar_normativa(accion="descubrir", organismos=None):
         if _HILO_NORMATIVA and _HILO_NORMATIVA.is_alive():
             return False, "ya hay una revisión en marcha"
         _HILO_NORMATIVA = threading.Thread(
-            target=_trabajo_normativa, args=(accion, organismos),
-            daemon=True)
+            target=_trabajo_normativa, args=(accion, organismos), daemon=True
+        )
         _HILO_NORMATIVA.start()
     return True, "revisión lanzada; se va haciendo en segundo plano"
 
@@ -8308,44 +9268,55 @@ def resumen_normativa():
         cfg = nombres[clave]
         docs = por_org.get(clave, [])
         o = (reg.get("organismos") or {}).get(clave, {})
-        resumen_org.append({
-            "clave": clave,
-            "nombre": cfg.get("nombre", clave),
-            "ambito": cfg.get("ambito", "?"),
-            "sitio": cfg.get("sitio", ""),
-            "documentos": len(docs),
-            "lista": [{
-                "titulo": d.get("titulo", ""),
-                "url": d.get("url", ""),
-                "temporada": d.get("temporada"),
-                "temporada_del_nombre": d.get("temporada_del_nombre"),
-                "temporadas_coinciden": d.get("temporadas_coinciden"),
-                "bytes": d.get("bytes"),
-                "sha": (d.get("sha256_texto") or "")[:12],
-                "sha_antes": (d.get("sha256_texto_antes") or "")[:12],
-                "estado": d.get("estado", ""),
-                "pertinencia": d.get("pertinencia"),
-                "dudoso": bool(d.get("dudoso")),
-                "copia_de": d.get("copia_de_titulo"),
-                "texto_extraible": d.get("texto_extraible"),
-                "metodo": d.get("metodo", ""),
-                "descubierto": d.get("descubierto", ""),
-                "visto": d.get("veces_visto"),
-                "ultima_vez": d.get("ultima_vez"),
-            } for d in sorted(docs, key=lambda x: (-(x.get("pertinencia") or 0),
-                                                  x.get("titulo", "")))],
-            "cambiados": len([d for d in docs if d.get("estado") == "CAMBIADO"]),
-            "copias": len([d for d in docs if d.get("copia_de")]),
-            "nuevos": len([d for d in docs if d.get("estado") == "nuevo"]),
-            "sin_texto": len([d for d in docs
-                              if d.get("texto_extraible") is False]),
-            "sin_documento": o.get("sin_documento", cfg.get("sin_documento", "")),
-            "sin_acceso": o.get("sin_acceso", [])[:5],
-            "rastreo_automatico": o.get("rastreo_automatico", ""),
-            "robots": o.get("robots", {}),
-            "descubierto_por": o.get("descubierto_por", ""),
-            "ultima_pasada": o.get("ultima_pasada"),
-        })
+        resumen_org.append(
+            {
+                "clave": clave,
+                "nombre": cfg.get("nombre", clave),
+                "ambito": cfg.get("ambito", "?"),
+                "sitio": cfg.get("sitio", ""),
+                "documentos": len(docs),
+                "lista": [
+                    {
+                        "titulo": d.get("titulo", ""),
+                        "url": d.get("url", ""),
+                        "temporada": d.get("temporada"),
+                        "temporada_del_nombre": d.get("temporada_del_nombre"),
+                        "temporadas_coinciden": d.get("temporadas_coinciden"),
+                        "bytes": d.get("bytes"),
+                        "sha": (d.get("sha256_texto") or "")[:12],
+                        "sha_antes": (d.get("sha256_texto_antes") or "")[:12],
+                        "estado": d.get("estado", ""),
+                        "pertinencia": d.get("pertinencia"),
+                        "dudoso": bool(d.get("dudoso")),
+                        "copia_de": d.get("copia_de_titulo"),
+                        "texto_extraible": d.get("texto_extraible"),
+                        "metodo": d.get("metodo", ""),
+                        "descubierto": d.get("descubierto", ""),
+                        "visto": d.get("veces_visto"),
+                        "ultima_vez": d.get("ultima_vez"),
+                    }
+                    for d in sorted(
+                        docs,
+                        key=lambda x: (
+                            -(x.get("pertinencia") or 0),
+                            x.get("titulo", ""),
+                        ),
+                    )
+                ],
+                "cambiados": len([d for d in docs if d.get("estado") == "CAMBIADO"]),
+                "copias": len([d for d in docs if d.get("copia_de")]),
+                "nuevos": len([d for d in docs if d.get("estado") == "nuevo"]),
+                "sin_texto": len(
+                    [d for d in docs if d.get("texto_extraible") is False]
+                ),
+                "sin_documento": o.get("sin_documento", cfg.get("sin_documento", "")),
+                "sin_acceso": o.get("sin_acceso", [])[:5],
+                "rastreo_automatico": o.get("rastreo_automatico", ""),
+                "robots": o.get("robots", {}),
+                "descubierto_por": o.get("descubierto_por", ""),
+                "ultima_pasada": o.get("ultima_pasada"),
+            }
+        )
     return {
         "total_documentos": len(documentos),
         "organismos": resumen_org,
@@ -8357,8 +9328,8 @@ def resumen_normativa():
 
 
 # Cada cuánto se revisa la normativa por su cuenta, sin que nadie pulse nada.
-NORMA_HORAS_COMPROBAR = 6        # pasada barata: ¿ha cambiado lo que ya hay?
-NORMA_HORAS_DESCUBRIR = 168      # una semana: buscar documentos nuevos
+NORMA_HORAS_COMPROBAR = 6  # pasada barata: ¿ha cambiado lo que ya hay?
+NORMA_HORAS_DESCUBRIR = 168  # una semana: buscar documentos nuevos
 NORMA_ORGANISMOS_POR_PASADA = 2  # por turno, para no cargar los sitios
 
 
@@ -8399,13 +9370,16 @@ def hilo_normativa_periodico():
                     ultimo_descubrir = ahora
                     # Se cogen los organismos que más tiempo llevan sin
                     # revisarse, para que la vuelta sea equitable.
-                    claves = [c for c in D.ORGANISMOS
-                              if D.ORGANISMOS[c].get("semillas")
-                              or D.ORGANISMOS[c].get("sitemaps")]
+                    claves = [
+                        c
+                        for c in D.ORGANISMOS
+                        if D.ORGANISMOS[c].get("semillas")
+                        or D.ORGANISMOS[c].get("sitemaps")
+                    ]
                     if claves:
                         n = NORMA_ORGANISMOS_POR_PASADA
                         inicio = int(ahora // 86400) % len(claves)
-                        elegidos = claves[inicio:inicio + n]
+                        elegidos = claves[inicio : inicio + n]
                         if not elegidos:
                             elegidos = claves[:n]
                         lanzar_normativa("descubrir", elegidos)
@@ -8417,40 +9391,47 @@ def hilo_normativa_periodico():
 def _version_actual():
     """La versión publicada (version.txt), para registros y diagnósticos."""
     try:
-        return open(os.path.join(BASE, "version.txt"),
-                    encoding="utf-8").read().strip()
+        return open(os.path.join(BASE, "version.txt"), encoding="utf-8").read().strip()
     except Exception:
         return "desconocida"
 
 
-def diagnostico_entorno():
+def diagnostico_entorno(cabeceras=None):
     """El entorno, con pruebas reales (versiones, binarios, disco, router).
 
     En OuiHeberg no hay shell: estas comprobaciones son la forma de ver de
     verdad qué hay instalado. Solo lectura: no modifica nada. Se usa desde la
     ruta de administración y al arrancar (para dejar constancia en datos/).
     """
+
     def correr(argv, timeout=15):
         try:
-            p = subprocess.run(argv, capture_output=True, text=True,
-                               timeout=timeout, check=False, cwd=BASE)
-            return (p.stdout or "").strip()[:2000] or \
-                   (p.stderr or "").strip()[:2000]
+            p = subprocess.run(
+                argv,
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+                check=False,
+                cwd=BASE,
+            )
+            return (p.stdout or "").strip()[:2000] or (p.stderr or "").strip()[:2000]
         except Exception as e:
             return "no ejecutable: %s" % str(e)[:120]
 
     try:
-        version = open(os.path.join(BASE, "version.txt"),
-                       encoding="utf-8").read().strip()
+        version = (
+            open(os.path.join(BASE, "version.txt"), encoding="utf-8").read().strip()
+        )
     except Exception:
         version = "desconocida"
     try:
         import flm_arranque
+
         ruta_node = flm_arranque.RUTA_NODE
         router = flm_arranque.estado()
     except Exception:
         ruta_node = os.path.join(BASE, "bin", "node")
-        router = {"instalado": False, "motivo": _msg("sin_modulo", self.headers)}
+        router = {"instalado": False, "motivo": _msg("sin_modulo", cabeceras)}
     if not os.path.isfile(ruta_node):
         ruta_node = shutil.which("node") or ""
     oc = opencode_binario()
@@ -8463,20 +9444,24 @@ def diagnostico_entorno():
         "libc": correr(["ldd", "--version"]),
         "python": sys.version.split()[0],
         "nucleos": correr(["nproc"]),
-        "node": {"ruta": ruta_node,
-                 "version": correr([ruta_node, "-v"]) if ruta_node
-                 else "no está"},
-        "opencode": {"ruta": oc,
-                     "version": correr([oc, "--version"], 30) if oc
-                     else "no está"},
+        "node": {
+            "ruta": ruta_node,
+            "version": correr([ruta_node, "-v"]) if ruta_node else "no está",
+        },
+        "opencode": {
+            "ruta": oc,
+            "version": correr([oc, "--version"], 30) if oc else "no está",
+        },
         "binarios_paquete": correr(["ls", "-l", os.path.join(BASE, "bin")]),
         "router": router,
         "disco": correr(["df", "-h", BASE]),
         "freellmapi_token": bool(ia_freellmapi_token()),
         "prueba_freellmapi": ia_comprobar_credencial("freellmapi"),
-        "claves_ia": {"groq": os.path.isfile(ARCHIVO_IA_GROQ),
-                      "nvidia": os.path.isfile(ARCHIVO_IA_NVIDIA),
-                      "freellmapi": bool(ia_freellmapi_token())},
+        "claves_ia": {
+            "groq": os.path.isfile(ARCHIVO_IA_GROQ),
+            "nvidia": os.path.isfile(ARCHIVO_IA_NVIDIA),
+            "freellmapi": bool(ia_freellmapi_token()),
+        },
     }
 
 
@@ -8488,11 +9473,12 @@ def diagnostico_opencode_detalle():
     Lo pide el administrador desde el panel o la ruta de diagnóstico.
     """
     d = descubrir_opencode(forzar=True)
-    return {"ok": bool(d.get("ok")), "origen": d.get("origen", ""),
-            "modelos": len(d.get("modelos") or []),
-            "error": (d.get("error") or "")[:300]}
-
-
+    return {
+        "ok": bool(d.get("ok")),
+        "origen": d.get("origen", ""),
+        "modelos": len(d.get("modelos") or []),
+        "error": (d.get("error") or "")[:300],
+    }
 
 
 # ---------------- baja de avisos por correo ----------------
@@ -8689,13 +9675,16 @@ def _historial_avisos_anotar(u, accion, origen="", quien=""):
     """
     try:
         u.setdefault("historial_avisos", [])
-        u["historial_avisos"].insert(0, {
-            "t": round(time.time(), 3),
-            "fecha": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()),
-            "accion": str(accion)[:10],
-            "origen": str(origen)[:20],
-            "quien": str(quien)[:60],
-        })
+        u["historial_avisos"].insert(
+            0,
+            {
+                "t": round(time.time(), 3),
+                "fecha": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()),
+                "accion": str(accion)[:10],
+                "origen": str(origen)[:20],
+                "quien": str(quien)[:60],
+            },
+        )
         if len(u["historial_avisos"]) > 50:
             del u["historial_avisos"][50:]
     except Exception:
@@ -8721,18 +9710,20 @@ def _nombre_para_saludo(u):
 def _historial_avisos_lineas(u):
     """El historial de una cuenta, listo para mostrar (lo nuevo primero)."""
     salida = []
-    for e in (u.get("historial_avisos") or []):
+    for e in u.get("historial_avisos") or []:
         if not isinstance(e, dict):
             continue
         accion = "baja" if e.get("accion") == "baja" else "alta"
         origen = e.get("origen") or "?"
         quien = e.get("quien") or ""
-        salida.append({
-            "fecha": e.get("fecha") or "",
-            "accion": accion,
-            "origen": origen,
-            "quien": quien,
-        })
+        salida.append(
+            {
+                "fecha": e.get("fecha") or "",
+                "accion": accion,
+                "origen": origen,
+                "quien": quien,
+            }
+        )
     return salida
 
 
@@ -8801,6 +9792,7 @@ def _html_baja_correo(tok="", mensaje=None, es_error=False, idioma=None):
     """Página de baja/alta de avisos. Sin token (o con uno que no valga)
     muestra el aviso de error, que es lo único que se puede decir entonces."""
     import html as _h
+
     tok = str(tok or "")
     # Se busca en los DOS registros: el enlace del pie vale igual para una
     # cuenta de siempre que para una creada por correo.
@@ -8809,48 +9801,65 @@ def _html_baja_correo(tok="", mensaje=None, es_error=False, idioma=None):
         idioma = _idioma_navegador()
     t = TEXTOS_BAJA.get(idioma) or TEXTOS_BAJA["es"]
     if not u:
-        cuerpo = ('<div class="caja"><h1>' + _h.escape(MARCA) + '</h1>'
-                  '<p>' + _h.escape(t["mal"]) + '</p>'
-                  '<p><a href="/">' + _h.escape(t["cerrar"]) + '</a></p></div>')
+        cuerpo = (
+            '<div class="caja"><h1>' + _h.escape(MARCA) + "</h1>"
+            "<p>" + _h.escape(t["mal"]) + "</p>"
+            '<p><a href="/">' + _h.escape(t["cerrar"]) + "</a></p></div>"
+        )
     else:
         dado_baja = bool(u.get("baja_correo"))
         estado = t["estado_baja"] if dado_baja else t["estado_alta"]
         aviso = ""
         if mensaje:
-            aviso = ('<p class="' + ("error" if es_error else "ok") + '">' +
-                     _h.escape(mensaje) + '</p>')
+            aviso = (
+                '<p class="'
+                + ("error" if es_error else "ok")
+                + '">'
+                + _h.escape(mensaje)
+                + "</p>"
+            )
         if dado_baja:
             accion, boton = "alta", t["alta"]
         else:
             accion, boton = "baja", t["baja"]
-        cuerpo = ('<div class="caja"><h1>' + _h.escape(MARCA) + '</h1>'
-                  '<h2>' + _h.escape(t["titulo"]) + '</h2>'
-                  '<p>' + _h.escape(t["subtitulo"]) + '</p>'
-                  '<p class="estado">' + _h.escape(estado) + '</p>' + aviso +
-                  '<form method="post" action="/api/baja-correo">'
-                  '<input type="hidden" name="t" value="' + _h.escape(tok) + '">'
-                  '<input type="hidden" name="accion" value="' + accion + '">'
-                  '<button type="submit">' + _h.escape(boton) + '</button>'
-                  '</form>'
-                  '<p class="pie">' + _h.escape(t["pie"]) + '</p></div>')
-    return ("<!DOCTYPE html><html lang=\"" + idioma + "\"><head><meta "
-            "charset=\"utf-8\"><meta name=\"viewport\" content=\"width="
-            "device-width,initial-scale=1\"><title>" + _h.escape(t["titulo"]) +
-            " · " + _h.escape(MARCA) + "</title><style>"
-            "body{margin:0;background:#f2f4f8;font-family:system-ui,-apple-"
-            "system,'Segoe UI',Roboto,sans-serif;color:#1a1a2e;display:flex;"
-            "align-items:center;justify-content:center;min-height:100vh;"
-            "padding:20px}"
-            ".caja{background:#fff;border:1px solid #dcdff0;border-radius:14px;"
-            "padding:26px 24px;max-width:420px;width:100%;text-align:center}"
-            "h1{margin:0 0 4px;font-size:20px}h2{margin:0 0 8px;font-size:16px}"
-            "p{margin:8px 0;line-height:1.5}.estado{font-weight:600}"
-            "button{margin-top:14px;background:#2b62c8;color:#fff;border:0;"
-            "border-radius:8px;padding:11px 18px;font-size:15px;cursor:pointer}"
-            "button:hover{filter:brightness(1.08)}"
-            ".ok{color:#1e7a45}.error{color:#b3261e}a{color:#2b62c8}"
-            ".pie{margin-top:16px;font-size:11.5px;color:#7c8299}"
-            "</style></head><body>" + cuerpo + "</body></html>")
+        cuerpo = (
+            '<div class="caja"><h1>' + _h.escape(MARCA) + "</h1>"
+            "<h2>" + _h.escape(t["titulo"]) + "</h2>"
+            "<p>" + _h.escape(t["subtitulo"]) + "</p>"
+            '<p class="estado">'
+            + _h.escape(estado)
+            + "</p>"
+            + aviso
+            + '<form method="post" action="/api/baja-correo">'
+            '<input type="hidden" name="t" value="' + _h.escape(tok) + '">'
+            '<input type="hidden" name="accion" value="' + accion + '">'
+            '<button type="submit">' + _h.escape(boton) + "</button>"
+            "</form>"
+            '<p class="pie">' + _h.escape(t["pie"]) + "</p></div>"
+        )
+    return (
+        '<!DOCTYPE html><html lang="' + idioma + '"><head><meta '
+        'charset="utf-8"><meta name="viewport" content="width='
+        'device-width,initial-scale=1"><title>'
+        + _h.escape(t["titulo"])
+        + " · "
+        + _h.escape(MARCA)
+        + "</title><style>"
+        "body{margin:0;background:#f2f4f8;font-family:system-ui,-apple-"
+        "system,'Segoe UI',Roboto,sans-serif;color:#1a1a2e;display:flex;"
+        "align-items:center;justify-content:center;min-height:100vh;"
+        "padding:20px}"
+        ".caja{background:#fff;border:1px solid #dcdff0;border-radius:14px;"
+        "padding:26px 24px;max-width:420px;width:100%;text-align:center}"
+        "h1{margin:0 0 4px;font-size:20px}h2{margin:0 0 8px;font-size:16px}"
+        "p{margin:8px 0;line-height:1.5}.estado{font-weight:600}"
+        "button{margin-top:14px;background:#2b62c8;color:#fff;border:0;"
+        "border-radius:8px;padding:11px 18px;font-size:15px;cursor:pointer}"
+        "button:hover{filter:brightness(1.08)}"
+        ".ok{color:#1e7a45}.error{color:#b3261e}a{color:#2b62c8}"
+        ".pie{margin-top:16px;font-size:11.5px;color:#7c8299}"
+        "</style></head><body>" + cuerpo + "</body></html>"
+    )
 
 
 class Manejador(SimpleHTTPRequestHandler):
@@ -8868,8 +9877,7 @@ class Manejador(SimpleHTTPRequestHandler):
         except Exception:
             msg = " ".join(str(a) for a in args)
         try:
-            msg = re.sub(r"([?&](t|token|tok|clave)=)[^&\s\"]+",
-                         r"\1<oculto>", msg)
+            msg = re.sub(r"([?&](t|token|tok|clave)=)[^&\s\"]+", r"\1<oculto>", msg)
         except Exception:
             pass
         sys.stderr.write("[servidor] %s\n" % msg)
@@ -8947,10 +9955,12 @@ class Manejador(SimpleHTTPRequestHandler):
         flags = "Path=/; HttpOnly; SameSite=Lax"
         if getattr(self.server, "con_tls", False):
             flags += "; Secure"
-        self._cookie_pendiente = ("%s=%s; %s; Max-Age=%d"
-                                  % (COOKIE, token, flags,
-                                     0 if expirar else SES_DIAS * 86400))
-
+        self._cookie_pendiente = "%s=%s; %s; Max-Age=%d" % (
+            COOKIE,
+            token,
+            flags,
+            0 if expirar else SES_DIAS * 86400,
+        )
 
     # ---------- Fuentes oficiales: ¿ha cambiado algún reglamento? ----------
     #
@@ -8981,45 +9991,66 @@ class Manejador(SimpleHTTPRequestHandler):
         sirve más una frase que se entienda, sin perder el detalle."""
         e = str(error or "")
         bajo = e.lower()
-        if "certificate_verify_failed" in bajo or \
-                "unable to get local issuer" in bajo:
-            return ("Este equipo no tiene los certificados de seguridad de "
-                    "internet (las autoridades de certificación). En la Raspberry "
-                    "habría que añadir el paquete ca-certificates.")
+        if "certificate_verify_failed" in bajo or "unable to get local issuer" in bajo:
+            return (
+                "Este equipo no tiene los certificados de seguridad de "
+                "internet (las autoridades de certificación). En la Raspberry "
+                "habría que añadir el paquete ca-certificates."
+            )
         if "timed out" in bajo or "timeout" in bajo:
             return "La página oficial tardó demasiado en responder."
-        if "name or service not known" in bajo or "nodename" in bajo or \
-                "getaddrinfo" in bajo:
+        if (
+            "name or service not known" in bajo
+            or "nodename" in bajo
+            or "getaddrinfo" in bajo
+        ):
             return "No se pudo resolver el nombre de la página (sin DNS)."
         if "temporary failure in name resolution" in bajo:
             return "Este equipo no tiene conexión a internet ahora mismo."
         if "connection refused" in bajo:
             return "La página oficial rechazó la conexión."
         if "tlsv1_alert" in bajo or "ssl:" in bajo or "wrong version" in bajo:
-            return ("La página oficial cortó la conexión segura. Suele pasar "
-                    "con servidores antiguos: no significa que el reglamento "
-                    "haya cambiado.")
+            return (
+                "La página oficial cortó la conexión segura. Suele pasar "
+                "con servidores antiguos: no significa que el reglamento "
+                "haya cambiado."
+            )
         if "certificate has expired" in bajo:
-            return ("El certificado de la página oficial ha caducado. Es un "
-                    "problema de la federación, no de la app.")
+            return (
+                "El certificado de la página oficial ha caducado. Es un "
+                "problema de la federación, no de la app."
+            )
         return e[:80] if e else "sin detalles"
 
     def _mirar_fuente(self, url):
         """Fecha y tamaño de una dirección. Nunca lanza: si falla, lo dice."""
-        info = {"url": url, "ok": False, "error": "",
-                "modificado": "", "tamano": None, "tipo": ""}
+        info = {
+            "url": url,
+            "ok": False,
+            "error": "",
+            "modificado": "",
+            "tamano": None,
+            "tipo": "",
+        }
         peticion = urllib.request.Request(
-            url, method="HEAD", headers={
+            url,
+            method="HEAD",
+            headers={
                 "User-Agent": "SkateDS (comprobacion de reglamentos; contacto: albertruiz@gmail.com)",
-                "Accept": "*/*"})
+                "Accept": "*/*",
+            },
+        )
         # context=_SSL = el contexto verificado de la app (certifi), el mismo
         # que ya usan el correo y las llamadas del orquestador. Sin él, urllib
         # se apoya en el del sistema: aquí fallaba con «certificate_verify
         # failed» en TODAS las fuentes y el aviso decía que faltaban los
         # certificados del equipo, cuando el problema era de la propia app.
         try:
-            with urllib.request.urlopen(peticion, timeout=25, context=_SSL,
-                                        ) as r:
+            with urllib.request.urlopen(
+                peticion,
+                timeout=25,
+                context=_SSL,
+            ) as r:
                 info["ok"] = True
                 info["modificado"] = r.headers.get("Last-Modified", "")
                 info["tipo"] = r.headers.get("Content-Type", "")
@@ -9035,18 +10066,33 @@ class Manejador(SimpleHTTPRequestHandler):
         return info
 
     def _mirar_fuente_get(self, url):
-        info = {"url": url, "ok": False, "error": "",
-                "modificado": "", "tamano": None, "tipo": ""}
-        peticion = urllib.request.Request(url, headers={
-            "User-Agent": "SkateDS (comprobacion de reglamentos; contacto: albertruiz@gmail.com)",
-            "Range": "bytes=0-1023"})
+        info = {
+            "url": url,
+            "ok": False,
+            "error": "",
+            "modificado": "",
+            "tamano": None,
+            "tipo": "",
+        }
+        peticion = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": "SkateDS (comprobacion de reglamentos; contacto: albertruiz@gmail.com)",
+                "Range": "bytes=0-1023",
+            },
+        )
         try:
-            with urllib.request.urlopen(peticion, timeout=30, context=_SSL,
-                                        ) as r:
+            with urllib.request.urlopen(
+                peticion,
+                timeout=30,
+                context=_SSL,
+            ) as r:
                 info["ok"] = True
                 info["modificado"] = r.headers.get("Last-Modified", "")
                 info["tipo"] = r.headers.get("Content-Type", "")
-                largo = r.headers.get("Content-Range") or r.headers.get("Content-Length")
+                largo = r.headers.get("Content-Range") or r.headers.get(
+                    "Content-Length"
+                )
                 if largo and "/" in largo:
                     largo = largo.rsplit("/", 1)[-1]
                 info["tamano"] = int(largo) if largo and largo.isdigit() else None
@@ -9062,8 +10108,9 @@ class Manejador(SimpleHTTPRequestHandler):
         p = self._cuerpo()
         lista = p.get("fuentes") or []
         if not isinstance(lista, list) or not lista:
-            self._json({"ok": False, "error": _msg("ad_sin_fuentes", self.headers)},
-                       400)
+            self._json(
+                {"ok": False, "error": _msg("ad_sin_fuentes", self.headers)}, 400
+            )
             return
         if len(lista) > 60:
             lista = lista[:60]
@@ -9075,8 +10122,13 @@ class Manejador(SimpleHTTPRequestHandler):
             u = str(f.get("url", "")).strip()
             if not u.lower().startswith(("http://", "https://")):
                 continue
-            urls.append({"url": u, "titulo": str(f.get("titulo", ""))[:120],
-                         "clave": str(f.get("clave", ""))[:40]})
+            urls.append(
+                {
+                    "url": u,
+                    "titulo": str(f.get("titulo", ""))[:120],
+                    "clave": str(f.get("clave", ""))[:40],
+                }
+            )
 
         ruta = os.path.join(DATOS, "fuentes_estado.json")
         try:
@@ -9087,8 +10139,7 @@ class Manejador(SimpleHTTPRequestHandler):
 
         # En paralelo: son direcciones lentas y hay bastantes.
         with ThreadPoolExecutor(max_workers=6) as pool:
-            resultados = list(pool.map(self._mirar_fuente,
-                                       [f["url"] for f in urls]))
+            resultados = list(pool.map(self._mirar_fuente, [f["url"] for f in urls]))
 
         ahora = time.time()
         cambios, fallidas = 0, 0
@@ -9096,15 +10147,21 @@ class Manejador(SimpleHTTPRequestHandler):
             previo = antes.get(f["url"]) or {}
             # Cuándo se miró POR ÚLTIMA VEZ esta fuente: se guarda antes de
             # sobrescribirlo con la revisión de ahora, o el aviso diría
-            #siempre «lo has mirado ahora mismo».
+            # siempre «lo has mirado ahora mismo».
             visto_previo = previo.get("visto")
             if info["ok"]:
                 fallo = False
-                if previo.get("modificado") and info["modificado"] and \
-                        previo["modificado"] != info["modificado"]:
+                if (
+                    previo.get("modificado")
+                    and info["modificado"]
+                    and previo["modificado"] != info["modificado"]
+                ):
                     fallo = True
-                if previo.get("tamano") and info["tamano"] and \
-                        previo["tamano"] != info["tamano"]:
+                if (
+                    previo.get("tamano")
+                    and info["tamano"]
+                    and previo["tamano"] != info["tamano"]
+                ):
                     fallo = True
                 info["cambiado"] = fallo
                 info["primera_vez"] = not previo
@@ -9127,17 +10184,25 @@ class Manejador(SimpleHTTPRequestHandler):
                 # con un cambio del contenido, que solo puede confirmarlo una
                 # persona abriendo el documento (apartado 5).
                 campos = []
-                if previo.get("modificado") and info.get("modificado") and \
-                        previo["modificado"] != info["modificado"]:
+                if (
+                    previo.get("modificado")
+                    and info.get("modificado")
+                    and previo["modificado"] != info["modificado"]
+                ):
                     campos.append("modificado")
-                if previo.get("tamano") and info.get("tamano") and \
-                        previo["tamano"] != info["tamano"]:
+                if (
+                    previo.get("tamano")
+                    and info.get("tamano")
+                    and previo["tamano"] != info["tamano"]
+                ):
                     campos.append("tamano")
                 info["cambio_campos"] = campos
             # Se guarda lo de ahora para comparar la proxima vez.
-            antes[f["url"]] = {"modificado": info["modificado"],
-                               "tamano": info["tamano"],
-                               "visto": ahora}
+            antes[f["url"]] = {
+                "modificado": info["modificado"],
+                "tamano": info["tamano"],
+                "visto": ahora,
+            }
 
         try:
             with open(ruta, "w", encoding="utf-8") as f:
@@ -9145,8 +10210,15 @@ class Manejador(SimpleHTTPRequestHandler):
         except Exception:
             pass
 
-        self._json({"ok": True, "cambios": cambios, "fallidas": fallidas,
-                    "revisadas": len(urls), "fuentes": resultados})
+        self._json(
+            {
+                "ok": True,
+                "cambios": cambios,
+                "fallidas": fallidas,
+                "revisadas": len(urls),
+                "fuentes": resultados,
+            }
+        )
 
     # ---------- Recopilación de normativa ----------
     def _api_admin_normativa(self):
@@ -9158,15 +10230,22 @@ class Manejador(SimpleHTTPRequestHandler):
             # Un solo organismo, para no lanzar los 21 de golpe.
             p = self._cuerpo()
             org = str(p.get("organismo", "")).strip()
-            ok, msg = lanzar_normativa(str(p.get("accion", "descubrir")),
-                                       [org] if org else None)
+            ok, msg = lanzar_normativa(
+                str(p.get("accion", "descubrir")), [org] if org else None
+            )
             self._json({"ok": ok, "mensaje": msg})
             return
         if metodo == "POST" and self._es_accion():
             p = self._cuerpo()
             accion = str(p.get("accion", "descubrir"))
             if accion not in ("descubrir", "comprobar"):
-                self._json({"ok": False, "error": _msg("admin_accion_no_valida", self.headers)}, 400)
+                self._json(
+                    {
+                        "ok": False,
+                        "error": _msg("admin_accion_no_valida", self.headers),
+                    },
+                    400,
+                )
                 return
             ok, msg = lanzar_normativa(accion, None)
             self._json({"ok": ok, "mensaje": msg})
@@ -9184,9 +10263,12 @@ class Manejador(SimpleHTTPRequestHandler):
         except Exception as e:
             self._json({"ok": False, "error": str(e)[:120]}, 404)
             return
-        self._json({"ok": True, "registro": reg},
-                   extra={"Content-Disposition":
-                          'attachment; filename="registro_normativa.json"'})
+        self._json(
+            {"ok": True, "registro": reg},
+            extra={
+                "Content-Disposition": 'attachment; filename="registro_normativa.json"'
+            },
+        )
 
     # ---------- respuestas ----------
     def _json(self, obj, codigo=200, extra=None):
@@ -9277,7 +10359,6 @@ class Manejador(SimpleHTTPRequestHandler):
         p = self._cuerpo()
         return isinstance(p, dict) and len(p) > 0
 
-
     # ---------- consulta de fuentes ----------
     @staticmethod
     def _decodificar(b, tipo):
@@ -9331,7 +10412,7 @@ class Manejador(SimpleHTTPRequestHandler):
         if host in hosts:
             return True
         for permitido in hosts:
-            if host.endswith('.' + permitido):
+            if host.endswith("." + permitido):
                 return True
         return False
 
@@ -9371,8 +10452,16 @@ class Manejador(SimpleHTTPRequestHandler):
             return False
         return True
 
-    def _descargar(self, url, metodo="GET", datos=None, max_bytes=MAX_PAGINA,
-                   hosts=None, timeout=None, validar_redirecciones=False):
+    def _descargar(
+        self,
+        url,
+        metodo="GET",
+        datos=None,
+        max_bytes=MAX_PAGINA,
+        hosts=None,
+        timeout=None,
+        validar_redirecciones=False,
+    ):
         """Descarga una URL.
 
         `hosts` es la lista de dominios permitidos. Si no se pasa, se usa la de
@@ -9402,14 +10491,15 @@ class Manejador(SimpleHTTPRequestHandler):
             permitido = self._es_host_permitido(h, hosts)
             permitidos = set(hosts)
         if not permitido:
-            raise ValueError("dominio no permitido (solo fuentes oficiales): %s"
-                             % (urllib.parse.urlparse(url).hostname or "?"))
+            raise ValueError(
+                "dominio no permitido (solo fuentes oficiales): %s"
+                % (urllib.parse.urlparse(url).hostname or "?")
+            )
         cabeceras = {
             "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-                          "AppleWebKit/537.36 (KHTML, like Gecko) "
-                          "Chrome/126.0 Safari/537.36",
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,"
-                      "*/*;q=0.8",
+            "AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/126.0 Safari/537.36",
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
             "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
         }
         cuerpo = None
@@ -9425,12 +10515,15 @@ class Manejador(SimpleHTTPRequestHandler):
             # Cada salto vuelve a pasar por la lista de destinos y por el
             # bloqueo de direcciones internas. Es lo que hace `_RedirAcotada`.
             opener = urllib.request.build_opener(
-                urllib.request.HTTPSHandler(context=_SSL),
-                _RedirAcotada(permitidos))
+                urllib.request.HTTPSHandler(context=_SSL), _RedirAcotada(permitidos)
+            )
             respuesta = opener.open(req, timeout=timeout or TIMEOUT)
         else:
-            respuesta = urllib.request.urlopen(req, timeout=timeout or TIMEOUT, context=_SSL,
-                                                )
+            respuesta = urllib.request.urlopen(
+                req,
+                timeout=timeout or TIMEOUT,
+                context=_SSL,
+            )
         with respuesta as resp:
             b = resp.read(max_bytes + 1)
             if len(b) > max_bytes:
@@ -9442,7 +10535,7 @@ class Manejador(SimpleHTTPRequestHandler):
         if host in hosts:
             return True
         for permitido in hosts:
-            if host.endswith('.' + permitido):
+            if host.endswith("." + permitido):
                 return True
         return False
 
@@ -9467,8 +10560,8 @@ class Manejador(SimpleHTTPRequestHandler):
             raise ValueError("dominio no permitido para audio")
         cabeceras = {
             "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-                          "AppleWebKit/537.36 (KHTML, like Gecko) "
-                          "Chrome/126.0 Safari/537.36",
+            "AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/126.0 Safari/537.36",
             "Accept": "audio/mpeg,audio/*;q=0.9,*/*;q=0.8",
             "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
         }
@@ -9481,7 +10574,8 @@ class Manejador(SimpleHTTPRequestHandler):
         opener = urllib.request.build_opener(
             urllib.request.HTTPSHandler(context=_SSL),
             _RedirAcotada(hosts),
-            urllib.request.HTTPCookieProcessor(cookie_jar))
+            urllib.request.HTTPCookieProcessor(cookie_jar),
+        )
         with opener.open(req, timeout=timeout or TIMEOUT) as resp:
             # Se pide un byte más que el tope. El `1` de más delata que el
             # archivo se pasa y se corta sin descargar ni un byte más.
@@ -9499,13 +10593,17 @@ class Manejador(SimpleHTTPRequestHandler):
         usuario = str(p.get("usuario", "")).strip()[:40]
         clave = str(p.get("clave", ""))
         if not usuario or len(clave) < 8:
-            self._json({"ok": False,
-                        "error": _msg("login_crear_mal", self.headers)},
-                       400)
+            self._json(
+                {"ok": False, "error": _msg("login_crear_mal", self.headers)}, 400
+            )
             return
         sal = secrets.token_hex(16)
-        datos = {"usuario": usuario, "sal": sal,
-                 "hash": hash_clave(clave, sal), "creado": time.strftime("%Y-%m-%d")}
+        datos = {
+            "usuario": usuario,
+            "sal": sal,
+            "hash": hash_clave(clave, sal),
+            "creado": time.strftime("%Y-%m-%d"),
+        }
         tmp = ARCHIVO_ACCESO + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(datos, f, ensure_ascii=False, indent=1)
@@ -9521,8 +10619,9 @@ class Manejador(SimpleHTTPRequestHandler):
 
     def _api_login(self):
         if _bloqueado():
-            self._json({"ok": False,
-                        "error": _msg("login_intentos", self.headers)}, 429)
+            self._json(
+                {"ok": False, "error": _msg("login_intentos", self.headers)}, 429
+            )
             return
         p = self._cuerpo()
         usuario = str(p.get("usuario", "")).strip()
@@ -9543,40 +10642,54 @@ class Manejador(SimpleHTTPRequestHandler):
             viejo = leer_acceso()
             if viejo and viejo["usuario"] == usuario:
                 _anotar_fallo()
-                self._json({"ok": False,
-                            "error": _msg("login_clave_admin", self.headers)}, 401)
+                self._json(
+                    {"ok": False, "error": _msg("login_clave_admin", self.headers)}, 401
+                )
                 return
             _anotar_fallo()
-            self._json({"ok": False, "error": _msg("login_clave_mal", self.headers)}, 401)
+            self._json(
+                {"ok": False, "error": _msg("login_clave_mal", self.headers)}, 401
+            )
             return
         ok = verificar_clave(clave, u["sal"], u["hash"])
         if not ok or u.get("estado") == "bloqueado":
             _anotar_fallo()
-            self._json({"ok": False, "error": _msg("login_clave_mal", self.headers)}, 401)
+            self._json(
+                {"ok": False, "error": _msg("login_clave_mal", self.headers)}, 401
+            )
             return
         _limpiar_fallos()
         rol = u.get("rol", "free")
-        if rol == "pro" and pro_vencido({"pro_hasta": u.get("pro_hasta", u.get("pro_hasta_ts"))}):
-            rol = "free"      # el Pro caducó: pasa a prueba gratuita
+        if rol == "pro" and pro_vencido(
+            {"pro_hasta": u.get("pro_hasta", u.get("pro_hasta_ts"))}
+        ):
+            rol = "free"  # el Pro caducó: pasa a prueba gratuita
         if por_correo:
             # Misma regla que la entrada por código: una prueba
             # caducada no entra (el trabajo seguiría bloqueado por
             # _bloqueado_por_prueba, pero aquí se dice de frente).
             _hasta = float(u.get("caduca_ts") or 0)
             if _hasta and time.time() >= _hasta:
-                self._json({"ok": False,
-                              "error": _msg("login_free_caducada", self.headers)}, 403)
+                self._json(
+                    {"ok": False, "error": _msg("login_free_caducada", self.headers)},
+                    403,
+                )
                 return
-        nombre = (_free_email_normal(u.get("email")) if por_correo
-                  else u.get("usuario"))
+        nombre = _free_email_normal(u.get("email")) if por_correo else u.get("usuario")
         token = _nueva_sesion(rol, nombre, u.get("id"))
         # Si el usuario no pide recordarla, la cookie se borra al cerrar el
         # navegador (Max-Age 0): la próxima vez habrá que entrar otra vez.
         recordar = p.get("recordar", True)
         self._pon_cookie_sesion(token, expirar=not recordar)
-        self._json({"ok": True, "usuario": nombre, "rol": rol,
-                    "por_correo": por_correo,
-                    "recordada": bool(recordar)})
+        self._json(
+            {
+                "ok": True,
+                "usuario": nombre,
+                "rol": rol,
+                "por_correo": por_correo,
+                "recordada": bool(recordar),
+            }
+        )
 
     def _ip_cliente(self):
         """IP observada por el servidor. Si hay proxy, la primera de XFF."""
@@ -9604,8 +10717,9 @@ class Manejador(SimpleHTTPRequestHandler):
         """
         cfg = oidc_privado(prov, self.headers)
         if not cfg:
-            self._json({"ok": False, "error": _msg("login_acceso_no", self.headers)},
-                       404)
+            self._json(
+                {"ok": False, "error": _msg("login_acceso_no", self.headers)}, 404
+            )
             return
         estado = secrets.token_urlsafe(24)
         nonce = secrets.token_urlsafe(24)
@@ -9613,23 +10727,26 @@ class Manejador(SimpleHTTPRequestHandler):
         ses = self._sesion_actual() or {}
         with _OIDC_LOCK:
             OIDC_PENDIENTES[estado] = {
-                "prov": prov, "nonce": nonce, "verificador": verificador,
+                "prov": prov,
+                "nonce": nonce,
+                "verificador": verificador,
                 "expira": time.time() + OIDC_ESTADO_MINUTOS * 60,
                 "vincula_a": ses.get("usuario_id"),
                 # La sesión CONCRETA que empezó la operación. Guardar sólo la
                 # cuenta no basta: si se cierra sesión y se entra con otra, el
                 # callback seguiría vinculando a la cuenta original.
-                "sesion_token": self._token_sesion() if ses.get("usuario_id")
-                                else None,
+                "sesion_token": self._token_sesion() if ses.get("usuario_id") else None,
             }
-        params = {"client_id": cfg["client_id"],
-                  "redirect_uri": cfg["redirect"],
-                  "response_type": "code",
-                  "scope": cfg["scope"],
-                  "state": estado,
-                  "nonce": nonce,
-                  "code_challenge": oidc_pkce(verificador),
-                  "code_challenge_method": "S256"}
+        params = {
+            "client_id": cfg["client_id"],
+            "redirect_uri": cfg["redirect"],
+            "response_type": "code",
+            "scope": cfg["scope"],
+            "state": estado,
+            "nonce": nonce,
+            "code_challenge": oidc_pkce(verificador),
+            "code_challenge_method": "S256",
+        }
         self._redirigir(cfg["auth"] + "?" + urllib.parse.urlencode(params))
 
     def _redirigir_error(self, mensaje):
@@ -9645,16 +10762,21 @@ class Manejador(SimpleHTTPRequestHandler):
         q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
         if (q.get("error") or [""])[0]:
             # Cancelación o error del proveedor: se vuelve sin inventar nada.
-            self._redirigir("/?oidc_error=" +
-                            urllib.parse.quote((q.get("error") or [""])[0][:80]))
+            self._redirigir(
+                "/?oidc_error=" + urllib.parse.quote((q.get("error") or [""])[0][:80])
+            )
             return
         estado = (q.get("state") or [""])[0]
         with _OIDC_LOCK:
             pend = OIDC_PENDIENTES.pop(estado, None)
-        if not pend or pend.get("prov") != prov or \
-                float(pend.get("expira") or 0) < time.time():
-            self._redirigir("/?oidc_error=" +
-                            urllib.parse.quote("state no válido o caducado"))
+        if (
+            not pend
+            or pend.get("prov") != prov
+            or float(pend.get("expira") or 0) < time.time()
+        ):
+            self._redirigir(
+                "/?oidc_error=" + urllib.parse.quote("state no válido o caducado")
+            )
             return
         codigo = (q.get("code") or [""])[0]
         if not codigo:
@@ -9662,36 +10784,43 @@ class Manejador(SimpleHTTPRequestHandler):
             return
         # Canje del código EN EL SERVIDOR, con el verificador PKCE.
         try:
-            datos = urllib.parse.urlencode({
-                "grant_type": "authorization_code",
-                "code": codigo,
-                "redirect_uri": cfg["redirect"],
-                "client_id": cfg["client_id"],
-                "client_secret": cfg["client_secret"],
-                "code_verifier": pend["verificador"],
-            }).encode("utf-8")
-            pet = urllib.request.Request(cfg["token"], data=datos,
-                                         headers={"Content-Type":
-                                                  "application/x-www-form-"
-                                                  "urlencoded"})
+            datos = urllib.parse.urlencode(
+                {
+                    "grant_type": "authorization_code",
+                    "code": codigo,
+                    "redirect_uri": cfg["redirect"],
+                    "client_id": cfg["client_id"],
+                    "client_secret": cfg["client_secret"],
+                    "code_verifier": pend["verificador"],
+                }
+            ).encode("utf-8")
+            pet = urllib.request.Request(
+                cfg["token"],
+                data=datos,
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+            )
             with urllib.request.urlopen(pet, timeout=20, context=_SSL) as r:
                 tok = json.loads(r.read().decode("utf-8"))
         except Exception as e:
-            self._redirigir("/?oidc_error=" + urllib.parse.quote(
-                "no se pudo canjear el código (%s)" %
-                type(e).__name__))
+            self._redirigir(
+                "/?oidc_error="
+                + urllib.parse.quote(
+                    "no se pudo canjear el código (%s)" % type(e).__name__
+                )
+            )
             return
         id_token = tok.get("id_token") or ""
-        claims, error = oidc_id_token_valido(id_token, prov, cfg,
-                                             pend["nonce"])
+        claims, error = oidc_id_token_valido(id_token, prov, cfg, pend["nonce"])
         if error:
             self._redirigir("/?oidc_error=" + urllib.parse.quote(error))
             return
         sub = str(claims.get("sub") or "")
         email = str(claims.get("email") or "").strip().lower()
         if not sub:
-            self._redirigir("/?oidc_error=" + urllib.parse.quote(
-                "el proveedor no dio una identidad estable"))
+            self._redirigir(
+                "/?oidc_error="
+                + urllib.parse.quote("el proveedor no dio una identidad estable")
+            )
             return
         lista = usuarios_leer()
         u = oidc_cuenta_por_sub(lista, prov, sub)
@@ -9705,19 +10834,21 @@ class Manejador(SimpleHTTPRequestHandler):
             # la cuenta quedó bloqueada, NO se vincula nada.
             ses_ahora = self._sesion_actual() or {}
             if not ses_ahora:
-                self._redirigir_error("has cerrado sesión; entra de nuevo para "
-                                    "vincular")
+                self._redirigir_error(
+                    "has cerrado sesión; entra de nuevo para vincular"
+                )
                 return
             if self._token_sesion() != pend.get("sesion_token"):
-                self._redirigir_error("la sesión cambió mientras tanto; vuelve a "
-                                    "empezar la vinculación")
+                self._redirigir_error(
+                    "la sesión cambió mientras tanto; vuelve a empezar la vinculación"
+                )
                 return
             if ses_ahora.get("usuario_id") != vincula_a:
-                self._redirigir_error("la sesión no corresponde a la cuenta que "
-                                    "empezó la vinculación")
+                self._redirigir_error(
+                    "la sesión no corresponde a la cuenta que empezó la vinculación"
+                )
                 return
-            if ses_ahora.get("caduca") and float(ses_ahora["caduca"]) < \
-                    time.time():
+            if ses_ahora.get("caduca") and float(ses_ahora["caduca"]) < time.time():
                 self._redirigir_error("tu sesión ha caducado; entra de nuevo")
                 return
             propia = next((x for x in lista if x.get("id") == vincula_a), None)
@@ -9729,40 +10860,47 @@ class Manejador(SimpleHTTPRequestHandler):
                 return
             ajena = oidc_cuenta_por_sub(lista, prov, sub)
             if ajena and ajena.get("id") != propia.get("id"):
-                self._redirigir("/?oidc_error=" + urllib.parse.quote(
-                    "esa identidad ya está vinculada a otra cuenta"))
+                self._redirigir(
+                    "/?oidc_error="
+                    + urllib.parse.quote(
+                        "esa identidad ya está vinculada a otra cuenta"
+                    )
+                )
                 return
             # Sólo se vincula si se puede demostrar: viene de una sesión
             # abierta, y el proveedor ha validado el id_token.
             propia.setdefault("oidc", {}).setdefault(prov, {})
-            propia["oidc"][prov] = {"sub": sub, "email": email,
-                                    "desde": time.time()}
+            propia["oidc"][prov] = {"sub": sub, "email": email, "desde": time.time()}
             usuarios_guardar(lista)
             self._redirigir("/?oidc_ok=%s vinculado" % prov)
             return
 
         # --- Entrada: se busca por identidad, NUNCA por el correo ---
         if not u:
-            u = {"id": "u_" + secrets.token_hex(8),
-                 "usuario": (prov + "_" + secrets.token_hex(4)),
-                 "email": email, "rol": "free", "estado": "activo",
-                 "sal": "", "hash": "",
-                 "creado": time.strftime("%Y-%m-%d"),
-                 "creado_ts": time.time(),
-                 "oidc": {prov: {"sub": sub, "email": email,
-                                 "desde": time.time()}},
-                 "nota": "cuenta creada con " + OIDC_PROVEEDORES[prov]["nombre"]}
+            u = {
+                "id": "u_" + secrets.token_hex(8),
+                "usuario": (prov + "_" + secrets.token_hex(4)),
+                "email": email,
+                "rol": "free",
+                "estado": "activo",
+                "sal": "",
+                "hash": "",
+                "creado": time.strftime("%Y-%m-%d"),
+                "creado_ts": time.time(),
+                "oidc": {prov: {"sub": sub, "email": email, "desde": time.time()}},
+                "nota": "cuenta creada con " + OIDC_PROVEEDORES[prov]["nombre"],
+            }
             lista.append(u)
             usuarios_guardar(lista)
         if u.get("estado") == "bloqueado":
-            self._redirigir("/?oidc_error=" + urllib.parse.quote(
-                "esta cuenta está bloqueada"))
+            self._redirigir(
+                "/?oidc_error=" + urllib.parse.quote("esta cuenta está bloqueada")
+            )
             return
         # Se cierra cualquier sesión anterior de esta cuenta: así el cambio de
         # método de entrada no deja una sesión viva con el rol antiguo.
         _revocar_sesiones_de(u.get("id"))
-        token = _nueva_sesion(u.get("rol", "free"), u.get("usuario", ""),
-                              u.get("id"))
+        token = _nueva_sesion(u.get("rol", "free"), u.get("usuario", ""), u.get("id"))
         self._pon_cookie_sesion(token)
         self._redirigir("/?oidc_ok=%s" % prov)
 
@@ -9772,16 +10910,22 @@ class Manejador(SimpleHTTPRequestHandler):
         if not ses:
             self._json({"ok": False, "error": _msg("sin_sesion", self.headers)}, 401)
             return
-        u = next((x for x in usuarios_leer()
-                  if x.get("id") == ses.get("usuario_id")), None)
+        u = next(
+            (x for x in usuarios_leer() if x.get("id") == ses.get("usuario_id")), None
+        )
         if not u:
             # Cuentas Free por correo: sus métodos están en su registro.
-            self._json({"ok": True, "metodos": ["correo"],
-                        "cuenta": "prueba_correo"})
+            self._json({"ok": True, "metodos": ["correo"], "cuenta": "prueba_correo"})
             return
-        self._json({"ok": True, "metodos": oidc_metodos(u),
-                    "cuenta": "usuarios", "correo": u.get("email", ""),
-                    "nombre": u.get("usuario", "")})
+        self._json(
+            {
+                "ok": True,
+                "metodos": oidc_metodos(u),
+                "cuenta": "usuarios",
+                "correo": u.get("email", ""),
+                "nombre": u.get("usuario", ""),
+            }
+        )
 
     def _api_cuenta_desvincular(self):
         """Quita un método, siempre que quede otro con el que poder entrar."""
@@ -9794,17 +10938,26 @@ class Manejador(SimpleHTTPRequestHandler):
         # «usuario_clave» también se puede quitar (dejar la cuenta sólo con
         # proveedor externo), con la misma protección de que quede otro.
         if prov not in OIDC_PROVEEDORES and prov != "usuario_clave":
-            self._json({"ok": False, "error": _msg("cuenta_metodo_no_reconocido", self.headers)}, 400)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("cuenta_metodo_no_reconocido", self.headers),
+                },
+                400,
+            )
             return
         lista = usuarios_leer()
         u = next((x for x in lista if x.get("id") == ses.get("usuario_id")), None)
         if not u:
-            self._json({"ok": False, "error": _msg("cuenta_no_encontrada", self.headers)}, 404)
+            self._json(
+                {"ok": False, "error": _msg("cuenta_no_encontrada", self.headers)}, 404
+            )
             return
         quedan = [m for m in oidc_metodos(u) if m != prov]
         if not quedan:
-            self._json({"ok": False,
-                        "error": _msg("cuenta_ultimo_metodo", self.headers)}, 409)
+            self._json(
+                {"ok": False, "error": _msg("cuenta_ultimo_metodo", self.headers)}, 409
+            )
             return
         if prov == "usuario_clave":
             u["sal"], u["hash"] = "", ""
@@ -9816,57 +10969,89 @@ class Manejador(SimpleHTTPRequestHandler):
     def _api_acceso_recuperar(self):
         # Sin sesión a propósito: es justo lo que hace quien no puede entrar.
         p = self._cuerpo()
-        res = acceso_recuperar(p.get("email"))
+        res = acceso_recuperar(p.get("email"), cabeceras=self.headers)
         if not res.get("ok"):
             self._json(res, 429 if res.get("estado") == "limite" else 400)
             return
         # «origen» y «tiene_clave» los usa la pantalla para explicar qué
         # pasa con esta cuenta: creada por correo o con contraseña ya puesta.
-        self._json({"ok": True, "enviado": res.get("enviado", False),
-                    "detalle": res.get("detalle", ""),
-                    "origen": res.get("origen"),
-                    "tiene_clave": res.get("tiene_clave", False)})
-
+        self._json(
+            {
+                "ok": True,
+                "enviado": res.get("enviado", False),
+                "detalle": res.get("detalle", ""),
+                "origen": res.get("origen"),
+                "tiene_clave": res.get("tiene_clave", False),
+            }
+        )
 
     def _api_acceso_restablecer(self):
         p = self._cuerpo()
-        res = acceso_restablecer(p.get("email"), p.get("codigo"),
-                                 p.get("clave"))
+        res = acceso_restablecer(
+            p.get("email"),
+            p.get("codigo"),
+            p.get("clave"),
+            cabeceras=self.headers,
+        )
         if not res.get("ok"):
             self._json(res, 400)
             return
-        self._json({"ok": True, "usuario": res.get("usuario"),
-                    "origen": res.get("origen"),
-                    "sesiones_cerradas": res.get("sesiones_cerradas", 0)})
+        self._json(
+            {
+                "ok": True,
+                "usuario": res.get("usuario"),
+                "origen": res.get("origen"),
+                "sesiones_cerradas": res.get("sesiones_cerradas", 0),
+            }
+        )
 
     def _api_free_solicitar(self):
         p = self._cuerpo()
         email = str(p.get("email") or "")
         dispositivo = str(p.get("dispositivo") or "")
-        res = free_solicitar(email, self._ip_cliente(), dispositivo)
+        res = free_solicitar(
+            email,
+            self._ip_cliente(),
+            dispositivo,
+            cabeceras=self.headers,
+        )
         if not res.get("ok"):
             self._json(res, 400)
             return
-        self._json({"ok": True, "estado": res.get("estado"),
-                    "enviado": res.get("enviado"),
-                    "detalle": res.get("detalle", ""),
-                    "access_token": res.get("access_token", ""),
-                    "free": res.get("free")})
+        self._json(
+            {
+                "ok": True,
+                "estado": res.get("estado"),
+                "enviado": res.get("enviado"),
+                "detalle": res.get("detalle", ""),
+                "access_token": res.get("access_token", ""),
+                "free": res.get("free"),
+            }
+        )
 
     def _api_free_verificar(self):
         p = self._cuerpo()
         # El código lo teclea la persona en la pantalla. NO se acepta ningún
         # token de la URL: el enlace por correo se retiró del flujo Free
         # precisamente para que el correo y la app dijeran lo mismo.
-        res = free_verificar_codigo(p.get("email"), p.get("codigo"),
-                                    self._ip_cliente(),
-                                    p.get("dispositivo"))
+        res = free_verificar_codigo(
+            p.get("email"),
+            p.get("codigo"),
+            self._ip_cliente(),
+            p.get("dispositivo"),
+            cabeceras=self.headers,
+        )
         if not res.get("ok"):
             self._json(res, 400)
             return
-        self._json({"ok": True, "estado": res.get("estado"),
-                    "access_token": res.get("access_token", ""),
-                    "free": res.get("free")})
+        self._json(
+            {
+                "ok": True,
+                "estado": res.get("estado"),
+                "access_token": res.get("access_token", ""),
+                "free": res.get("free"),
+            }
+        )
 
     def _api_entrar_free(self):
         p = self._cuerpo()
@@ -9879,30 +11064,40 @@ class Manejador(SimpleHTTPRequestHandler):
         u = _free_consumir_acceso(d, token_acceso)
         _free_guardar(d)
         if not u:
-            self._json({"ok": False,
-                        "error": _msg("login_free_token", self.headers)},
-                        403)
+            self._json(
+                {"ok": False, "error": _msg("login_free_token", self.headers)}, 403
+            )
             return
-        res = free_estado_para_sesion(u.get("id", ""), self._ip_cliente(),
-                                      dispositivo)
+        res = free_estado_para_sesion(
+            u.get("id", ""),
+            self._ip_cliente(),
+            dispositivo,
+            cabeceras=self.headers,
+        )
         if not res.get("ok"):
-            self._json({"ok": False, "error": res.get("error", "prueba no disponible"),
-                        "free": res.get("free")}, 403)
+            self._json(
+                {
+                    "ok": False,
+                    "error": res.get("error", "prueba no disponible"),
+                    "free": res.get("free"),
+                },
+                403,
+            )
             return
         # El rol sale de la cuenta en el servidor, no de la pantalla: si el
         # administrador pasó esta cuenta a Pro (o la bloqueó), aquí se entera.
         rol_cuenta = u.get("rol", "free") or "free"
         if u.get("estado") == "bloqueado":
-            self._json({"ok": False,
-                        "error": _msg("login_bloqueada", self.headers)}, 403)
+            self._json(
+                {"ok": False, "error": _msg("login_bloqueada", self.headers)}, 403
+            )
             return
         if rol_cuenta not in ("free", "pro", "admin"):
             rol_cuenta = "free"
-        token = _nueva_sesion(rol_cuenta, "free_" + u.get("id", ""),
-                              u.get("id"))
+        token = _nueva_sesion(rol_cuenta, "free_" + u.get("id", ""), u.get("id"))
         self._pon_cookie_sesion(token)
-        self._json({"ok": True, "rol": rol_cuenta,
-                    "free": res.get("free")})
+        self._json({"ok": True, "rol": rol_cuenta, "free": res.get("free")})
+
     def _api_entrar_pro(self):
         p = self._cuerpo()
         if not clave_pro_valida(p.get("clave", "")):
@@ -9934,8 +11129,9 @@ class Manejador(SimpleHTTPRequestHandler):
         cfg = config_leer()
         dias = int(cfg.get("dias_prueba", 7) or 7)
         rol = ses["rol"]
-        u = next((x for x in usuarios_leer()
-                  if x.get("id") == ses.get("usuario_id")), None)
+        u = next(
+            (x for x in usuarios_leer() if x.get("id") == ses.get("usuario_id")), None
+        )
         if u and u.get("estado") == "bloqueado":
             self._json({"ok": False, "error": _msg("rol_bloqueado", self.headers)}, 403)
             return
@@ -9952,12 +11148,14 @@ class Manejador(SimpleHTTPRequestHandler):
             fu = d["usuarios"].get(ses.get("usuario_id"))
             if fu:
                 fp = free_estado_publico(fu, dias)
-                free = {"activo": fp.get("activo"),
-                        "restante_s": fp.get("restante_s", 0),
-                        "dias": dias,
-                        "inicio": fp.get("inicio"),
-                        "caduca": fp.get("caduca"),
-                        "estado": fp.get("estado")}
+                free = {
+                    "activo": fp.get("activo"),
+                    "restante_s": fp.get("restante_s", 0),
+                    "dias": dias,
+                    "inicio": fp.get("inicio"),
+                    "caduca": fp.get("caduca"),
+                    "estado": fp.get("estado"),
+                }
             else:
                 # Sin registro central se cuenta desde la creación de la
                 # cuenta, igual que en la rama de abajo. Antes ponía siempre
@@ -9967,14 +11165,21 @@ class Manejador(SimpleHTTPRequestHandler):
                 creado = float(u.get("creado_ts") or 0) if u else 0.0
                 if creado:
                     restante = max(0.0, creado + dias * 86400 - time.time())
-                    free = {"activo": restante > 0,
-                            "restante_s": restante, "dias": dias,
-                            "inicio": creado,
-                            "caduca": creado + dias * 86400,
-                            "estado": "activa" if restante > 0 else "expirada"}
+                    free = {
+                        "activo": restante > 0,
+                        "restante_s": restante,
+                        "dias": dias,
+                        "inicio": creado,
+                        "caduca": creado + dias * 86400,
+                        "estado": "activa" if restante > 0 else "expirada",
+                    }
                 else:
-                    free = {"activo": False, "restante_s": 0, "dias": dias,
-                            "estado": "expirada"}
+                    free = {
+                        "activo": False,
+                        "restante_s": 0,
+                        "dias": dias,
+                        "estado": "expirada",
+                    }
         elif rol == "free":
             if u:
                 # usuario registrado: la cuenta atrás va desde su creación.
@@ -9984,10 +11189,13 @@ class Manejador(SimpleHTTPRequestHandler):
                 # La prueba está activa mientras queden días.
                 creado = float(u.get("creado_ts") or time.time())
                 restante = trial_restante(u, dias)
-                free = {"activo": restante > 0,
-                        "restante_s": restante, "dias": dias,
-                        "inicio": creado,
-                        "caduca": creado + dias * 86400}
+                free = {
+                    "activo": restante > 0,
+                    "restante_s": restante,
+                    "dias": dias,
+                    "inicio": creado,
+                    "caduca": creado + dias * 86400,
+                }
             else:
                 # prueba anónima: el navegador envía cuándo empezó
                 try:
@@ -9997,25 +11205,36 @@ class Manejador(SimpleHTTPRequestHandler):
                 if not inicio:
                     inicio = time.time()
                 restante = dias * 86400 - (time.time() - inicio)
-                free = {"activo": restante > 0,
-                        "restante_s": max(0.0, restante), "dias": dias,
-                        "inicio": inicio,
-                        "caduca": inicio + dias * 86400}
-        self._json({"ok": True, "rol": rol, "admin": rol == "admin",
-                    "usuario": ses.get("usuario", ""),
-                    "registrado": bool(u),
-                    "pro_hasta": (u.get("pro_hasta") if u else None),
-                    "free": free,
-                    "config": {"ia_proveedor_defecto": cfg.get("ia_proveedor_defecto"),
-                               "ia_global_activa": cfg.get("ia_global_activa", True),
-                               "dias_prueba": dias,
-                               "texto_prueba_caducada": cfg.get("texto_prueba_caducada"),
-                               "texto_ia_fallo": cfg.get("texto_ia_fallo")},
-                    # Estado de la IA para ESTA sesión: lo usa la interfaz para
-                    # pintar el selector y los avisos. No es la comprobación de
-                    # seguridad (esa está en el servidor en cada petición), es
-                    # solo honestidad en pantalla.
-                    "ia": ia_estado_sesion(ses, cfg)})
+                free = {
+                    "activo": restante > 0,
+                    "restante_s": max(0.0, restante),
+                    "dias": dias,
+                    "inicio": inicio,
+                    "caduca": inicio + dias * 86400,
+                }
+        self._json(
+            {
+                "ok": True,
+                "rol": rol,
+                "admin": rol == "admin",
+                "usuario": ses.get("usuario", ""),
+                "registrado": bool(u),
+                "pro_hasta": (u.get("pro_hasta") if u else None),
+                "free": free,
+                "config": {
+                    "ia_proveedor_defecto": cfg.get("ia_proveedor_defecto"),
+                    "ia_global_activa": cfg.get("ia_global_activa", True),
+                    "dias_prueba": dias,
+                    "texto_prueba_caducada": cfg.get("texto_prueba_caducada"),
+                    "texto_ia_fallo": cfg.get("texto_ia_fallo"),
+                },
+                # Estado de la IA para ESTA sesión: lo usa la interfaz para
+                # pintar el selector y los avisos. No es la comprobación de
+                # seguridad (esa está en el servidor en cada petición), es
+                # solo honestidad en pantalla.
+                "ia": ia_estado_sesion(ses, cfg),
+            }
+        )
 
     def _api_cambiar_clave(self):
         ses = self._sesion_actual()
@@ -10024,13 +11243,18 @@ class Manejador(SimpleHTTPRequestHandler):
             return
         p = self._cuerpo()
         datos = leer_acceso()
-        if not datos or not verificar_clave(str(p.get("clave_actual", "")),
-                                            datos["sal"], datos["hash"]):
-            self._json({"ok": False, "error": _msg("clave_actual_mal", self.headers)}, 403)
+        if not datos or not verificar_clave(
+            str(p.get("clave_actual", "")), datos["sal"], datos["hash"]
+        ):
+            self._json(
+                {"ok": False, "error": _msg("clave_actual_mal", self.headers)}, 403
+            )
             return
         nueva = str(p.get("clave_nueva", ""))
         if len(nueva) < 8:
-            self._json({"ok": False, "error": _msg("clave_nueva_corta", self.headers)}, 400)
+            self._json(
+                {"ok": False, "error": _msg("clave_nueva_corta", self.headers)}, 400
+            )
             return
         sal = secrets.token_hex(16)
         datos["sal"], datos["hash"] = sal, hash_clave(nueva, sal)
@@ -10043,7 +11267,14 @@ class Manejador(SimpleHTTPRequestHandler):
     # fuera a propósito: su catálogo se DESCUBRE con su cliente, pero
     # SkateDS no tiene vía de generación por él — probarlo marcaría sus
     # modelos «caídos» por una carencia nuestra, no suya.
-    IA_FUENTES_GENERACION = ("groq", "vireonix", "freellmapi", "nvidia")
+    IA_FUENTES_GENERACION = (
+        "groq",
+        "vireonix",
+        "freellmapi",
+        "nvidia",
+        "runcomputer",
+        "freeinference",
+    )
 
     def _ia_una(self, proveedor, prompt, contexto, modelo=None, funcion=""):
         """Una llamada a un proveedor. Devuelve {ok, texto, modelo, error}.
@@ -10064,28 +11295,46 @@ class Manejador(SimpleHTTPRequestHandler):
             except (OSError, ValueError):
                 clave = ""
             if not clave:
-                ia_anotar_fallo("groq", "auth",
-                                "no hay clave de Groq (falta ia_groq.key)")
-                return {"ok": False, "texto": "", "modelo": "",
-                        "error": _msg("ia_sin_groq", self.headers),
-                        "parcial": False}
+                ia_anotar_fallo(
+                    "groq", "auth", "no hay clave de Groq (falta ia_groq.key)"
+                )
+                return {
+                    "ok": False,
+                    "texto": "",
+                    "modelo": "",
+                    "error": _msg("ia_sin_groq", self.headers),
+                    "parcial": False,
+                }
             url = GROQ_URL
             cabeceras = {"Authorization": "Bearer " + clave}
-            cuerpo = {"model": modelo or GROQ_MODELO,
-                      "temperature": 0.1, "max_tokens": 12000}
+            cuerpo = {
+                "model": modelo or GROQ_MODELO,
+                "temperature": 0.1,
+                "max_tokens": 12000,
+            }
         elif proveedor == "vireonix":
             url = VIREONIX_URL
             cabeceras = {}
-            cuerpo = {"model": modelo or "auto",
-                      "temperature": 0.1, "max_tokens": 12000}
+            cuerpo = {
+                "model": modelo or "auto",
+                "temperature": 0.1,
+                "max_tokens": 12000,
+            }
         elif proveedor == "freellmapi":
             token = ia_freellmapi_token()
             if not token:
-                ia_anotar_fallo("freellmapi", "auth", "no hay token de "
-                                "FreeLLMAPI (falta freellmapi.token)")
-                return {"ok": False, "texto": "", "modelo": "",
-                        "error": _msg("ia_no_hay_freellm", self.headers),
-                        "parcial": False}
+                ia_anotar_fallo(
+                    "freellmapi",
+                    "auth",
+                    "no hay token de FreeLLMAPI (falta freellmapi.token)",
+                )
+                return {
+                    "ok": False,
+                    "texto": "",
+                    "modelo": "",
+                    "error": _msg("ia_no_hay_freellm", self.headers),
+                    "parcial": False,
+                }
             url = ia_freellmapi_base()
             cabeceras = {"Authorization": "Bearer " + token}
             # Modelo asignado desde «Gestión de IA» (Admin → FreeLLMAPI).
@@ -10093,8 +11342,7 @@ class Manejador(SimpleHTTPRequestHandler):
             # si no, se sigue usando el de siempre («auto»).
             if not modelo:
                 modelo = ia_modelo_para(funcion or "general") or "auto"
-            cuerpo = {"model": modelo,
-                      "temperature": 0.1, "max_tokens": 12000}
+            cuerpo = {"model": modelo, "temperature": 0.1, "max_tokens": 12000}
         elif proveedor == "nvidia":
             # Step 5 Preview (endpoint OpenAI-compatible). La clave se lee
             # en CADA llamada: sin reinicio ni reinicio de caché, y si el
@@ -10105,21 +11353,95 @@ class Manejador(SimpleHTTPRequestHandler):
             except (OSError, ValueError):
                 clave = ""
             if not clave:
-                ia_anotar_fallo("nvidia", "auth",
-                                "no hay clave de NVIDIA (falta ia_nvidia.key)")
-                return {"ok": False, "texto": "", "modelo": "",
-                        "error": _msg("ia_no_hay_nvidia", self.headers),
-                        "parcial": False}
+                ia_anotar_fallo(
+                    "nvidia", "auth", "no hay clave de NVIDIA (falta ia_nvidia.key)"
+                )
+                return {
+                    "ok": False,
+                    "texto": "",
+                    "modelo": "",
+                    "error": _msg("ia_no_hay_nvidia", self.headers),
+                    "parcial": False,
+                }
             url = NVIDIA_URL
             cabeceras = {"Authorization": "Bearer " + clave}
-            cuerpo = {"model": modelo or NVIDIA_MODELO,
-                      "temperature": 0.1, "max_tokens": 12000}
+            cuerpo = {
+                "model": modelo or NVIDIA_MODELO,
+                "temperature": 0.1,
+                "max_tokens": 12000,
+            }
+        elif proveedor == "runcomputer":
+            # Runcomputer (v15.20.39): API OpenAI-compatible, modelos
+            # GRATUITOS (coste 0 declarado por el proveedor). La clave se lee
+            # en CADA llamada: sin reinicio, y si el administrador la borra la
+            # fuente queda fuera al momento.
+            clave = _clave_runcomputer()
+            if not clave:
+                ia_anotar_fallo(
+                    "runcomputer",
+                    "auth",
+                    "no hay clave de Runcomputer (falta ia_runcomputer.key)",
+                )
+                return {
+                    "ok": False,
+                    "texto": "",
+                    "modelo": "",
+                    "error": _msg("ia_no_hay_runcomputer", self.headers),
+                    "parcial": False,
+                }
+            url = RUNCOMPUTER_URL
+            cabeceras = {"Authorization": "Bearer " + clave}
+            cuerpo = {
+                "model": modelo or RUNCOMPUTER_MODELO,
+                "temperature": 0.1,
+                "max_tokens": 12000,
+            }
+        elif proveedor == "freeinference":
+            # FreeInference (v15.20.40): OpenAI-compatible. La clave se lee
+            # en CADA llamada (sin reinicio) y el User-Agent va SIEMPRE como
+            # el de un navegador: su Cloudflare responde 403/1010 al de
+            # Python (medido el 11 dic 2026).
+            clave = _clave_freeinference()
+            if not clave:
+                ia_anotar_fallo(
+                    "freeinference",
+                    "auth",
+                    "no hay clave de FreeInference (falta ia_freeinference.key)",
+                )
+                return {
+                    "ok": False,
+                    "texto": "",
+                    "modelo": "",
+                    "error": _msg("ia_no_hay_freeinference", self.headers),
+                    "parcial": False,
+                }
+            url = FREEINFERENCE_URL
+            cabeceras = {
+                "Authorization": "Bearer " + clave,
+                "Content-Type": "application/json",
+                "User-Agent": FREEINFERENCE_UA,
+            }
+            cuerpo = {
+                "model": modelo or FREEINFERENCE_MODELO,
+                "temperature": 0.1,
+                "max_tokens": 12000,
+            }
         else:
-            return {"ok": False, "texto": "", "modelo": "",
-                    "error": _msg("ia_proveedor_mal", self.headers), "parcial": False}
+            return {
+                "ok": False,
+                "texto": "",
+                "modelo": "",
+                "error": _msg("ia_proveedor_mal", self.headers),
+                "parcial": False,
+            }
         if not self._host_ia(url):
-            return {"ok": False, "texto": "", "modelo": "",
-                    "error": _msg("ia_dominio", self.headers), "parcial": False}
+            return {
+                "ok": False,
+                "texto": "",
+                "modelo": "",
+                "error": _msg("ia_dominio", self.headers),
+                "parcial": False,
+            }
         cabeceras["Content-Type"] = "application/json"
         cabeceras["Accept"] = "application/json"
         cabeceras["User-Agent"] = "SkateDS-IA/1.3"
@@ -10131,28 +11453,44 @@ class Manejador(SimpleHTTPRequestHandler):
         cuerpo["messages"] = mensajes
         try:
             req = urllib.request.Request(
-                url, data=json.dumps(cuerpo).encode("utf-8"),
-                headers=cabeceras, method="POST")
+                url,
+                data=json.dumps(cuerpo).encode("utf-8"),
+                headers=cabeceras,
+                method="POST",
+            )
             with urllib.request.urlopen(req, timeout=180, context=_SSL) as resp:
                 datos = json.loads(resp.read().decode("utf-8"))
             elecciones = datos.get("choices") or []
-            texto = ((elecciones[0].get("message") or {}).get("content")
-                     if elecciones else "") or ""
+            texto = (
+                (elecciones[0].get("message") or {}).get("content")
+                if elecciones
+                else ""
+            ) or ""
             if not texto.strip():
                 ia_anotar_fallo(proveedor, "servidor", "respuesta vacía")
-                return {"ok": False, "texto": "", "modelo": datos.get("model", ""),
-                        "error": _msg("ia_vacio", self.headers), "parcial": False,
-                        "duracion": round(time.time() - inicio_ia, 2),
-                        "tokens": _tokens_de(datos)}
+                return {
+                    "ok": False,
+                    "texto": "",
+                    "modelo": datos.get("model", ""),
+                    "error": _msg("ia_vacio", self.headers),
+                    "parcial": False,
+                    "duracion": round(time.time() - inicio_ia, 2),
+                    "tokens": _tokens_de(datos),
+                }
             # «length» = el proveedor cortó la respuesta por límite: sirve,
             # pero no está entera. El orquestador la guarda como parcial y
             # sigue con el siguiente candidato en vez de darla por buena.
             fin = (elecciones[0].get("finish_reason") or "") if elecciones else ""
             ia_anotar_ok(proveedor, round(time.time() - inicio_ia, 3))
-            return {"ok": True, "texto": texto, "modelo": datos.get("model", ""),
-                    "error": "", "parcial": fin == "length",
-                    "duracion": round(time.time() - inicio_ia, 2),
-                    "tokens": _tokens_de(datos)}
+            return {
+                "ok": True,
+                "texto": texto,
+                "modelo": datos.get("model", ""),
+                "error": "",
+                "parcial": fin == "length",
+                "duracion": round(time.time() - inicio_ia, 2),
+                "tokens": _tokens_de(datos),
+            }
         except urllib.error.HTTPError as e:
             # La clase depende de si el proveedor lleva credencial nuestra:
             # un 403 de Vireonix (que se llama sin clave) no es «auth».
@@ -10164,15 +11502,24 @@ class Manejador(SimpleHTTPRequestHandler):
             except Exception:
                 detalle = str(e)
             ia_anotar_fallo(proveedor, clase, motivo, retry, detalle)
-            return {"ok": False, "texto": "", "modelo": "",
-                    "error": _msg("ia_http", self.headers, e.code, detalle),
-                    "parcial": False,
-                    "duracion": round(time.time() - inicio_ia, 2)}
+            return {
+                "ok": False,
+                "texto": "",
+                "modelo": "",
+                "error": _msg("ia_http", self.headers, e.code, detalle),
+                "parcial": False,
+                "duracion": round(time.time() - inicio_ia, 2),
+            }
         except Exception as e:
             clase, motivo = "red", "sin respuesta del proveedor"
             ia_anotar_fallo(proveedor, clase, motivo, None, str(e)[:300])
-            return {"ok": False, "texto": "", "modelo": "",
-                    "error": str(e)[:300], "parcial": False}
+            return {
+                "ok": False,
+                "texto": "",
+                "modelo": "",
+                "error": str(e)[:300],
+                "parcial": False,
+            }
 
     def _api_ia(self):
         # PUERTA ÚNICA de la IA (v15.10.1). Todo pasa por aquí: Validación,
@@ -10200,9 +11547,10 @@ class Manejador(SimpleHTTPRequestHandler):
         if isinstance(crudo, dict) and not p.get("tarea"):
             tarea = str(crudo.get("tipo") or "").strip().lower() or tarea
         contexto = str(crudo or "").strip()
-        funcion = {"explicacion": "validacion",
-                   "coreografia": "coreografia"}.get(tarea, tarea)
-        _quien = (ses or {})
+        funcion = {"explicacion": "validacion", "coreografia": "coreografia"}.get(
+            tarea, tarea
+        )
+        _quien = ses or {}
         _uid = _quien.get("usuario_id") or ""
         _usu = _quien.get("usuario") or ""
         _rol = _quien.get("rol") or ""
@@ -10211,18 +11559,32 @@ class Manejador(SimpleHTTPRequestHandler):
             """Respuesta y registro cuando la puerta no se abre. El mensaje es
             el que ve el usuario; el detalle queda en el registro para que el
             administrador sepa el porqué exacto."""
-            uso_registrar("", "", False, "", len(prompt),
-                          usuario=_usu, usuario_id=_uid, rol=_rol,
-                          funcion=funcion, tarea=tarea,
-                          proveedor_pedido=proveedor_pedido,
-                          resultado=resultado,
-                          motivo=(codigo + (": " + detalle if detalle else "")),
-                          prompt=prompt)
-            self._json({"ok": False,
-                        "error": IA_MENSAJES.get(codigo, "no permitido"),
-                        "codigo": codigo, "ia_bloqueada": True,
-                        "detalle": detalle},
-                       429 if codigo == "limite" else 403)
+            uso_registrar(
+                "",
+                "",
+                False,
+                "",
+                len(prompt),
+                usuario=_usu,
+                usuario_id=_uid,
+                rol=_rol,
+                funcion=funcion,
+                tarea=tarea,
+                proveedor_pedido=proveedor_pedido,
+                resultado=resultado,
+                motivo=(codigo + (": " + detalle if detalle else "")),
+                prompt=prompt,
+            )
+            self._json(
+                {
+                    "ok": False,
+                    "error": IA_MENSAJES.get(codigo, "no permitido"),
+                    "codigo": codigo,
+                    "ia_bloqueada": True,
+                    "detalle": detalle,
+                },
+                429 if codigo == "limite" else 403,
+            )
             return
 
         if not prompt:
@@ -10232,9 +11594,9 @@ class Manejador(SimpleHTTPRequestHandler):
         # 1-4) sesión, interruptor global, permiso individual y rol
         ok, codigo, detalle = ia_acceso(ses, cfg)
         if not ok:
-            return _rechazar(codigo, detalle,
-                             "bloqueado" if codigo == "bloqueado"
-                             else "rechazado")
+            return _rechazar(
+                codigo, detalle, "bloqueado" if codigo == "bloqueado" else "rechazado"
+            )
         es_admin = _rol == "admin"
 
         # Proveedor GLOBAL aplicado aquí: si el administrador eligió uno
@@ -10266,47 +11628,89 @@ class Manejador(SimpleHTTPRequestHandler):
             ia_limite_anotar(_uid)
 
         if proveedor in ("auto", "opencode", "freellmapi"):
-            return self._ia_orquestado(proveedor, prompt, contexto, tarea,
-                                       funcion=funcion, ses=ses)
-        if proveedor not in ("groq", "vireonix", "nvidia"):
-            self._json({"ok": False,
-                        "error": _msg("ia_proveedor_desconocido", self.headers)}, 400)
+            return self._ia_orquestado(
+                proveedor, prompt, contexto, tarea, funcion=funcion, ses=ses
+            )
+        if proveedor not in (
+            "groq",
+            "vireonix",
+            "nvidia",
+            "runcomputer",
+            "freeinference",
+        ):
+            self._json(
+                {"ok": False, "error": _msg("ia_proveedor_desconocido", self.headers)},
+                400,
+            )
             return
         r = self._ia_una(proveedor, prompt, contexto, funcion=funcion)
-        uso_registrar(proveedor, r["modelo"], r["ok"], r["error"], len(prompt),
-                      usuario=_usu, usuario_id=_uid, rol=_rol,
-                      funcion=funcion, tarea=tarea,
-                      proveedor_pedido=proveedor_pedido,
-                      duracion=r.get("duracion"), tokens=r.get("tokens"),
-                      resultado=("parcial" if (r["ok"] and r.get("parcial"))
-                                 else ("ok" if r["ok"] else "fallo")),
-                      prompt=prompt)
+        uso_registrar(
+            proveedor,
+            r["modelo"],
+            r["ok"],
+            r["error"],
+            len(prompt),
+            usuario=_usu,
+            usuario_id=_uid,
+            rol=_rol,
+            funcion=funcion,
+            tarea=tarea,
+            proveedor_pedido=proveedor_pedido,
+            duracion=r.get("duracion"),
+            tokens=r.get("tokens"),
+            resultado=(
+                "parcial"
+                if (r["ok"] and r.get("parcial"))
+                else ("ok" if r["ok"] else "fallo")
+            ),
+            prompt=prompt,
+        )
         if r["ok"]:
-            self._json({"ok": True, "texto": r["texto"], "modelo": r["modelo"],
-                        "proveedor": proveedor, "ruta": [
-                            "%s · %s" % (proveedor, r["modelo"] or proveedor)]})
+            self._json(
+                {
+                    "ok": True,
+                    "texto": r["texto"],
+                    "modelo": r["modelo"],
+                    "proveedor": proveedor,
+                    "ruta": ["%s · %s" % (proveedor, r["modelo"] or proveedor)],
+                }
+            )
             return
         if forzado:
             # El administrador eligió este proveedor para toda la app: si
             # falla, se informa del fallo y se registra. Cambiar a otro en
             # silencio sería decidir por él y dejarle un panel en verde que no
             # refleja lo que está pasando.
-            self._json({"ok": False,
-                        "error": orquestador_error_amable(),
-                        "detalle": r.get("error", ""),
-                        "proveedor": proveedor, "ruta": [],
-                        "forzado": True, "completa": False,
-                        "parcial": "", "parcial_utilizable": False,
-                        "hubo_cambio": False}, 502)
+            self._json(
+                {
+                    "ok": False,
+                    "error": orquestador_error_amable(),
+                    "detalle": r.get("error", ""),
+                    "proveedor": proveedor,
+                    "ruta": [],
+                    "forzado": True,
+                    "completa": False,
+                    "parcial": "",
+                    "parcial_utilizable": False,
+                    "hubo_cambio": False,
+                },
+                502,
+            )
             return
         # Proveedor explícito NO significa «rendirse a la primera». Si la
         # fuente elegida falla y hay otras configuradas, el orquestador las
         # prueba y la respuesta dice qué motores se usaron. La fuente que acaba
         # de fallar se EXCLUYE: repetirla gastaría un intento idéntico sin
         # información nueva.
-        return self._ia_orquestado("auto", prompt, contexto, tarea,
-                                   excluir=(proveedor,), funcion=funcion,
-                                   ses=ses)
+        return self._ia_orquestado(
+            "auto",
+            prompt,
+            contexto,
+            tarea,
+            excluir=(proveedor,),
+            funcion=funcion,
+            ses=ses,
+        )
 
     # ---------- §8: selección dinámica, cambio de fuente, estado ----------
     def _ia_candidato(self, c, prompt, contexto):
@@ -10318,8 +11722,12 @@ class Manejador(SimpleHTTPRequestHandler):
         """
         if c.get("fuente") == "opencode":
             return self._ia_opencode(c, prompt, contexto)
-        return self._ia_una(c.get("fuente", ""), prompt, contexto,
-                            funcion=tarea)
+        return self._ia_una(
+            c.get("fuente", ""),
+            prompt,
+            contexto,
+            funcion=str(c.get("tarea") or ""),
+        )
 
     # ==================================================================
     # IA EN TIEMPO REAL (Administración)
@@ -10373,17 +11781,22 @@ class Manejador(SimpleHTTPRequestHandler):
             pass
         return out
 
-    def ia_tiempo_registrar(self, modelos, fuente, modelo, estado, causa,
-                            capacidad):
+    def ia_tiempo_registrar(self, modelos, fuente, modelo, estado, causa, capacidad):
         """Anota UNA comprobación conservando historial y fechas previas."""
         ahora = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
         clave = fuente + "::" + (modelo or "")
         m = modelos.get(clave) or {}
         previo = m.get("estado") or "sinverificar"
-        m.update({"fuente": fuente, "modelo": modelo or "",
-                  "capacidad": capacidad, "estado": estado,
-                  "causa": causa or "",
-                  "ultimaComprobacion": ahora})
+        m.update(
+            {
+                "fuente": fuente,
+                "modelo": modelo or "",
+                "capacidad": capacidad,
+                "estado": estado,
+                "causa": causa or "",
+                "ultimaComprobacion": ahora,
+            }
+        )
         if not m.get("añadido"):
             m["añadido"] = ahora
             m["añadidoOrigen"] = "desconocido"
@@ -10398,8 +11811,9 @@ class Manejador(SimpleHTTPRequestHandler):
             hist = m.get("historial") or []
             if hist and isinstance(hist[-1], dict) and not hist[-1].get("hasta"):
                 hist[-1]["hasta"] = ahora
-            hist.append({"desde": ahora, "hasta": "", "estado": estado,
-                         "causa": causa or ""})
+            hist.append(
+                {"desde": ahora, "hasta": "", "estado": estado, "causa": causa or ""}
+            )
             m["historial"] = hist[-50:]
         modelos[clave] = m
         return m
@@ -10420,59 +11834,105 @@ class Manejador(SimpleHTTPRequestHandler):
             try:
                 peticion = urllib.request.Request(
                     "https://api.groq.com/openai/v1/models",
-                    headers={"Authorization": "Bearer " + clave,
-                             "User-Agent": "SkateDS-IA/1.3"})
-                with urllib.request.urlopen(peticion, timeout=15, context=_SSL,
-                                            ) as resp:
+                    headers={
+                        "Authorization": "Bearer " + clave,
+                        "User-Agent": "SkateDS-IA/1.3",
+                    },
+                )
+                with urllib.request.urlopen(
+                    peticion,
+                    timeout=15,
+                    context=_SSL,
+                ) as resp:
                     datos = json.loads(resp.read().decode("utf-8"))
-                ids = sorted([str(x.get("id") or "") for x in
-                              (datos.get("data") or [])])
-                resultados.append({"fuente": "groq", "ok": True,
-                                   "modelos": ids,
-                                   "capacidades": {mid: ia_capacidad(mid)
-                                                   for mid in ids},
-                                   "detalle": _msg("log_cat", self.headers)})
+                ids = sorted(
+                    [str(x.get("id") or "") for x in (datos.get("data") or [])]
+                )
+                resultados.append(
+                    {
+                        "fuente": "groq",
+                        "ok": True,
+                        "modelos": ids,
+                        "capacidades": {mid: ia_capacidad(mid) for mid in ids},
+                        "detalle": _msg("log_cat", self.headers),
+                    }
+                )
             except urllib.error.HTTPError as e:
-                resultados.append({"fuente": "groq", "ok": False,
-                                   "modelos": [],
-                                   "causa": "autenticación" if e.code in (401, 403)
-                                   else "límites del servicio" if e.code == 429
-                                   else "proveedor (HTTP %d)" % e.code})
+                resultados.append(
+                    {
+                        "fuente": "groq",
+                        "ok": False,
+                        "modelos": [],
+                        "causa": "autenticación"
+                        if e.code in (401, 403)
+                        else "límites del servicio"
+                        if e.code == 429
+                        else "proveedor (HTTP %d)" % e.code,
+                    }
+                )
             except (urllib.error.URLError, socket.timeout, OSError):
-                resultados.append({"fuente": "groq", "ok": False,
-                                   "modelos": [], "causa": "conexión"})
+                resultados.append(
+                    {"fuente": "groq", "ok": False, "modelos": [], "causa": "conexión"}
+                )
         else:
-            resultados.append({"fuente": "groq", "ok": False, "modelos": [],
-                               "causa": "sin credencial (falta ia_groq.key)"})
+            resultados.append(
+                {
+                    "fuente": "groq",
+                    "ok": False,
+                    "modelos": [],
+                    "causa": "sin credencial (falta ia_groq.key)",
+                }
+            )
         modelos_fla = ia_freellmapi_modelos()
         if modelos_fla:
-            resultados.append({"fuente": "freellmapi", "ok": True,
-                               "modelos": modelos_fla, "capacidades": {},
-                               "detalle": _msg("log_cat_router", self.headers)})
+            resultados.append(
+                {
+                    "fuente": "freellmapi",
+                    "ok": True,
+                    "modelos": modelos_fla,
+                    "capacidades": {},
+                    "detalle": _msg("log_cat_router", self.headers),
+                }
+            )
         else:
             ultimos, ts = ia_freellmapi_ultimos()
-            resultados.append({
-                "fuente": "freellmapi", "ok": False, "modelos": [],
-                "causa": ia_freellmapi_motivo(),
-                "ultimosBuenos": ultimos,
-                "desactualizadoDesde": ts})
+            resultados.append(
+                {
+                    "fuente": "freellmapi",
+                    "ok": False,
+                    "modelos": [],
+                    "causa": ia_freellmapi_motivo(),
+                    "ultimosBuenos": ultimos,
+                    "desactualizadoDesde": ts,
+                }
+            )
         # OpenCode: los modelos que SU cliente expone ahora mismo (vía
         # oficial `opencode api GET /api/model`, con reserva en
         # `opencode models`). Sin cliente o sin respuesta: causa real y
         # el último catálogo bueno, marcado como desactualizado.
-        oc = descubrir_opencode(forzar=forzar)
+        oc = descubrir_opencode(forzar=forzar, cabeceras=self.headers)
         if oc.get("ok"):
-            resultados.append({"fuente": "opencode", "ok": True,
-                               "modelos": oc.get("modelos") or [],
-                               "capacidades": {},
-                               "detalle": _msg("log_cat_opencode", self.headers)})
+            resultados.append(
+                {
+                    "fuente": "opencode",
+                    "ok": True,
+                    "modelos": oc.get("modelos") or [],
+                    "capacidades": {},
+                    "detalle": _msg("log_cat_opencode", self.headers),
+                }
+            )
         else:
             viejos = oc.get("ultimosBuenos") or []
-            resultados.append({"fuente": "opencode", "ok": False,
-                               "modelos": [], "causa": oc.get("error") or
-                               "sin catálogo de OpenCode",
-                               "ultimosBuenos": viejos,
-                               "desactualizadoDesde": oc.get("desactualizadoDesde")})
+            resultados.append(
+                {
+                    "fuente": "opencode",
+                    "ok": False,
+                    "modelos": [],
+                    "causa": oc.get("error") or "sin catálogo de OpenCode",
+                    "ultimosBuenos": viejos,
+                    "desactualizadoDesde": oc.get("desactualizadoDesde"),
+                }
+            )
         # NVIDIA (Step 5 Preview): GET /v1/models con la clave, igual que
         # Groq. El servicio lista 84 modelos, pero para el panel solo
         # interesa el que SkateDS puede pedir de verdad: listarlos todos
@@ -10487,46 +11947,263 @@ class Manejador(SimpleHTTPRequestHandler):
             try:
                 peticion = urllib.request.Request(
                     "https://integrate.api.nvidia.com/v1/models",
-                    headers={"Authorization": "Bearer " + clave_nv,
-                             "User-Agent": "SkateDS-IA/1.3"})
-                with urllib.request.urlopen(peticion, timeout=15,
-                                            context=_SSL) as resp:
+                    headers={
+                        "Authorization": "Bearer " + clave_nv,
+                        "User-Agent": "SkateDS-IA/1.3",
+                    },
+                )
+                with urllib.request.urlopen(peticion, timeout=15, context=_SSL) as resp:
                     datos = json.loads(resp.read().decode("utf-8"))
-                ids = sorted([str(x.get("id") or "") for x in
-                              (datos.get("data") or [])])
+                ids = sorted(
+                    [str(x.get("id") or "") for x in (datos.get("data") or [])]
+                )
                 # Clave falsa → HTTP 200 con la lista vacía (comprobado).
                 if not ids:
-                    resultados.append({"fuente": "nvidia", "ok": False,
-                                       "modelos": [],
-                                       "causa": "autenticación (la "
-                                                "credencial no abre el "
-                                                "catálogo)"})
+                    resultados.append(
+                        {
+                            "fuente": "nvidia",
+                            "ok": False,
+                            "modelos": [],
+                            "causa": "autenticación (la "
+                            "credencial no abre el "
+                            "catálogo)",
+                        }
+                    )
                 else:
-                    muestra = [NVIDIA_MODELO] if NVIDIA_MODELO in ids \
-                        else ids[:1]
-                    resultados.append({
-                        "fuente": "nvidia", "ok": True,
-                        "modelos": muestra,
-                        "capacidades": {mid: ia_capacidad(mid)
-                                        for mid in muestra},
-                        "detalle": _msg("log_cat_ok", self.headers, len(ids),
-                                   NVIDIA_MODELO)})
+                    muestra = [NVIDIA_MODELO] if NVIDIA_MODELO in ids else ids[:1]
+                    resultados.append(
+                        {
+                            "fuente": "nvidia",
+                            "ok": True,
+                            "modelos": muestra,
+                            "capacidades": {mid: ia_capacidad(mid) for mid in muestra},
+                            "detalle": _msg(
+                                "log_cat_ok", self.headers, len(ids), NVIDIA_MODELO
+                            ),
+                        }
+                    )
             except urllib.error.HTTPError as e:
-                resultados.append({"fuente": "nvidia", "ok": False,
-                                   "modelos": [],
-                                   "causa": "autenticación" if e.code in (401, 403)
-                                   else "límites del servicio" if e.code == 429
-                                   else "proveedor (HTTP %d)" % e.code})
+                resultados.append(
+                    {
+                        "fuente": "nvidia",
+                        "ok": False,
+                        "modelos": [],
+                        "causa": "autenticación"
+                        if e.code in (401, 403)
+                        else "límites del servicio"
+                        if e.code == 429
+                        else "proveedor (HTTP %d)" % e.code,
+                    }
+                )
             except (urllib.error.URLError, socket.timeout, OSError):
-                resultados.append({"fuente": "nvidia", "ok": False,
-                                   "modelos": [], "causa": "conexión"})
+                resultados.append(
+                    {
+                        "fuente": "nvidia",
+                        "ok": False,
+                        "modelos": [],
+                        "causa": "conexión",
+                    }
+                )
         else:
-            resultados.append({"fuente": "nvidia", "ok": False, "modelos": [],
-                               "causa": "sin credencial (falta "
-                                        "ia_nvidia.key)"})
-        resultados.append({"fuente": "vireonix", "ok": None, "modelos": [],
-                           "causa": "sin catálogo público: requiere prueba "
-                                    "de generación"})
+            resultados.append(
+                {
+                    "fuente": "nvidia",
+                    "ok": False,
+                    "modelos": [],
+                    "causa": "sin credencial (falta ia_nvidia.key)",
+                }
+            )
+        # Runcomputer (v15.20.39): GET /v1/models con la clave, igual que
+        # Groq y NVIDIA. Del catálogo entero (61 modelos en dic 2026) al
+        # panel solo van los DOS gratuitos que SkateDS puede pedir: listar
+        # los de pago ofrecería lo que el orquestador nunca va a usar.
+        clave_rc = _clave_runcomputer()
+        if clave_rc:
+            try:
+                peticion = urllib.request.Request(
+                    "https://api.runcomputer.id/v1/models",
+                    headers={
+                        "Authorization": "Bearer " + clave_rc,
+                        "Accept": "application/json",
+                        "User-Agent": "SkateDS-IA/1.3",
+                    },
+                )
+                with urllib.request.urlopen(peticion, timeout=15, context=_SSL) as resp:
+                    datos = json.loads(resp.read().decode("utf-8"))
+                ids = sorted(
+                    [str(x.get("id") or "") for x in (datos.get("data") or [])]
+                )
+                if not ids:
+                    resultados.append(
+                        {
+                            "fuente": "runcomputer",
+                            "ok": False,
+                            "modelos": [],
+                            "causa": "autenticación (la "
+                            "credencial no abre el "
+                            "catálogo)",
+                        }
+                    )
+                else:
+                    muestra = [
+                        m
+                        for m in (RUNCOMPUTER_MODELO, RUNCOMPUTER_MODELO_LARGO)
+                        if m in ids
+                    ]
+                    if not muestra:
+                        resultados.append(
+                            {
+                                "fuente": "runcomputer",
+                                "ok": False,
+                                "modelos": [],
+                                "causa": "los modelos gratuitos ya no "
+                                "aparecen en el catálogo",
+                            }
+                        )
+                    else:
+                        resultados.append(
+                            {
+                                "fuente": "runcomputer",
+                                "ok": True,
+                                "modelos": muestra,
+                                "capacidades": {
+                                    mid: ia_capacidad(mid) for mid in muestra
+                                },
+                                "detalle": _msg(
+                                    "log_cat_ok",
+                                    self.headers,
+                                    len(ids),
+                                    muestra[0],
+                                ),
+                            }
+                        )
+            except urllib.error.HTTPError as e:
+                resultados.append(
+                    {
+                        "fuente": "runcomputer",
+                        "ok": False,
+                        "modelos": [],
+                        "causa": "autenticación"
+                        if e.code in (401, 403)
+                        else "límites del servicio"
+                        if e.code == 429
+                        else "proveedor (HTTP %d)" % e.code,
+                    }
+                )
+            except (urllib.error.URLError, socket.timeout, OSError):
+                resultados.append(
+                    {
+                        "fuente": "runcomputer",
+                        "ok": False,
+                        "modelos": [],
+                        "causa": "conexión",
+                    }
+                )
+        else:
+            resultados.append(
+                {
+                    "fuente": "runcomputer",
+                    "ok": False,
+                    "modelos": [],
+                    "causa": "sin credencial (falta ia_runcomputer.key)",
+                }
+            )
+        # FreeInference (v15.20.40): GET /v1/models con clave y UA de
+        # navegador. Del catálogo solo interesa el modelo que SkateDS usa.
+        clave_fi = _clave_freeinference()
+        if clave_fi:
+            try:
+                peticion = urllib.request.Request(
+                    "https://freeinference.org/v1/models",
+                    headers={
+                        "Authorization": "Bearer " + clave_fi,
+                        "Accept": "application/json",
+                        "User-Agent": FREEINFERENCE_UA,
+                    },
+                )
+                with urllib.request.urlopen(peticion, timeout=20, context=_SSL) as resp:
+                    datos = json.loads(resp.read().decode("utf-8"))
+                ids = sorted(
+                    [str(x.get("id") or "") for x in (datos.get("data") or [])]
+                )
+                if not ids:
+                    resultados.append(
+                        {
+                            "fuente": "freeinference",
+                            "ok": False,
+                            "modelos": [],
+                            "causa": "autenticación (la credencial no abre "
+                            "el catálogo)",
+                        }
+                    )
+                elif FREEINFERENCE_MODELO not in ids:
+                    resultados.append(
+                        {
+                            "fuente": "freeinference",
+                            "ok": False,
+                            "modelos": [],
+                            "causa": "el modelo %s ya no aparece en el "
+                            "catálogo" % FREEINFERENCE_MODELO,
+                        }
+                    )
+                else:
+                    resultados.append(
+                        {
+                            "fuente": "freeinference",
+                            "ok": True,
+                            "modelos": [FREEINFERENCE_MODELO],
+                            "capacidades": {
+                                FREEINFERENCE_MODELO: ia_capacidad(FREEINFERENCE_MODELO)
+                            },
+                            "detalle": _msg(
+                                "log_cat_ok",
+                                self.headers,
+                                len(ids),
+                                FREEINFERENCE_MODELO,
+                            ),
+                        }
+                    )
+            except urllib.error.HTTPError as e:
+                resultados.append(
+                    {
+                        "fuente": "freeinference",
+                        "ok": False,
+                        "modelos": [],
+                        "causa": "Cloudflare bloquea la petición (HTTP %d)" % e.code
+                        if e.code in (403, 1010)
+                        else "autenticación"
+                        if e.code in (401, 403)
+                        else "límites del servicio"
+                        if e.code == 429
+                        else "proveedor (HTTP %d)" % e.code,
+                    }
+                )
+            except (urllib.error.URLError, socket.timeout, OSError):
+                resultados.append(
+                    {
+                        "fuente": "freeinference",
+                        "ok": False,
+                        "modelos": [],
+                        "causa": "conexión",
+                    }
+                )
+        else:
+            resultados.append(
+                {
+                    "fuente": "freeinference",
+                    "ok": False,
+                    "modelos": [],
+                    "causa": "sin credencial (falta ia_freeinference.key)",
+                }
+            )
+        resultados.append(
+            {
+                "fuente": "vireonix",
+                "ok": None,
+                "modelos": [],
+                "causa": "sin catálogo público: requiere prueba de generación",
+            }
+        )
         return resultados
 
     def _api_admin_ia_tiempo(self):
@@ -10545,8 +12222,9 @@ class Manejador(SimpleHTTPRequestHandler):
             else:
                 m["añadidoOrigen"] = "registro"
         datos["modelos"] = modelos
-        datos["fuentesPrimerUso"] = {k: v for k, v in primera.items()
-                                     if k.startswith("fuente:")}
+        datos["fuentesPrimerUso"] = {
+            k: v for k, v in primera.items() if k.startswith("fuente:")
+        }
         ultima_gen = ia_ultima_generacion()
         datos["ultimaGeneracion"] = ultima_gen
         for clave, m in list(modelos.items()):
@@ -10573,30 +12251,42 @@ class Manejador(SimpleHTTPRequestHandler):
             if fuente_pedida and fuente != fuente_pedida:
                 continue
             if r.get("ok") is False:
-                self.ia_tiempo_registrar(modelos, fuente, "", "caida",
-                                         r.get("causa") or "", "texto")
+                self.ia_tiempo_registrar(
+                    modelos, fuente, "", "caida", r.get("causa") or "", "texto"
+                )
                 viejos = r.get("ultimosBuenos") or []
                 desde = r.get("desactualizadoDesde") or ""
                 if viejos:
-                    causa_vieja = ("catálogo desactualizado" +
-                                   (" desde " + desde if desde else "") +
-                                   "; sin respuesta ahora")
+                    causa_vieja = (
+                        "catálogo desactualizado"
+                        + (" desde " + desde if desde else "")
+                        + "; sin respuesta ahora"
+                    )
                     for x in viejos[:24]:
                         mid = x.get("modelo") if isinstance(x, dict) else x
-                        prov = (x.get("proveedor") or "") \
-                            if isinstance(x, dict) else ""
-                        mid = (prov + "/" + mid) if prov and fuente == \
-                            "opencode" else mid
-                        if not mid or modelos.get(fuente + "::" + mid, {}).get("estado") == "operativa":
+                        prov = (x.get("proveedor") or "") if isinstance(x, dict) else ""
+                        mid = (
+                            (prov + "/" + mid) if prov and fuente == "opencode" else mid
+                        )
+                        if (
+                            not mid
+                            or modelos.get(fuente + "::" + mid, {}).get("estado")
+                            == "operativa"
+                        ):
                             continue
                         self.ia_tiempo_registrar(
-                            modelos, fuente, mid, "sinverificar",
-                            causa_vieja, "texto")
+                            modelos, fuente, mid, "sinverificar", causa_vieja, "texto"
+                        )
             elif r.get("ok") is None:
                 if not modelos.get(fuente + "::"):
-                    self.ia_tiempo_registrar(modelos, fuente, "",
-                                             "sinverificar",
-                                             r.get("causa") or "", "texto")
+                    self.ia_tiempo_registrar(
+                        modelos,
+                        fuente,
+                        "",
+                        "sinverificar",
+                        r.get("causa") or "",
+                        "texto",
+                    )
             elif r.get("modelos"):
                 caps = r.get("capacidades") or {}
                 for x in r["modelos"][:24]:
@@ -10605,18 +12295,28 @@ class Manejador(SimpleHTTPRequestHandler):
                     # «proveedor/modelo» para no mezclar iguales de
                     # proveedores distintos.
                     if isinstance(x, dict):
-                        mid = (str(x.get("proveedor") or "") + "/" +
-                               str(x.get("modelo") or "")) \
-                            if x.get("proveedor") else str(x.get("modelo") or "")
+                        mid = (
+                            (
+                                str(x.get("proveedor") or "")
+                                + "/"
+                                + str(x.get("modelo") or "")
+                            )
+                            if x.get("proveedor")
+                            else str(x.get("modelo") or "")
+                        )
                     else:
                         mid = str(x)
                     if not mid:
                         continue
                     self.ia_tiempo_registrar(
-                        modelos, fuente, mid, "pruebas",
-                        (r.get("detalle") or _msg("log_cat", self.headers)) +
-                        "; sin prueba de generación",
-                        caps.get(mid, "texto"))
+                        modelos,
+                        fuente,
+                        mid,
+                        "pruebas",
+                        (r.get("detalle") or _msg("log_cat", self.headers))
+                        + "; sin prueba de generación",
+                        caps.get(mid, "texto"),
+                    )
                 # Con modelos concretos del catálogo ya en el panel, el
                 # marcador genérico («fuente::» sin modelo) solo sería el
                 # fantasma del último fallo (con la URL antigua): fuera.
@@ -10625,8 +12325,15 @@ class Manejador(SimpleHTTPRequestHandler):
                 if modelos.get(fuente + "::"):
                     del modelos[fuente + "::"]
             else:
-                self.ia_tiempo_registrar(modelos, fuente, "", "pruebas",
-                                         _msg("log_cat", self.headers), "texto")
+                self.ia_tiempo_registrar(
+                    modelos,
+                    fuente,
+                    "",
+                    "pruebas",
+                    _msg("log_cat", self.headers),
+                    "texto",
+                )
+
         # ----- Prueba de generación REAL MÍNIMA -----
         # Tres alcances, siempre a petición expresa del administrador:
         #   a) fuente + modelo concretos (una llamada).
@@ -10637,15 +12344,21 @@ class Manejador(SimpleHTTPRequestHandler):
         #      mostrando cuántas llamadas van a hacerse.
         def registrar_generacion(fuente, modelo, r2):
             self.ia_tiempo_registrar(
-                modelos, fuente, modelo,
+                modelos,
+                fuente,
+                modelo,
                 "operativa" if r2.get("ok") else "caida",
                 "" if r2.get("ok") else (r2.get("error") or "sin respuesta"),
-                "texto")
+                "texto",
+            )
             # Con un modelo concreto verificado, el marcador genérico de la
             # fuente («fuente::» sin modelo) sobra en el panel: fuera, sin
             # borrar nada de los demás.
             placeholder = fuente + "::"
-            if placeholder in modelos and modelos[placeholder].get("estado") != "operativa":
+            if (
+                placeholder in modelos
+                and modelos[placeholder].get("estado") != "operativa"
+            ):
                 modelos.pop(placeholder, None)
 
         if profundidad == "generacion_lote":
@@ -10665,45 +12378,55 @@ class Manejador(SimpleHTTPRequestHandler):
                 if len(objetivos) >= 12:
                     break
             for fuente_m, modelo_m in objetivos:
-                r2 = self._ia_una(fuente_m, "Responde solo: OK", "",
-                                  modelo=modelo_m)
+                r2 = self._ia_una(fuente_m, "Responde solo: OK", "", modelo=modelo_m)
                 registrar_generacion(fuente_m, modelo_m, r2)
         elif profundidad == "generacion" and fuente_pedida:
             if fuente_pedida not in self.IA_FUENTES_GENERACION:
                 self.ia_tiempo_registrar(
-                    modelos, fuente_pedida, str(p.get("modelo") or ""),
+                    modelos,
+                    fuente_pedida,
+                    str(p.get("modelo") or ""),
                     "sinverificar",
                     "sin vía de generación en SkateDS: solo catálogo",
-                    "texto")
+                    "texto",
+                )
                 datos["modelos"] = modelos
-                datos["generado"] = datetime.datetime.now().strftime(
-                    "%Y-%m-%d %H:%M")
+                datos["generado"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
                 self.ia_tiempo_guardar(datos)
                 self._json({"ok": True, "estado": datos})
                 return
             modelo_ped = str(p.get("modelo") or "").strip()
             if not modelo_ped:
-                modelo_ped = (GROQ_MODELO if fuente_pedida == "groq"
-                              else NVIDIA_MODELO if fuente_pedida == "nvidia"
-                              else "auto")
-            r2 = self._ia_una(fuente_pedida, "Responde solo: OK", "",
-                              modelo=modelo_ped)
+                modelo_ped = (
+                    GROQ_MODELO
+                    if fuente_pedida == "groq"
+                    else NVIDIA_MODELO
+                    if fuente_pedida == "nvidia"
+                    else "auto"
+                )
+            r2 = self._ia_una(fuente_pedida, "Responde solo: OK", "", modelo=modelo_ped)
             registrar_generacion(fuente_pedida, modelo_ped, r2)
         datos["modelos"] = modelos
         datos["generado"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
         self.ia_tiempo_guardar(datos)
         self._json({"ok": True, "estado": datos})
 
-
     # ---------- IA: control global, permisos, historial y alertas ----------
     # Un solo bloque de administración para TODA la IA: interruptor general,
     # proveedor global, límites, quién puede usarla, qué se ha pedido y qué
     # avisos hay. Nada de esto se decide en el navegador.
-    _IA_CONTROL_CLAVES = ("ia_global_activa", "ia_proveedor_defecto",
-                          "ia_limite_min", "ia_limite_hora", "ia_limite_dia",
-                          "ia_limite_tokens_dia", "ia_alerta_pico",
-                          "ia_bloqueo_auto", "ia_registro_contenido",
-                          "ia_retencion_dias")
+    _IA_CONTROL_CLAVES = (
+        "ia_global_activa",
+        "ia_proveedor_defecto",
+        "ia_limite_min",
+        "ia_limite_hora",
+        "ia_limite_dia",
+        "ia_limite_tokens_dia",
+        "ia_alerta_pico",
+        "ia_bloqueo_auto",
+        "ia_registro_contenido",
+        "ia_retencion_dias",
+    )
 
     # ==================================================================
     # GESTIÓN DE IA — administración del FreeLLMAPI propio (v15.16.0)
@@ -10717,6 +12440,7 @@ class Manejador(SimpleHTTPRequestHandler):
     def _flm(self):
         try:
             import flm_admin
+
             return flm_admin.AdminFLM()
         except Exception as e:
             return None
@@ -10728,7 +12452,13 @@ class Manejador(SimpleHTTPRequestHandler):
             return
         flm = self._flm()
         if flm is None:
-            self._json({"ok": False, "error": _msg("admin_gestion_no_disponible", self.headers)}, 500)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("admin_gestion_no_disponible", self.headers),
+                },
+                500,
+            )
             return
         self._json(flm.estado())
 
@@ -10739,7 +12469,13 @@ class Manejador(SimpleHTTPRequestHandler):
             return
         flm = self._flm()
         if flm is None:
-            self._json({"ok": False, "error": _msg("admin_gestion_no_disponible", self.headers)}, 500)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("admin_gestion_no_disponible", self.headers),
+                },
+                500,
+            )
             return
         self._json(flm.proveedores())
 
@@ -10750,7 +12486,13 @@ class Manejador(SimpleHTTPRequestHandler):
             return
         flm = self._flm()
         if flm is None:
-            self._json({"ok": False, "error": _msg("admin_gestion_no_disponible", self.headers)}, 500)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("admin_gestion_no_disponible", self.headers),
+                },
+                500,
+            )
             return
         self._json(flm.modelos())
 
@@ -10762,12 +12504,21 @@ class Manejador(SimpleHTTPRequestHandler):
         p = self._cuerpo()
         flm = self._flm()
         if flm is None:
-            self._json({"ok": False, "error": _msg("admin_gestion_no_disponible", self.headers)}, 500)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("admin_gestion_no_disponible", self.headers),
+                },
+                500,
+            )
             return
         r = flm.credenciales_guardar(p.get("email"), p.get("password"))
         if r.get("ok"):
-            ia_admin_log("flm_admin_credenciales", "gestión de FreeLLMAPI",
-                         (self._sesion_actual() or {}).get("usuario", "admin"))
+            ia_admin_log(
+                "flm_admin_credenciales",
+                "gestión de FreeLLMAPI",
+                (self._sesion_actual() or {}).get("usuario", "admin"),
+            )
         self._json(r)
 
     def _api_admin_flm_clave(self):
@@ -10778,13 +12529,21 @@ class Manejador(SimpleHTTPRequestHandler):
         p = self._cuerpo()
         flm = self._flm()
         if flm is None:
-            self._json({"ok": False, "error": _msg("admin_gestion_no_disponible", self.headers)}, 500)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("admin_gestion_no_disponible", self.headers),
+                },
+                500,
+            )
             return
         r = flm.alta_clave(p.get("platform"), p.get("key"), p.get("label", ""))
         if r.get("ok"):
-            ia_admin_log("flm_clave_alta", "proveedor %s"
-                         % str(p.get("platform"))[:40],
-                         (self._sesion_actual() or {}).get("usuario", "admin"))
+            ia_admin_log(
+                "flm_clave_alta",
+                "proveedor %s" % str(p.get("platform"))[:40],
+                (self._sesion_actual() or {}).get("usuario", "admin"),
+            )
         self._json(r)
 
     def _api_admin_flm_clave_editar(self):
@@ -10795,12 +12554,20 @@ class Manejador(SimpleHTTPRequestHandler):
         p = self._cuerpo()
         flm = self._flm()
         if flm is None:
-            self._json({"ok": False, "error": _msg("admin_gestion_no_disponible", self.headers)}, 500)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("admin_gestion_no_disponible", self.headers),
+                },
+                500,
+            )
             return
-        r = flm.editar_clave(p.get("id"),
-                             enabled=p.get("enabled"),
-                             label=p.get("label"),
-                             key=p.get("key"))
+        r = flm.editar_clave(
+            p.get("id"),
+            enabled=p.get("enabled"),
+            label=p.get("label"),
+            key=p.get("key"),
+        )
         self._json(r)
 
     def _api_admin_flm_clave_baja(self):
@@ -10811,12 +12578,21 @@ class Manejador(SimpleHTTPRequestHandler):
         p = self._cuerpo()
         flm = self._flm()
         if flm is None:
-            self._json({"ok": False, "error": _msg("admin_gestion_no_disponible", self.headers)}, 500)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("admin_gestion_no_disponible", self.headers),
+                },
+                500,
+            )
             return
         r = flm.baja_clave(p.get("id"))
         if r.get("ok"):
-            ia_admin_log("flm_clave_baja", "clave %s" % str(p.get("id"))[:20],
-                         (self._sesion_actual() or {}).get("usuario", "admin"))
+            ia_admin_log(
+                "flm_clave_baja",
+                "clave %s" % str(p.get("id"))[:20],
+                (self._sesion_actual() or {}).get("usuario", "admin"),
+            )
         self._json(r)
 
     def _api_admin_flm_modelo(self):
@@ -10827,12 +12603,21 @@ class Manejador(SimpleHTTPRequestHandler):
         p = self._cuerpo()
         flm = self._flm()
         if flm is None:
-            self._json({"ok": False, "error": _msg("admin_gestion_no_disponible", self.headers)}, 500)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("admin_gestion_no_disponible", self.headers),
+                },
+                500,
+            )
             return
-        r = flm.alta_modelo(p.get("platform"), p.get("modelId"),
-                            p.get("displayName", ""),
-                            contextWindow=p.get("contextWindow"),
-                            supportsTools=p.get("supportsTools"))
+        r = flm.alta_modelo(
+            p.get("platform"),
+            p.get("modelId"),
+            p.get("displayName", ""),
+            contextWindow=p.get("contextWindow"),
+            supportsTools=p.get("supportsTools"),
+        )
         self._json(r)
 
     def _api_admin_flm_modelo_editar(self):
@@ -10843,11 +12628,19 @@ class Manejador(SimpleHTTPRequestHandler):
         p = self._cuerpo()
         flm = self._flm()
         if flm is None:
-            self._json({"ok": False, "error": _msg("admin_gestion_no_disponible", self.headers)}, 500)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("admin_gestion_no_disponible", self.headers),
+                },
+                500,
+            )
             return
-        self._json(flm.editar_modelo(p.get("id"),
-                                     enabled=p.get("enabled"),
-                                     priority=p.get("priority")))
+        self._json(
+            flm.editar_modelo(
+                p.get("id"), enabled=p.get("enabled"), priority=p.get("priority")
+            )
+        )
 
     def _api_admin_flm_modelo_probar(self):
         """POST /api/admin/flm/modelo/probar — prueba REAL de un modelo."""
@@ -10857,7 +12650,13 @@ class Manejador(SimpleHTTPRequestHandler):
         p = self._cuerpo()
         flm = self._flm()
         if flm is None:
-            self._json({"ok": False, "error": _msg("admin_gestion_no_disponible", self.headers)}, 500)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("admin_gestion_no_disponible", self.headers),
+                },
+                500,
+            )
             return
         r = flm.probar_modelo(p.get("id"))
         # El resultado REAL queda registrado en ia_tiempo_real: la sección
@@ -10867,9 +12666,12 @@ class Manejador(SimpleHTTPRequestHandler):
             if r.get("ok"):
                 self.ia_tiempo_registrar(
                     self.ia_tiempo_cargar()["modelos"],
-                    "freellmapi", str((r.get("resultado") or {}).get(
-                        "model") or p.get("id")), "operativa",
-                    "prueba de modelo correcta", "texto")
+                    "freellmapi",
+                    str((r.get("resultado") or {}).get("model") or p.get("id")),
+                    "operativa",
+                    "prueba de modelo correcta",
+                    "texto",
+                )
                 self.ia_tiempo_guardar(self.ia_tiempo_cargar())
         except Exception:
             pass
@@ -10887,7 +12689,13 @@ class Manejador(SimpleHTTPRequestHandler):
             return
         flm = self._flm()
         if flm is None:
-            self._json({"ok": False, "error": _msg("admin_gestion_no_disponible", self.headers)}, 500)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("admin_gestion_no_disponible", self.headers),
+                },
+                500,
+            )
             return
         self._json(flm.proveedores_estado())
 
@@ -10904,39 +12712,63 @@ class Manejador(SimpleHTTPRequestHandler):
             self._json({"ok": False, "error": _msg("solo_admin", self.headers)}, 403)
             return
         if _FLM_PRUEBA.get("en_curso"):
-            self._json({"ok": False,
-                        "error": _msg("flm_prueba_en_curso", self.headers),
-                        "estado": _flm_prueba_resumen()})
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("flm_prueba_en_curso", self.headers),
+                    "estado": _flm_prueba_resumen(),
+                }
+            )
             return
         p = self._cuerpo() or {}
         flm = self._flm()
         if flm is None:
-            self._json({"ok": False, "error": _msg("admin_gestion_no_disponible", self.headers)}, 500)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("admin_gestion_no_disponible", self.headers),
+                },
+                500,
+            )
             return
         solo = p.get("proveedor") or None
-        _FLM_PRUEBA = {"en_curso": True, "hechos": 0, "total": 0,
-                       "correctos": 0, "fallos": 0, "empezado": _ahora_str(),
-                       "proveedor": solo}
+        _FLM_PRUEBA = {
+            "en_curso": True,
+            "hechos": 0,
+            "total": 0,
+            "correctos": 0,
+            "fallos": 0,
+            "empezado": _ahora_str(),
+            "proveedor": solo,
+        }
 
         def _tarea():
             global _FLM_PRUEBA
             try:
                 # Contevo previo para poder informar del avance real.
                 mods = flm.modelos()
-                total = len([m for m in (mods.get("modelos") or [])
-                             if m.get("enabled")
-                             and (not solo or m.get("platform") == solo)])
+                total = len(
+                    [
+                        m
+                        for m in (mods.get("modelos") or [])
+                        if m.get("enabled") and (not solo or m.get("platform") == solo)
+                    ]
+                )
                 _FLM_PRUEBA["total"] = total
-                r = flm.probar_modelos(solo_proveedor=solo, concurrencia=3) \
-                    if hasattr(flm, "probar_modelos") else \
-                    {"ok": False, "error": _msg("flm_sin_prueba", self.headers)}
-                _FLM_PRUEBA.update({
-                    "en_curso": False,
-                    "hechos": r.get("total", 0),
-                    "correctos": r.get("correctos", 0),
-                    "fallos": r.get("fallos", 0),
-                    "error": r.get("error", ""),
-                })
+                r = (
+                    flm.probar_modelos(solo_proveedor=solo, concurrencia=3)
+                    if hasattr(flm, "probar_modelos")
+                    else {"ok": False, "error": _msg("flm_sin_prueba", self.headers)}
+                )
+                _FLM_PRUEBA.update(
+                    {
+                        "en_curso": False,
+                        "hechos": r.get("total", 0),
+                        "correctos": r.get("correctos", 0),
+                        "fallos": r.get("fallos", 0),
+                        "error": r.get("error", ""),
+                    }
+                )
                 # Cada resultado real se guarda: parcial o completo.
                 try:
                     _flm_prueba_guardar(_FLM_PRUEBA)
@@ -10945,12 +12777,16 @@ class Manejador(SimpleHTTPRequestHandler):
                 # Los modelos buenos pasan a «operativa» en IA en tiempo real.
                 try:
                     d = self.ia_tiempo_cargar()
-                    for res in (r.get("resultados") or []):
+                    for res in r.get("resultados") or []:
                         if res.get("ok"):
                             self.ia_tiempo_registrar(
-                                d["modelos"], "freellmapi",
-                                str(res.get("modelId") or ""), "operativa",
-                                "prueba general correcta", "texto")
+                                d["modelos"],
+                                "freellmapi",
+                                str(res.get("modelId") or ""),
+                                "operativa",
+                                "prueba general correcta",
+                                "texto",
+                            )
                     self.ia_tiempo_guardar(d)
                 except Exception:
                     pass
@@ -10962,11 +12798,12 @@ class Manejador(SimpleHTTPRequestHandler):
                     pass
 
         threading.Thread(target=_tarea, daemon=True).start()
-        ia_admin_log("flm_prueba_general",
-                     "proveedor %s" % (solo or "todos"),
-                     (self._sesion_actual() or {}).get("usuario", "admin"))
-        self._json({"ok": True, "empezado": True,
-                    "estado": _flm_prueba_resumen()})
+        ia_admin_log(
+            "flm_prueba_general",
+            "proveedor %s" % (solo or "todos"),
+            (self._sesion_actual() or {}).get("usuario", "admin"),
+        )
+        self._json({"ok": True, "empezado": True, "estado": _flm_prueba_resumen()})
 
     def _api_admin_flm_prueba_estado(self):
         """GET /api/admin/flm/prueba/estado — progreso y último resultado."""
@@ -10984,7 +12821,13 @@ class Manejador(SimpleHTTPRequestHandler):
         p = self._cuerpo()
         flm = self._flm()
         if flm is None:
-            self._json({"ok": False, "error": _msg("admin_gestion_no_disponible", self.headers)}, 500)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("admin_gestion_no_disponible", self.headers),
+                },
+                500,
+            )
             return
         self._json(flm.baja_modelo(p.get("id")))
 
@@ -11004,7 +12847,9 @@ class Manejador(SimpleHTTPRequestHandler):
             funcion = str(p.get("funcion") or "").strip()[:40]
             modelo = str(p.get("modelo") or "").strip()[:120]
             if not funcion:
-                self._json({"ok": False, "error": _msg("ad_sin_funcion", self.headers)}, 400)
+                self._json(
+                    {"ok": False, "error": _msg("ad_sin_funcion", self.headers)}, 400
+                )
                 return
             asign = cfg.get("ia") or {}
             mapa = dict(asign.get("flm_modelos") or {})
@@ -11018,16 +12863,20 @@ class Manejador(SimpleHTTPRequestHandler):
                 with open(_d("config.json"), "w", encoding="utf-8") as f:
                     json.dump(cfg, f, ensure_ascii=False, indent=1)
             except Exception as e:
-                self._json({"ok": False,
-                            "error": _msg("ad_no_guardar", self.headers)% e}, 500)
+                self._json(
+                    {"ok": False, "error": _msg("ad_no_guardar", self.headers) % e}, 500
+                )
                 return
-            ia_admin_log("flm_asignar", "%s → %s" % (funcion, modelo or "(auto)"),
-                         (self._sesion_actual() or {}).get("usuario", "admin"))
+            ia_admin_log(
+                "flm_asignar",
+                "%s → %s" % (funcion, modelo or "(auto)"),
+                (self._sesion_actual() or {}).get("usuario", "admin"),
+            )
             self._json({"ok": True, "asignacion": mapa})
             return
-        self._json({"ok": True,
-                    "asignacion": (cfg.get("ia") or {}).get("flm_modelos")
-                    or {}})
+        self._json(
+            {"ok": True, "asignacion": (cfg.get("ia") or {}).get("flm_modelos") or {}}
+        )
 
     def _api_admin_ia_control(self):
         """Lee (GET) o guarda (POST) el control global de la IA.
@@ -11049,11 +12898,23 @@ class Manejador(SimpleHTTPRequestHandler):
                 v = p.get(k)
                 if k == "ia_proveedor_defecto":
                     v = str(v or "auto").lower().strip()
-                    if v not in ("auto", "groq", "vireonix", "freellmapi",
-                                 "nvidia", "opencode", "ninguna"):
+                    if v not in (
+                        "auto",
+                        "groq",
+                        "vireonix",
+                        "freellmapi",
+                        "nvidia",
+                        "runcomputer",
+                        "freeinference",
+                        "opencode",
+                        "ninguna",
+                    ):
                         v = "auto"
-                elif k in ("ia_bloqueo_auto", "ia_global_activa",
-                           "ia_registro_contenido"):
+                elif k in (
+                    "ia_bloqueo_auto",
+                    "ia_global_activa",
+                    "ia_registro_contenido",
+                ):
                     v = bool(v)
                 else:
                     try:
@@ -11063,12 +12924,21 @@ class Manejador(SimpleHTTPRequestHandler):
                 cambios[k] = v
             if cambios:
                 config_guardar(cambios)
-                ia_admin_log("ia_control", json.dumps(cambios,
-                                                      ensure_ascii=False), admin)
+                ia_admin_log(
+                    "ia_control", json.dumps(cambios, ensure_ascii=False), admin
+                )
                 cfg = config_leer()
         estado = {k: cfg.get(k) for k in self._IA_CONTROL_CLAVES}
-        estado["proveedores"] = ["auto", "groq", "vireonix", "freellmapi",
-                                 "nvidia", "ninguna"]
+        estado["proveedores"] = [
+            "auto",
+            "groq",
+            "vireonix",
+            "freellmapi",
+            "nvidia",
+            "runcomputer",
+            "freeinference",
+            "ninguna",
+        ]
         self._json({"ok": True, "control": estado})
 
     def _api_admin_ia_usuarios(self):
@@ -11088,18 +12958,31 @@ class Manejador(SimpleHTTPRequestHandler):
             if not uid:
                 return
             perm, motivo, desde, auto = ia_permiso_usuario(uid)
-            filas[uid] = {"usuario_id": uid, "usuario": usuario or uid,
-                          "rol": rol or "", "email": email or "",
-                          "ia_permitida": perm, "ia_motivo": motivo,
-                          "ia_desde": (time.strftime("%Y-%m-%d %H:%M", time.localtime(desde))
-                                       if desde else ""),
-                          "ia_auto": auto}
+            filas[uid] = {
+                "usuario_id": uid,
+                "usuario": usuario or uid,
+                "rol": rol or "",
+                "email": email or "",
+                "ia_permitida": perm,
+                "ia_motivo": motivo,
+                "ia_desde": (
+                    time.strftime("%Y-%m-%d %H:%M", time.localtime(desde))
+                    if desde
+                    else ""
+                ),
+                "ia_auto": auto,
+            }
+
         for u in usuarios_leer():
             _fila(u.get("id"), u.get("usuario"), u.get("rol"), u.get("email"))
         try:
             for uid, fu in (_free_leer().get("usuarios") or {}).items():
-                _fila(uid, fu.get("usuario") or ("free_" + str(uid)),
-                      "free", fu.get("email"))
+                _fila(
+                    uid,
+                    fu.get("usuario") or ("free_" + str(uid)),
+                    "free",
+                    fu.get("email"),
+                )
         except Exception:
             pass
         # Permisos de usuarios que ya no están en la lista (cuentas borradas):
@@ -11107,9 +12990,9 @@ class Manejador(SimpleHTTPRequestHandler):
         for uid, f in permisos.items():
             if uid not in filas:
                 _fila(uid, uid, "", "")
-        self._json({"ok": True,
-                    "usuarios": sorted(filas.values(),
-                                       key=lambda x: x["usuario"])})
+        self._json(
+            {"ok": True, "usuarios": sorted(filas.values(), key=lambda x: x["usuario"])}
+        )
 
     def _api_admin_ia_usuario(self):
         """Permite o bloquea la IA de UN usuario (o de varios de una vez).
@@ -11127,14 +13010,17 @@ class Manejador(SimpleHTTPRequestHandler):
             uids = [uids]
         uids = [str(u).strip() for u in (uids or []) if str(u).strip()]
         if not uids:
-            self._json({"ok": False, "error": _msg("ad_sin_usuario", self.headers)}, 400)
+            self._json(
+                {"ok": False, "error": _msg("ad_sin_usuario", self.headers)}, 400
+            )
             return
         permitida = bool(p.get("permitida"))
         motivo = str(p.get("motivo") or "")[:200]
         for uid in uids:
             ia_fijar_permiso(uid, permitida, motivo, admin)
-        self._json({"ok": True, "cambiados": len(uids),
-                    "permiso": ia_permiso_usuario(uids[0])})
+        self._json(
+            {"ok": True, "cambiados": len(uids), "permiso": ia_permiso_usuario(uids[0])}
+        )
 
     def _api_admin_ia_historial(self):
         """Historial de uso: global o de UN usuario, con sus números.
@@ -11163,31 +13049,45 @@ class Manejador(SimpleHTTPRequestHandler):
             lineas = [l for l in lineas if l.get("usuario_id") == uid]
         if dias:
             corte = time.time() - dias * 86400
-            lineas = [l for l in lineas
-                      if float(l.get("epoch") or 0) >= corte or not l.get("epoch")]
+            lineas = [
+                l
+                for l in lineas
+                if float(l.get("epoch") or 0) >= corte or not l.get("epoch")
+            ]
         peticiones = []
         for l in lineas[-limite:][::-1]:
-            peticiones.append({
-                "ts": l.get("ts", ""), "usuario": l.get("usuario", ""),
-                "usuario_id": l.get("usuario_id", ""),
-                "rol": l.get("rol", ""),
-                "funcion": l.get("funcion", ""), "tarea": l.get("tarea", ""),
-                "proveedor": l.get("proveedor", ""),
-                "proveedor_pedido": l.get("proveedor_pedido", ""),
-                "modelo": l.get("modelo", ""),
-                "resultado": l.get("resultado") or ("ok" if l.get("ok")
-                                                    else "fallo"),
-                "ok": bool(l.get("ok")), "error": l.get("error", ""),
-                "motivo": l.get("motivo", ""),
-                "duracion_s": l.get("duracion_s"),
-                "prompt_len": l.get("prompt_len", 0),
-                "prompt_sha": l.get("prompt_sha", ""),
-                "prompt_resumen": l.get("prompt_resumen", ""),
-                "tokens": l.get("tokens"),
-                "reintentos": l.get("reintentos", 0),
-            })
-        self._json({"ok": True, "stats": stats, "peticiones": peticiones,
-                    "total_periodo": stats.get("total", 0)})
+            peticiones.append(
+                {
+                    "ts": l.get("ts", ""),
+                    "usuario": l.get("usuario", ""),
+                    "usuario_id": l.get("usuario_id", ""),
+                    "rol": l.get("rol", ""),
+                    "funcion": l.get("funcion", ""),
+                    "tarea": l.get("tarea", ""),
+                    "proveedor": l.get("proveedor", ""),
+                    "proveedor_pedido": l.get("proveedor_pedido", ""),
+                    "modelo": l.get("modelo", ""),
+                    "resultado": l.get("resultado")
+                    or ("ok" if l.get("ok") else "fallo"),
+                    "ok": bool(l.get("ok")),
+                    "error": l.get("error", ""),
+                    "motivo": l.get("motivo", ""),
+                    "duracion_s": l.get("duracion_s"),
+                    "prompt_len": l.get("prompt_len", 0),
+                    "prompt_sha": l.get("prompt_sha", ""),
+                    "prompt_resumen": l.get("prompt_resumen", ""),
+                    "tokens": l.get("tokens"),
+                    "reintentos": l.get("reintentos", 0),
+                }
+            )
+        self._json(
+            {
+                "ok": True,
+                "stats": stats,
+                "peticiones": peticiones,
+                "total_periodo": stats.get("total", 0),
+            }
+        )
 
     def _api_admin_ia_alertas(self):
         """Avisos de uso anormal (picos, errores seguidos, consumo
@@ -11195,8 +13095,13 @@ class Manejador(SimpleHTTPRequestHandler):
         if not self._requiere_admin():
             self._json({"ok": False, "error": _msg("solo_admin", self.headers)}, 403)
             return
-        self._json({"ok": True, "alertas": ia_alertas(),
-                    "cambios": ia_admin_log_leer(40)})
+        self._json(
+            {
+                "ok": True,
+                "alertas": ia_alertas(cabeceras=self.headers),
+                "cambios": ia_admin_log_leer(40),
+            }
+        )
 
     def _api_admin_ffmpeg_prueba(self):
         """Prueba REAL de FFmpeg, no un «el fichero existe».
@@ -11209,87 +13114,130 @@ class Manejador(SimpleHTTPRequestHandler):
             self._json({"ok": False, "error": _msg("solo_admin", self.headers)}, 403)
             return
         import subprocess
+
         ruta = self._ruta_ffmpeg()
         if not ruta or not os.path.exists(ruta):
-            self._json({"ok": False,
-                        "error": _msg("ad_sin_ffmpeg", self.headers),
-                        "detalle": _msg("ad_ffmpeg_no", self.headers)}, 404)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("ad_sin_ffmpeg", self.headers),
+                    "detalle": _msg("ad_ffmpeg_no", self.headers),
+                },
+                404,
+            )
             return
-        res = {"ok": True, "ruta": ruta, "tamano": os.path.getsize(ruta),
-               "pruebas": []}
+        res = {"ok": True, "ruta": ruta, "tamano": os.path.getsize(ruta), "pruebas": []}
 
         def _correr(args, timeout=90):
             try:
-                p = subprocess.run([ruta] + args, capture_output=True,
-                                   timeout=timeout)
-                return p.returncode, (p.stdout or b"").decode("utf-8",
-                                                              "replace"), \
-                       (p.stderr or b"").decode("utf-8", "replace")
+                p = subprocess.run([ruta] + args, capture_output=True, timeout=timeout)
+                return (
+                    p.returncode,
+                    (p.stdout or b"").decode("utf-8", "replace"),
+                    (p.stderr or b"").decode("utf-8", "replace"),
+                )
             except Exception as e:
                 return None, "", str(e)[:300]
 
         def _mirar(nombre, ok, detalle=""):
-            res["pruebas"].append({"nombre": nombre, "ok": bool(ok),
-                                   "detalle": detalle[:400]})
+            res["pruebas"].append(
+                {"nombre": nombre, "ok": bool(ok), "detalle": detalle[:400]}
+            )
             if not ok:
                 res["ok"] = False
 
-        _mirar("el binario existe y se ejecuta",
-               os.access(ruta, os.X_OK), "%d bytes" % res["tamano"])
+        _mirar(
+            "el binario existe y se ejecuta",
+            os.access(ruta, os.X_OK),
+            "%d bytes" % res["tamano"],
+        )
         cod, out, err = _correr(["-version"])
         version = (out.splitlines() or [""])[0] if out else ""
-        _mirar("ffmpeg -version", cod == 0 and version.startswith("ffmpeg"),
-               version)
+        _mirar("ffmpeg -version", cod == 0 and version.startswith("ffmpeg"), version)
         res["version"] = version
         cod, out, err = _correr(["-buildconf"])
         conf = ""
         for l in (out or "").splitlines():
             baja = l.lower()
-            if "configuration:" in baja or "built with" in baja or \
-                    "gcc" in baja or "clang" in baja:
+            if (
+                "configuration:" in baja
+                or "built with" in baja
+                or "gcc" in baja
+                or "clang" in baja
+            ):
                 conf += l.strip() + " "
         _mirar("ffmpeg -buildconf", cod == 0 and bool(conf.strip()), conf.strip()[:380])
         cod, out, err = _correr(["-codecs"])
         codecs = out or ""
         necesarios = ["h264", "aac", "opus", "vorbis", "mp3", "pcm_s16le"]
         faltan = [c for c in necesarios if c not in codecs]
-        _mirar("codecs necesarios", not faltan,
-               "faltan: " + ", ".join(faltan) if faltan
-               else "h264, aac, opus, vorbis, mp3, pcm_s16le presentes")
+        _mirar(
+            "codecs necesarios",
+            not faltan,
+            "faltan: " + ", ".join(faltan)
+            if faltan
+            else "h264, aac, opus, vorbis, mp3, pcm_s16le presentes",
+        )
         cod, out, err = _correr(["-muxers"])
         muxers = out or ""
-        falta_mux = [m for m in ("mp4", "matroska", "ipod", "webm")
-                     if m not in muxers]
-        _mirar("muxers mp4/m4a/webm", not falta_mux,
-               "faltan: " + ", ".join(falta_mux) if falta_mux
-               else "mp4, ipod, matroska, webm presentes")
+        falta_mux = [m for m in ("mp4", "matroska", "ipod", "webm") if m not in muxers]
+        _mirar(
+            "muxers mp4/m4a/webm",
+            not falta_mux,
+            "faltan: " + ", ".join(falta_mux)
+            if falta_mux
+            else "mp4, ipod, matroska, webm presentes",
+        )
         # Codificación de verdad: 1 s de vídeo de prueba + seno, y se comprueba
         # que el resultado tiene imagen Y sonido (lo que hace el importador).
         base = os.path.join(DATOS, "_prueba_ffmpeg")
         try:
             os.makedirs(base, exist_ok=True)
             salida = os.path.join(base, "prueba.mp4")
-            cod, out, err = _correr(["-y", "-f", "lavfi", "-i", "testsrc2=s=160x120:d=1",
-                                     "-f", "lavfi", "-i", "sine=frequency=440:duration=1",
-                                     "-c:v", "libx264", "-preset", "ultrafast",
-                                     "-c:a", "aac", "-shortest", salida])
+            cod, out, err = _correr(
+                [
+                    "-y",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "testsrc2=s=160x120:d=1",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "sine=frequency=440:duration=1",
+                    "-c:v",
+                    "libx264",
+                    "-preset",
+                    "ultrafast",
+                    "-c:a",
+                    "aac",
+                    "-shortest",
+                    salida,
+                ]
+            )
             if cod == 0 and os.path.exists(salida) and os.path.getsize(salida) > 0:
                 cod2, out2, err2 = _correr(["-i", salida], timeout=60)
                 texto = out2 + err2
                 hay_v = "Video:" in texto
                 hay_a = "Audio:" in texto
-                _mirar("codifica vídeo+audio de prueba", hay_v and hay_a,
-                       "%d bytes · %s · %s" % (os.path.getsize(salida),
-                                                "vídeo ✓" if hay_v else "vídeo ✗",
-                                                "audio ✓" if hay_a else "audio ✗"))
+                _mirar(
+                    "codifica vídeo+audio de prueba",
+                    hay_v and hay_a,
+                    "%d bytes · %s · %s"
+                    % (
+                        os.path.getsize(salida),
+                        "vídeo ✓" if hay_v else "vídeo ✗",
+                        "audio ✓" if hay_a else "audio ✗",
+                    ),
+                )
             else:
-                _mirar("codifica vídeo+audio de prueba", False,
-                       (err or out)[:300])
+                _mirar("codifica vídeo+audio de prueba", False, (err or out)[:300])
         except Exception as e:
             _mirar("codifica vídeo+audio de prueba", False, str(e)[:200])
         finally:
             try:
                 import shutil
+
                 shutil.rmtree(base, ignore_errors=True)
             except Exception:
                 pass
@@ -11328,12 +13276,16 @@ class Manejador(SimpleHTTPRequestHandler):
             self._json({"ok": False, "error": _msg("ia_solo_admin", self.headers)}, 403)
             return
         clave = self.ia_audio_clave()
-        self._json({"ok": True, "configurado": bool(clave),
-                    "proveedor": "stability",
-                    "modelo": IA_AUDIO_MODELO,
-                    "duracionMax": IA_AUDIO_DURACION_MAX,
-                    "motivo": "" if clave else
-                    _msg("sin_clave", self.headers)})
+        self._json(
+            {
+                "ok": True,
+                "configurado": bool(clave),
+                "proveedor": "stability",
+                "modelo": IA_AUDIO_MODELO,
+                "duracionMax": IA_AUDIO_DURACION_MAX,
+                "motivo": "" if clave else _msg("sin_clave", self.headers),
+            }
+        )
 
     def _api_compositor_ia_audio(self):
         """POST /api/compositor/ia/audio — genera audio con el proveedor
@@ -11357,9 +13309,9 @@ class Manejador(SimpleHTTPRequestHandler):
         except (TypeError, ValueError):
             intensidad = 0.6
         if not descripcion:
-            self._json({"ok": False,
-                        "error": _msg("sin_descripcion",
-                                               self.headers)}, 400)
+            self._json(
+                {"ok": False, "error": _msg("sin_descripcion", self.headers)}, 400
+            )
             return
 
         clave = self.ia_audio_clave()
@@ -11367,79 +13319,116 @@ class Manejador(SimpleHTTPRequestHandler):
             # Estado HONESTO: no es un error del cliente, es que falta la
             # configuración. 200 con `configurado:false` para que la
             # interfaz lo pinte como lo que es.
-            self._json({"ok": False, "configurado": False,
-                        "error": _msg(
-                            "no_configurado", self.headers),
-                        "alternativa": "sintesis_local"})
+            self._json(
+                {
+                    "ok": False,
+                    "configurado": False,
+                    "error": _msg("no_configurado", self.headers),
+                    "alternativa": "sintesis_local",
+                }
+            )
             return
 
         # Prompt: instrumental, sin voz, con la estructura y la evolución
         # que pidió la persona. El modelo no recibe nada del proyecto ni
         # datos personales: solo la descripción musical.
-        energia = ("suave" if intensidad < 0.4 else
-                   "moderada" if intensidad < 0.75 else "intensa")
-        prompt = ("Instrumental music, no vocals, no lyrics. %s "
-                  "Duration about %d seconds. Energy: %s. "
-                  "Suitable for an artistic skating programme."
-                  % (descripcion, int(duracion), energia))
+        energia = (
+            "suave"
+            if intensidad < 0.4
+            else "moderada"
+            if intensidad < 0.75
+            else "intensa"
+        )
+        prompt = (
+            "Instrumental music, no vocals, no lyrics. %s "
+            "Duration about %d seconds. Energy: %s. "
+            "Suitable for an artistic skating programme."
+            % (descripcion, int(duracion), energia)
+        )
 
-        cuerpo = {"prompt": prompt,
-                  "seed": 0,
-                  "output_format": "wav",
-                  "duration_seconds": int(round(duracion))}
+        cuerpo = {
+            "prompt": prompt,
+            "seed": 0,
+            "output_format": "wav",
+            "duration_seconds": int(round(duracion)),
+        }
         limite = IA_AUDIO_BYTES_MAX
         try:
             datos = json.dumps(cuerpo).encode("utf-8")
             peticion = urllib.request.Request(
-                URL_IA_AUDIO, data=datos,
-                headers={"Authorization": "Bearer " + clave,
-                         "Content-Type": "application/json",
-                         "Accept": "audio/wav",
-                         "User-Agent": "SkateDS-IA/1.3"},
-                method="POST")
-            with urllib.request.urlopen(peticion, timeout=300, context=_SSL,
-                                        ) as resp:
+                URL_IA_AUDIO,
+                data=datos,
+                headers={
+                    "Authorization": "Bearer " + clave,
+                    "Content-Type": "application/json",
+                    "Accept": "audio/wav",
+                    "User-Agent": "SkateDS-IA/1.3",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(
+                peticion,
+                timeout=300,
+                context=_SSL,
+            ) as resp:
                 tipo = (resp.headers.get("Content-Type") or "").lower()
                 bruto = resp.read(limite + 1)
         except urllib.error.HTTPError as e:
             codigo = e.code
-            codigo_msg = {401: "clave_rechazada", 402: "sin_creditos",
-                          403: "cuenta_no_permitida",
-                          429: "limite"}.get(e.code)
+            codigo_msg = {
+                401: "clave_rechazada",
+                402: "sin_creditos",
+                403: "cuenta_no_permitida",
+                429: "limite",
+            }.get(e.code)
             # El motivo que ve el usuario sale en su idioma; el de la
             # auditoría queda en español, que es el idioma estable del
             # registro: así se busca siempre igual.
-            ia_anotar_fallo("ia_audio",
-                            "auth" if e.code in (401, 403) else
-                            "cuota" if e.code in (402, 429) else "servidor",
-                            _msg(codigo_msg) if codigo_msg
-                            else _msg("error_proveedor",
-                                                None, e.code))
+            ia_anotar_fallo(
+                "ia_audio",
+                "auth"
+                if e.code in (401, 403)
+                else "cuota"
+                if e.code in (402, 429)
+                else "servidor",
+                _msg(codigo_msg)
+                if codigo_msg
+                else _msg("error_proveedor", None, e.code),
+            )
             self._json(
-                {"ok": False,
-                 "error": _msg(codigo_msg, self.headers)
-                 if codigo_msg else
-                 _msg("error_proveedor", self.headers, e.code)},
-                502)
+                {
+                    "ok": False,
+                    "error": _msg(codigo_msg, self.headers)
+                    if codigo_msg
+                    else _msg("error_proveedor", self.headers, e.code),
+                },
+                502,
+            )
             return
             return
         except (urllib.error.URLError, OSError, socket.timeout) as e:
             ia_anotar_fallo("ia_audio", "red", "sin respuesta del proveedor")
-            self._json({"ok": False,
-                        "error": _msg(
-                            "sin_respuesta", self.headers)}, 504)
+            self._json({"ok": False, "error": _msg("sin_respuesta", self.headers)}, 504)
             return
         if len(bruto) > limite:
-            self._json({"ok": False,
-                        "error": _msg(
-                            "demasiado_grande", self.headers,
-                            limite // (1024 * 1024))}, 502)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg(
+                        "demasiado_grande", self.headers, limite // (1024 * 1024)
+                    ),
+                },
+                502,
+            )
             return
         if not bruto or ("audio" not in tipo and "octet-stream" not in tipo):
-            self._json({"ok": False,
-                        "error": _msg(
-                            "sin_audio", self.headers,
-                            tipo or "vacío")}, 502)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("sin_audio", self.headers, tipo or "vacío"),
+                },
+                502,
+            )
             return
         ia_anotar_ok("ia_audio")
         self.send_response(200)
@@ -11449,7 +13438,6 @@ class Manejador(SimpleHTTPRequestHandler):
         self.send_header("X-IA-Modelo", IA_AUDIO_MODELO)
         self.end_headers()
         self.wfile.write(bruto)
-
 
     def _ia_opencode(self, c, prompt, contexto):
         """Una llamada a un modelo de OpenCode por su propio cliente.
@@ -11462,49 +13450,95 @@ class Manejador(SimpleHTTPRequestHandler):
         recientes, ni siquiera se lanza el cliente: se contesta enseguida.
         """
         if opencode_caido():
-            return {"ok": False, "texto": "", "modelo": c.get("modelo", ""),
-                    "error": _msg("opencode_caido", self.headers)+ (
-                        OPENCODE_FALLO["motivo"] or "sin detalle"),
-                    "parcial": False}
+            return {
+                "ok": False,
+                "texto": "",
+                "modelo": c.get("modelo", ""),
+                "error": _msg("opencode_caido", self.headers)
+                + (OPENCODE_FALLO["motivo"] or "sin detalle"),
+                "parcial": False,
+            }
         binario = opencode_binario()
         if not binario:
-            return {"ok": False, "texto": "", "modelo": c.get("modelo", ""),
-                    "error": _msg("opencode_sin", self.headers), "parcial": False}
-        cuerpo = {"prompt": ((contexto + "\n\n") if contexto else "") + prompt,
-                  "model": {"id": str(c.get("modelo", "")),
-                            "providerID": str(c.get("proveedor", "opencode"))}}
+            return {
+                "ok": False,
+                "texto": "",
+                "modelo": c.get("modelo", ""),
+                "error": _msg("opencode_sin", self.headers),
+                "parcial": False,
+            }
+        cuerpo = {
+            "prompt": ((contexto + "\n\n") if contexto else "") + prompt,
+            "model": {
+                "id": str(c.get("modelo", "")),
+                "providerID": str(c.get("proveedor", "opencode")),
+            },
+        }
         inicio_ia = time.time()
         ok, salida, error = _opencode_cli(
-            [binario, "api", "POST", "/api/experimental/generate",
-             "-d", json.dumps(cuerpo, ensure_ascii=False)], timeout=180)
+            [
+                binario,
+                "api",
+                "POST",
+                "/api/experimental/generate",
+                "-d",
+                json.dumps(cuerpo, ensure_ascii=False),
+            ],
+            timeout=180,
+        )
         if not ok:
             opencode_anotar_fallo(error, c.get("modelo", ""))
-            return {"ok": False, "texto": "", "modelo": c.get("modelo", ""),
-                    "error": error, "parcial": False}
+            return {
+                "ok": False,
+                "texto": "",
+                "modelo": c.get("modelo", ""),
+                "error": error,
+                "parcial": False,
+            }
         try:
             datos = json.loads(salida)
         except Exception:
-            return {"ok": False, "texto": "", "modelo": c.get("modelo", ""),
-                    "error": _msg("opencode_no_json", self.headers),
-                    "parcial": False}
+            return {
+                "ok": False,
+                "texto": "",
+                "modelo": c.get("modelo", ""),
+                "error": _msg("opencode_no_json", self.headers),
+                "parcial": False,
+            }
         if isinstance(datos, dict) and datos.get("_tag"):
             motivo = str(datos.get("message") or datos.get("_tag"))[:300]
             opencode_anotar_fallo(motivo, c.get("modelo", ""))
-            return {"ok": False, "texto": "", "modelo": c.get("modelo", ""),
-                    "error": motivo, "parcial": False}
+            return {
+                "ok": False,
+                "texto": "",
+                "modelo": c.get("modelo", ""),
+                "error": motivo,
+                "parcial": False,
+            }
         texto = ""
         if isinstance(datos, dict) and isinstance(datos.get("data"), dict):
             texto = str(datos["data"].get("text") or "")
         if not texto.strip():
-            return {"ok": False, "texto": "", "modelo": c.get("modelo", ""),
-                    "error": _msg("ia_vacio", self.headers), "parcial": False}
+            return {
+                "ok": False,
+                "texto": "",
+                "modelo": c.get("modelo", ""),
+                "error": _msg("ia_vacio", self.headers),
+                "parcial": False,
+            }
         opencode_reponer(c.get("modelo", ""))
         ia_anotar_ok("opencode", round(time.time() - inicio_ia, 3))
-        return {"ok": True, "texto": texto, "modelo": c.get("modelo", ""),
-                "error": "", "parcial": False}
+        return {
+            "ok": True,
+            "texto": texto,
+            "modelo": c.get("modelo", ""),
+            "error": "",
+            "parcial": False,
+        }
 
-    def _ia_orquestado(self, proveedor, prompt, contexto, tarea, excluir=(),
-                       funcion=None, ses=None):
+    def _ia_orquestado(
+        self, proveedor, prompt, contexto, tarea, excluir=(), funcion=None, ses=None
+    ):
         """Selección dinámica + cambio de fuente + estado conservado (§8).
 
         Al usuario se le devuelve el texto y, si han participado varios
@@ -11518,19 +13552,32 @@ class Manejador(SimpleHTTPRequestHandler):
         excluir = set(str(x) for x in (excluir or ()) if x)
         catalogo = catalogo_modelos()
         candidatos = orquestador_seleccionar(tarea, catalogo)
+        # La tarea viaja CON el candidato: `_ia_candidato` la necesita para
+        # pasarla a `_ia_una` (registro por función y modelo asignado de
+        # FreeLLMAPI). Antes se leía un `tarea` que no existía en ese
+        # ámbito y la llamada reventaba con NameError en TODOS los
+        # candidatos, así que «auto» no podía responder nunca.
+        for _c in candidatos:
+            _c["tarea"] = tarea
         if proveedor in ("opencode", "freellmapi"):
-            candidatos = [c for c in candidatos
-                          if c.get("fuente") == proveedor]
+            candidatos = [c for c in candidatos if c.get("fuente") == proveedor]
         if excluir:
-            candidatos = [c for c in candidatos
-                          if c.get("fuente") not in excluir]
+            candidatos = [c for c in candidatos if c.get("fuente") not in excluir]
         estado = orquestador_estado(prompt, tarea)
         if not candidatos:
-            self._json({"ok": False, "error": orquestador_error_amable(),
-                        "ruta": [], "parcial": "",
-                        "parcial_utilizable": False, "completa": False,
-                        "proveedores_excluidos": sorted(excluir),
-                        "hubo_cambio": False}, 502)
+            self._json(
+                {
+                    "ok": False,
+                    "error": orquestador_error_amable(),
+                    "ruta": [],
+                    "parcial": "",
+                    "parcial_utilizable": False,
+                    "completa": False,
+                    "proveedores_excluidos": sorted(excluir),
+                    "hubo_cambio": False,
+                },
+                502,
+            )
             return
 
         _quien = ses or {}
@@ -11542,21 +13589,31 @@ class Manejador(SimpleHTTPRequestHandler):
             # Una línea por INTENTO: el recorrido completo (qué fuente se
             # probó, con qué modelo, cuánto tardó, qué tokens dijo y por qué
             # falló) es lo que permite investigar un abuso.
-            uso_registrar(intento.get("fuente", ""), intento.get("modelo", ""),
-                          intento.get("ok"), intento.get("error"),
-                          len(prompt), usuario=_usu, usuario_id=_uid,
-                          rol=_rol, funcion=(funcion or tarea), tarea=tarea,
-                          proveedor_pedido=proveedor,
-                          duracion=(r.get("duracion") if isinstance(r, dict)
-                                    else None),
-                          tokens=(r.get("tokens") if isinstance(r, dict)
-                                  else None),
-                          reintentos=len(estado.get("intentos", [])),
-                          prompt=prompt)
+            uso_registrar(
+                intento.get("fuente", ""),
+                intento.get("modelo", ""),
+                intento.get("ok"),
+                intento.get("error"),
+                len(prompt),
+                usuario=_usu,
+                usuario_id=_uid,
+                rol=_rol,
+                funcion=(funcion or tarea),
+                tarea=tarea,
+                proveedor_pedido=proveedor,
+                duracion=(r.get("duracion") if isinstance(r, dict) else None),
+                tokens=(r.get("tokens") if isinstance(r, dict) else None),
+                reintentos=len(estado.get("intentos", [])),
+                prompt=prompt,
+            )
 
-        estado = orquestador_ejecutar(estado, candidatos,
-                                      lambda c: self._ia_candidato(c, prompt, contexto),
-                                      registrar=_registrar, latencias=ORQ_LATENCIA)
+        estado = orquestador_ejecutar(
+            estado,
+            candidatos,
+            lambda c: self._ia_candidato(c, prompt, contexto),
+            registrar=_registrar,
+            latencias=ORQ_LATENCIA,
+        )
         # Si la primera tanda se ha agotado en modelos dinámicos (p.ej. muchos
         # modelos gratuitos de OpenCode ordenados por delante), los candidatos
         # fijos configurados (Groq/Vireonix/FreeLLMAPI) no se llegarían a
@@ -11565,38 +13622,56 @@ class Manejador(SimpleHTTPRequestHandler):
         # reordenan candidatos ni se reinventa la selección.
         if not estado["resultado"] and proveedor not in ("opencode", "freellmapi"):
             probadas = set(i.get("fuente", "") for i in estado.get("intentos", []))
-            resto = [c for c in candidatos
-                     if c.get("fuente") != "opencode" and
-                     c.get("fuente", "") not in probadas]
+            resto = [
+                c
+                for c in candidatos
+                if c.get("fuente") != "opencode" and c.get("fuente", "") not in probadas
+            ]
             if resto:
-                estado = orquestador_ejecutar(estado, resto,
-                                              lambda c: self._ia_candidato(c, prompt, contexto),
-                                              registrar=_registrar,
-                                              latencias=ORQ_LATENCIA,
-                                              max_intentos=4)
+                estado = orquestador_ejecutar(
+                    estado,
+                    resto,
+                    lambda c: self._ia_candidato(c, prompt, contexto),
+                    registrar=_registrar,
+                    latencias=ORQ_LATENCIA,
+                    max_intentos=4,
+                )
         ruta = estado["ruta"]
         if estado["resultado"]:
             ultimo = estado["intentos"][-1] if estado["intentos"] else {}
-            self._json({"ok": True, "texto": estado["resultado"],
-                        "modelo": ultimo.get("modelo", ""),
-                        "proveedor": ultimo.get("fuente", ""),
-                        "ruta": ruta, "hubo_cambio": len(ruta) > 1,
-                        "completa": True,
-                        "parcial_utilizable": False,
-                        # Con respuesta completa no queda nada a medias.
-                        "parcial": ""})
+            self._json(
+                {
+                    "ok": True,
+                    "texto": estado["resultado"],
+                    "modelo": ultimo.get("modelo", ""),
+                    "proveedor": ultimo.get("fuente", ""),
+                    "ruta": ruta,
+                    "hubo_cambio": len(ruta) > 1,
+                    "completa": True,
+                    "parcial_utilizable": False,
+                    # Con respuesta completa no queda nada a medias.
+                    "parcial": "",
+                }
+            )
             return
         # Aquí NO se cuenta ningún 429, límite ni nombre interno: se dice
         # lo que tenga configurado el administrador y ya. El detalle
         # técnico de cada intento está en uso_ia.jsonl. El texto conseguido
         # NO se pierde: viaja en `parcial`, marcado como no completo.
         parcial = estado["parcial"]
-        self._json({"ok": False, "error": orquestador_error_amable(),
-                    "ruta": ruta, "parcial": parcial,
-                    "parcial_utilizable": bool(parcial.strip()),
-                    "completa": False,
-                    "proveedores_excluidos": sorted(excluir),
-                    "hubo_cambio": False}, 502)
+        self._json(
+            {
+                "ok": False,
+                "error": orquestador_error_amable(),
+                "ruta": ruta,
+                "parcial": parcial,
+                "parcial_utilizable": bool(parcial.strip()),
+                "completa": False,
+                "proveedores_excluidos": sorted(excluir),
+                "hubo_cambio": False,
+            },
+            502,
+        )
 
     def _ia_catalogo(self):
         """Qué modelos hay ahora mismo (solo administrador).
@@ -11609,31 +13684,50 @@ class Manejador(SimpleHTTPRequestHandler):
             self._json({"ok": False, "error": _msg("solo_admin", self.headers)}, 403)
             return
         cat = catalogo_modelos()
-        self._json({"ok": True,
-                    "descubierto": {k: v for k, v in
-                                    descubrir_opencode().items()
-                                    if k != "modelos"},
-                    "caido": opencode_caido(),
-                    "modelos": [{"fuente": c.get("fuente", ""),
-                                 "modelo": c.get("modelo", ""),
-                                 "nombre": c.get("nombre", ""),
-                                 "gratuito": c.get("gratuito"),
-                                 "estado": c.get("estado", ""),
-                                 "contexto": c.get("contexto", 0),
-                                 "salida": c.get("salida", 0),
-                                 "disponible": c.get("disponible", True),
-                                 "motivo": c.get("motivo", "")}
-                                for c in cat]})
+        self._json(
+            {
+                "ok": True,
+                "descubierto": {
+                    k: v
+                    for k, v in descubrir_opencode(cabeceras=self.headers).items()
+                    if k != "modelos"
+                },
+                "caido": opencode_caido(),
+                "modelos": [
+                    {
+                        "fuente": c.get("fuente", ""),
+                        "modelo": c.get("modelo", ""),
+                        "nombre": c.get("nombre", ""),
+                        "gratuito": c.get("gratuito"),
+                        "estado": c.get("estado", ""),
+                        "contexto": c.get("contexto", 0),
+                        "salida": c.get("salida", 0),
+                        "disponible": c.get("disponible", True),
+                        "motivo": c.get("motivo", ""),
+                    }
+                    for c in cat
+                ],
+            }
+        )
 
     # ---------- APIs de fuentes oficiales ----------
     def _api_proxy(self):
         p = self._cuerpo()
         try:
-            status, tipo, b = self._descargar(p.get("url", ""), p.get("metodo"),
-                                              p.get("datos"),
-                                              validar_redirecciones=True)
-            self._json({"ok": True, "status": status, "tipo": tipo,
-                        "cuerpo": self._decodificar(b, tipo)})
+            status, tipo, b = self._descargar(
+                p.get("url", ""),
+                p.get("metodo"),
+                p.get("datos"),
+                validar_redirecciones=True,
+            )
+            self._json(
+                {
+                    "ok": True,
+                    "status": status,
+                    "tipo": tipo,
+                    "cuerpo": self._decodificar(b, tipo),
+                }
+            )
         except Exception as e:
             self._json({"ok": False, "error": str(e)[:300]}, 502)
 
@@ -11659,19 +13753,31 @@ class Manejador(SimpleHTTPRequestHandler):
         sin sesión y sin credenciales.
         """
         if not self._sesion_actual():
-            self._json({"ok": False, "error": _msg("sesion_requerida", self.headers)}, 403)
+            self._json(
+                {"ok": False, "error": _msg("sesion_requerida", self.headers)}, 403
+            )
             return
         p = self._cuerpo()
         ident = str(p.get("id", ""))[:60]
         cfg = biblioteca_config_leer().get(ident)
         if not cfg:
-            self._json({"ok": False, "codigo": "SIN_CONFIGURAR",
-                        "error": _msg("bib_fuente_no_config", self.headers)})
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "SIN_CONFIGURAR",
+                    "error": _msg("bib_fuente_no_config", self.headers),
+                }
+            )
             return
         url = str(cfg.get("url", "")).strip()
         if not url:
-            self._json({"ok": False, "codigo": "SIN_CONFIGURAR",
-                        "error": _msg("bib_fuente_sin_url", self.headers)})
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "SIN_CONFIGURAR",
+                    "error": _msg("bib_fuente_sin_url", self.headers),
+                }
+            )
             return
 
         # El SERVIDOR decide a qué URL se lee, no quien la pide. La que se pide
@@ -11679,11 +13785,17 @@ class Manejador(SimpleHTTPRequestHandler):
         # Lo único que se acepta de fuera es una SUBcarpeta de Drive (un id,
         # nunca una URL) para poder navegar por dentro de la carpeta guardada.
         carpeta = str(p.get("carpeta", ""))[:64]
-        destino = self._url_biblioteca(ident, url,
-                                       str(cfg.get("tipo", "") or ""), carpeta)
+        destino = self._url_biblioteca(
+            ident, url, str(cfg.get("tipo", "") or ""), carpeta
+        )
         if not destino:
-            self._json({"ok": False, "codigo": "DOMINIO_NO_PERMITIDO",
-                        "error": _msg("bib_dominio_no_permitido", self.headers)})
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "DOMINIO_NO_PERMITIDO",
+                    "error": _msg("bib_dominio_no_permitido", self.headers),
+                }
+            )
             return
 
         try:
@@ -11696,28 +13808,42 @@ class Manejador(SimpleHTTPRequestHandler):
                 with open(local, "rb") as f:
                     cuerpo = f.read(MAX_BIBLIOTECA + 1)
                 if len(cuerpo) > MAX_BIBLIOTECA:
-                    self._json({"ok": False, "codigo": "DEMASIADO_GRANDE",
-                                "error": _msg("bib_catalogo_grande", self.headers)})
+                    self._json(
+                        {
+                            "ok": False,
+                            "codigo": "DEMASIADO_GRANDE",
+                            "error": _msg("bib_catalogo_grande", self.headers),
+                        }
+                    )
                     return
                 status, tipo = 200, "application/json"
             else:
                 status, tipo, cuerpo = self._descargar(
-                    destino, "GET", None, MAX_BIBLIOTECA,
-                    hosts=self._hosts_biblioteca(), timeout=30,
-                    validar_redirecciones=True)
+                    destino,
+                    "GET",
+                    None,
+                    MAX_BIBLIOTECA,
+                    hosts=self._hosts_biblioteca(),
+                    timeout=30,
+                    validar_redirecciones=True,
+                )
         except ValueError as e:
             self._json({"ok": False, "codigo": "RECHAZADO", "error": str(e)[:200]})
             return
         except Exception as e:
-            self._json({"ok": False, "codigo": "NO_DISPONIBLE",
-                        "error": str(e)[:200]})
+            self._json({"ok": False, "codigo": "NO_DISPONIBLE", "error": str(e)[:200]})
             return
 
         # Si lo que contesta es audio, no se reenvía: la biblioteca no es un
         # almacén de música y este endpoint no lo va a ser.
         if re.match(r"^\s*(audio|video)/", tipo or "", re.I):
-            self._json({"ok": False, "codigo": "ES_AUDIO",
-                        "error": _msg("bib_url_es_audio", self.headers)})
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "ES_AUDIO",
+                    "error": _msg("bib_url_es_audio", self.headers),
+                }
+            )
             return
 
         texto = self._decodificar(cuerpo, tipo)
@@ -11727,8 +13853,9 @@ class Manejador(SimpleHTTPRequestHandler):
         # saber qué piezas hay realmente dentro de la fuente: son estos mismos
         # listados los que se usan después para autorizar la descarga de audio.
         self._registrar_listado(ident, self._carpeta_de_destino(destino), texto)
-        self._json({"ok": True, "status": status, "tipo": tipo, "texto": texto,
-                    "id": ident})
+        self._json(
+            {"ok": True, "status": status, "tipo": tipo, "texto": texto, "id": ident}
+        )
 
     # ---------- Verificación de pertenencia al catálogo ----------
     # El endpoint /api/biblioteca/audio necesita verificar que la pieza
@@ -11761,23 +13888,25 @@ class Manejador(SimpleHTTPRequestHandler):
     # seguridad NO baja: una carpeta que nadie ha visto listarse no autoriza
     # nada, y lo que no se puede comprobar se deniega.
 
-    _CATALOGO_CACHE = {}      # {ident: {"t", "texto", "firma"}}
+    _CATALOGO_CACHE = {}  # {ident: {"t", "texto", "firma"}}
     _CATALOGO_LOCK = threading.Lock()
-    CATALOGO_CACHE_TTL = 600         # 10 minutos con catálogo leído bien
-    CATALOGO_CACHE_TTL_FALLO = 60    # 1 minuto si no se pudo comprobar
+    CATALOGO_CACHE_TTL = 600  # 10 minutos con catálogo leído bien
+    CATALOGO_CACHE_TTL_FALLO = 60  # 1 minuto si no se pudo comprobar
 
     # Piezas y carpetas ya demostradas como parte de cada fuente.
-    _ARBOL = {}               # {ident: {"t", "firma", "carpetas", "piezas"}}
+    _ARBOL = {}  # {ident: {"t", "firma", "carpetas", "piezas"}}
     _ARBOL_LOCK = threading.Lock()
-    ARBOL_TTL = 3600          # una hora: el contenido de una biblioteca cambia poco
+    ARBOL_TTL = 3600  # una hora: el contenido de una biblioteca cambia poco
 
     # Un listado de Drive separa las carpetas de los archivos por el enlace que
     # lleva cada entrada, no por el texto: la etiqueta de la carpeta sale
     # traducida según el idioma, el enlace no.
     _ENTRADA_DRIVE = re.compile(
         r'id="entry-([A-Za-z0-9_-]{10,})"[^>]*>(.*?)'
-        r'flip-entry-title">.*?</div>', re.S)
-    _ENLACE_CARPETA_DRIVE = re.compile(r'/drive/folders/([A-Za-z0-9_-]{10,})')
+        r'flip-entry-title">.*?</div>',
+        re.S,
+    )
+    _ENLACE_CARPETA_DRIVE = re.compile(r"/drive/folders/([A-Za-z0-9_-]{10,})")
 
     def _carpeta_de_destino(self, destino):
         """La id de carpeta que se ha leído, tal y como va en la dirección.
@@ -11792,19 +13921,25 @@ class Manejador(SimpleHTTPRequestHandler):
     def _carpeta_raiz(self, ident):
         """La id de la carpeta raíz de la fuente, según su configuración."""
         cfg = biblioteca_config_leer().get(ident) or {}
-        return self._carpeta_de_destino(self._url_biblioteca(
-            ident, str(cfg.get("url", "")), str(cfg.get("tipo", "") or ""), ""))
+        return self._carpeta_de_destino(
+            self._url_biblioteca(
+                ident, str(cfg.get("url", "")), str(cfg.get("tipo", "") or ""), ""
+            )
+        )
 
     def _arbol_entrada(self, ident):
         """El registro de árbol de una fuente, o uno nuevo si caducó o no hay."""
         firma = self._firma_fuente(ident)
         ahora = time.time()
         e = self._ARBOL.get(ident)
-        if (e and e.get("firma") == firma
-                and ahora - e["t"] < self.ARBOL_TTL):
+        if e and e.get("firma") == firma and ahora - e["t"] < self.ARBOL_TTL:
             return e
-        e = {"t": ahora, "firma": firma,
-             "carpetas": {self._carpeta_raiz(ident)}, "piezas": set()}
+        e = {
+            "t": ahora,
+            "firma": firma,
+            "carpetas": {self._carpeta_raiz(ident)},
+            "piezas": set(),
+        }
         self._ARBOL[ident] = e
         return e
 
@@ -11846,11 +13981,13 @@ class Manejador(SimpleHTTPRequestHandler):
         cfg = biblioteca_config_leer().get(ident)
         if not cfg:
             return ""
-        return "|".join([
-            str(cfg.get("url", "")).strip(),
-            str(cfg.get("tipo", "") or ""),
-            "1" if cfg.get("habilitada", True) else "0",
-        ])
+        return "|".join(
+            [
+                str(cfg.get("url", "")).strip(),
+                str(cfg.get("tipo", "") or ""),
+                "1" if cfg.get("habilitada", True) else "0",
+            ]
+        )
 
     def _catalogo_texto(self, ident):
         """Obtiene el texto del catálogo de una fuente (HTML o JSON).
@@ -11882,9 +14019,14 @@ class Manejador(SimpleHTTPRequestHandler):
                 status, tipo_resp = 200, "application/json"
             else:
                 status, tipo_resp, cuerpo = self._descargar(
-                    destino, "GET", None, MAX_BIBLIOTECA,
-                    hosts=self._hosts_biblioteca(), timeout=30,
-                    validar_redirecciones=True)
+                    destino,
+                    "GET",
+                    None,
+                    MAX_BIBLIOTECA,
+                    hosts=self._hosts_biblioteca(),
+                    timeout=30,
+                    validar_redirecciones=True,
+                )
         except Exception:
             return None
 
@@ -11919,10 +14061,13 @@ class Manejador(SimpleHTTPRequestHandler):
         texto = self._catalogo_texto(ident)
         with self._CATALOGO_LOCK:
             self._CATALOGO_CACHE[ident] = {
-                "t": time.time(), "firma": self._firma_fuente(ident),
+                "t": time.time(),
+                "firma": self._firma_fuente(ident),
                 "texto": texto,
-                "ttl": self.CATALOGO_CACHE_TTL if texto is not None
-                       else self.CATALOGO_CACHE_TTL_FALLO}
+                "ttl": self.CATALOGO_CACHE_TTL
+                if texto is not None
+                else self.CATALOGO_CACHE_TTL_FALLO,
+            }
         if texto is None:
             return False
 
@@ -11935,8 +14080,11 @@ class Manejador(SimpleHTTPRequestHandler):
         ahora = time.time()
         with self._CATALOGO_LOCK:
             e = self._CATALOGO_CACHE.get(ident)
-            if (e and e.get("firma") == self._firma_fuente(ident)
-                    and ahora - e["t"] < e.get("ttl", self.CATALOGO_CACHE_TTL)):
+            if (
+                e
+                and e.get("firma") == self._firma_fuente(ident)
+                and ahora - e["t"] < e.get("ttl", self.CATALOGO_CACHE_TTL)
+            ):
                 return False
         return True
 
@@ -11987,8 +14135,14 @@ class Manejador(SimpleHTTPRequestHandler):
             fácil de leaky hacia un ordenador de la red de casa.
         """
         if not self._sesion_actual():
-            self._json({"ok": False, "codigo": "SIN_SESION",
-                        "error": _msg("sesion_requerida", self.headers)}, 403)
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "SIN_SESION",
+                    "error": _msg("sesion_requerida", self.headers),
+                },
+                403,
+            )
             return
 
         p = self._cuerpo()
@@ -11999,8 +14153,13 @@ class Manejador(SimpleHTTPRequestHandler):
         # no se compone ninguna dirección y no se sale a la red.
         cfg = biblioteca_config_leer().get(ident)
         if not cfg:
-            self._json({"ok": False, "codigo": "SIN_CONFIGURAR",
-                        "error": _msg("bib_fuente_no_config", self.headers)})
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "SIN_CONFIGURAR",
+                    "error": _msg("bib_fuente_no_config", self.headers),
+                }
+            )
             return
 
         tipo = str(cfg.get("tipo", "") or "")
@@ -12010,8 +14169,13 @@ class Manejador(SimpleHTTPRequestHandler):
             # puerta a que el servidor bajase de direcciones no previstas, así
             # que aquí no se adivina: se dice que no y la pieza se abre en su
             # catálogo, que es lo que se ha hecho siempre.
-            self._json({"ok": False, "codigo": "SIN_AUDIO_PROPIO",
-                        "error": _msg("bib_fuente_sin_audio", self.headers)})
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "SIN_AUDIO_PROPIO",
+                    "error": _msg("bib_fuente_sin_audio", self.headers),
+                }
+            )
             return
 
         # El id de Drive es un identificador opaco: letras, números, guion y
@@ -12023,8 +14187,13 @@ class Manejador(SimpleHTTPRequestHandler):
         # convertiría un id de 200 caracteres en otro de 128 que sí parece
         # válido, y la comprobación de longitud no serviría de nada.
         if len(pieza) > 128 or not re.match(r"^[A-Za-z0-9_-]{10,128}$", pieza):
-            self._json({"ok": False, "codigo": "PIEZA_INVALIDA",
-                        "error": _msg("bib_pieza_sin_id", self.headers)})
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "PIEZA_INVALIDA",
+                    "error": _msg("bib_pieza_sin_id", self.headers),
+                }
+            )
             return
         # Verificación de pertenencia al catálogo autorizado.
         # La pieza debe estar en el catálogo de la fuente para que se
@@ -12032,12 +14201,18 @@ class Manejador(SimpleHTTPRequestHandler):
         # o la pieza no está en él, se deniega el acceso (no se autoriza
         # por defecto).
         if not self._pieza_en_catalogo(ident, pieza):
-            self._json({"ok": False, "codigo": "PIEZA_NO_AUTORIZADA",
-                        "error": _msg("bib_pieza_no_autorizada", self.headers)})
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "PIEZA_NO_AUTORIZADA",
+                    "error": _msg("bib_pieza_no_autorizada", self.headers),
+                }
+            )
             return
 
-        url = ("https://drive.google.com/uc?export=download&id="
-               + urllib.parse.quote(pieza))
+        url = "https://drive.google.com/uc?export=download&id=" + urllib.parse.quote(
+            pieza
+        )
 
         # Creamos un CookieJar compartido para mantener las cookies entre la
         # petición inicial y la de confirmación (necesario para Drive).
@@ -12045,27 +14220,46 @@ class Manejador(SimpleHTTPRequestHandler):
 
         try:
             status, ctipo, cuerpo, _ = self._descargar_acotada(
-                url, HOSTS_AUDIO, MAX_AUDIO_BIBLIOTECA, timeout=45,
-                cookie_jar=cookie_jar)
+                url,
+                HOSTS_AUDIO,
+                MAX_AUDIO_BIBLIOTECA,
+                timeout=45,
+                cookie_jar=cookie_jar,
+            )
         except ValueError as e:
             texto = str(e)
             codigo = "DEMASIADO_GRANDE" if "demasiado grande" in texto else "RECHAZADO"
             self._json({"ok": False, "codigo": codigo, "error": texto[:200]})
             return
         except urllib.error.HTTPError as e:
-            self._json({"ok": False, "codigo": "NO_DISPONIBLE",
-                        "error": _msg("bib_http", self.headers)% e.code})
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "NO_DISPONIBLE",
+                    "error": _msg("bib_http", self.headers) % e.code,
+                }
+            )
             return
         except Exception:
             # El detalle técnico no sale hacia el cliente: puede traer rutas,
             # nombres de contenedor o direcciones internas.
-            self._json({"ok": False, "codigo": "NO_DISPONIBLE",
-                        "error": _msg("bib_no_traer_audio", self.headers)})
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "NO_DISPONIBLE",
+                    "error": _msg("bib_no_traer_audio", self.headers),
+                }
+            )
             return
 
         if not cuerpo:
-            self._json({"ok": False, "codigo": "VACIO",
-                        "error": _msg("bib_archivo_vacio", self.headers)})
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "VACIO",
+                    "error": _msg("bib_archivo_vacio", self.headers),
+                }
+            )
             return
 
         # Drive responde con `text/html` cuando avisa de que el archivo es
@@ -12086,22 +14280,40 @@ class Manejador(SimpleHTTPRequestHandler):
                 confirm_url = url + "&confirm=" + urllib.parse.quote(confirm_token)
                 try:
                     status, ctipo, cuerpo, _ = self._descargar_acotada(
-                        confirm_url, HOSTS_AUDIO, MAX_AUDIO_BIBLIOTECA, timeout=45,
-                        cookie_jar=cookie_jar)
+                        confirm_url,
+                        HOSTS_AUDIO,
+                        MAX_AUDIO_BIBLIOTECA,
+                        timeout=45,
+                        cookie_jar=cookie_jar,
+                    )
                 except Exception:
-                    self._json({"ok": False, "codigo": "NO_DISPONIBLE",
-                                "error": _msg("bib_drive_no_confirmado", self.headers)})
+                    self._json(
+                        {
+                            "ok": False,
+                            "codigo": "NO_DISPONIBLE",
+                            "error": _msg("bib_drive_no_confirmado", self.headers),
+                        }
+                    )
                     return
             else:
                 try:
                     status, ctipo, cuerpo, _ = self._descargar_acotada(
-                        url, HOSTS_AUDIO, MAX_AUDIO_BIBLIOTECA, timeout=45,
-                        cookie_jar=cookie_jar)
+                        url,
+                        HOSTS_AUDIO,
+                        MAX_AUDIO_BIBLIOTECA,
+                        timeout=45,
+                        cookie_jar=cookie_jar,
+                    )
                 except Exception:
-                    pass    # el motivo lo dirá la comprobación de abajo
+                    pass  # el motivo lo dirá la comprobación de abajo
                 if re.match(r"^\s*text/html", ctipo or "", re.I):
-                    self._json({"ok": False, "codigo": "NO_ES_AUDIO",
-                                "error": _msg("bib_drive_pagina", self.headers)})
+                    self._json(
+                        {
+                            "ok": False,
+                            "codigo": "NO_ES_AUDIO",
+                            "error": _msg("bib_drive_pagina", self.headers),
+                        }
+                    )
                     return
 
         # Aunque el content-type diga «audio» o «application», si el CUERPO es
@@ -12110,17 +14322,28 @@ class Manejador(SimpleHTTPRequestHandler):
         # mandaba a `decodeAudioData`, que fallaba con un error incomprensible;
         # ahora se corta aquí. El audio real nunca empieza por «<».
         if cuerpo.lstrip()[:1] == b"<":
-            self._json({"ok": False, "codigo": "NO_ES_AUDIO",
-                        "error": _msg("bib_pagina_no_audio", self.headers)})
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "NO_ES_AUDIO",
+                    "error": _msg("bib_pagina_no_audio", self.headers),
+                }
+            )
             return
 
         # `audio/mpeg` es lo normal, pero Google no siempre lo dice bien. Si lo
         # que llega no parece audio de ningún modo, se dice en vez de enviar
         # basura a `decodeAudioData`.
-        if not re.match(r"^\s*(audio|application)/", ctipo or "", re.I) \
-           and not cuerpo.startswith((b"ID3", b"\xff\xfb", b"\xff\xf3", b"\xff\xf2")):
-            self._json({"ok": False, "codigo": "NO_ES_AUDIO",
-                        "error": _msg("bib_no_es_audio", self.headers)})
+        if not re.match(
+            r"^\s*(audio|application)/", ctipo or "", re.I
+        ) and not cuerpo.startswith((b"ID3", b"\xff\xfb", b"\xff\xf3", b"\xff\xf2")):
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "NO_ES_AUDIO",
+                    "error": _msg("bib_no_es_audio", self.headers),
+                }
+            )
             return
 
         if not re.match(r"^\s*audio/", ctipo or "", re.I):
@@ -12195,7 +14418,9 @@ class Manejador(SimpleHTTPRequestHandler):
             cand = str(carpeta or "")
             c = cand if re.match(r"^[A-Za-z0-9_-]{10,}$", cand) else ""
             if not c:
-                m = re.search(r"/drive/(?:folders|u/[01]/folders)/([A-Za-z0-9_-]{10,})", url)
+                m = re.search(
+                    r"/drive/(?:folders|u/[01]/folders)/([A-Za-z0-9_-]{10,})", url
+                )
                 if m:
                     c = m[1]
             if not c:
@@ -12220,8 +14445,11 @@ class Manejador(SimpleHTTPRequestHandler):
                     return ""
             elif not re.match(r"^https://", url or ""):
                 return ""
-            if host not in HOSTS_BIBLIOTECA and not _host_propio(host) \
-               and host not in ("localhost", "127.0.0.1", "[::1]"):
+            if (
+                host not in HOSTS_BIBLIOTECA
+                and not _host_propio(host)
+                and host not in ("localhost", "127.0.0.1", "[::1]")
+            ):
                 return ""
             return url
         return ""
@@ -12229,24 +14457,34 @@ class Manejador(SimpleHTTPRequestHandler):
     # ---------- Biblioteca: configuración (solo admin) ----------
     def _api_biblioteca_config(self):
         if not self._sesion_actual():
-            self._json({"ok": False, "error": _msg("sesion_requerida", self.headers)}, 403)
+            self._json(
+                {"ok": False, "error": _msg("sesion_requerida", self.headers)}, 403
+            )
             return
         if self._es_accion():
             if not self._requiere_admin():
-                self._json({"ok": False, "error": _msg("solo_admin", self.headers)}, 403)
+                self._json(
+                    {"ok": False, "error": _msg("solo_admin", self.headers)}, 403
+                )
                 return
             # Al cambiar la configuración se vacía la caché del catálogo: las
             # piezas que se comprobaron contra la fuente anterior ya no
             # describen la fuente de ahora.
             self._catalogo_cache_limpiar()
-            self._json({"ok": True,
-                        "fuentes": biblioteca_config_lista(
-                            biblioteca_config_guardar(self._cuerpo()))})
+            self._json(
+                {
+                    "ok": True,
+                    "fuentes": biblioteca_config_lista(
+                        biblioteca_config_guardar(self._cuerpo())
+                    ),
+                }
+            )
             return
         # Cualquiera autenticado puede LEER la configuración (para ver si hay
         # fuente), pero solo el administrador puede cambiarla.
-        self._json({"ok": True,
-                    "fuentes": biblioteca_config_lista(biblioteca_config_leer())})
+        self._json(
+            {"ok": True, "fuentes": biblioteca_config_lista(biblioteca_config_leer())}
+        )
 
     def _api_proxy_lote(self):
         p = self._cuerpo()
@@ -12259,10 +14497,18 @@ class Manejador(SimpleHTTPRequestHandler):
             ident = str(it.get("id", ""))[:80]
             try:
                 status, tipo, b = self._descargar(
-                    it.get("url", ""), it.get("metodo"), it.get("datos"),
-                    validar_redirecciones=True)
-                return {"id": ident, "ok": True, "status": status, "tipo": tipo,
-                        "cuerpo": self._decodificar(b, tipo)}
+                    it.get("url", ""),
+                    it.get("metodo"),
+                    it.get("datos"),
+                    validar_redirecciones=True,
+                )
+                return {
+                    "id": ident,
+                    "ok": True,
+                    "status": status,
+                    "tipo": tipo,
+                    "cuerpo": self._decodificar(b, tipo),
+                }
             except Exception as e:
                 return {"id": ident, "ok": False, "error": str(e)[:300]}
 
@@ -12276,8 +14522,9 @@ class Manejador(SimpleHTTPRequestHandler):
         # reglamentarios. Antes lo podía hacer cualquier usuario que hubiera
         # entrado, y bastaba con llamarlo a mano.
         if not self._requiere_admin():
-            self._json({"ok": False,
-                        "error": _msg("sheet_solo_admin", self.headers)}, 403)
+            self._json(
+                {"ok": False, "error": _msg("sheet_solo_admin", self.headers)}, 403
+            )
             return
         p = self._cuerpo()
         archivo = str(p.get("archivo", ""))
@@ -12293,8 +14540,8 @@ class Manejador(SimpleHTTPRequestHandler):
                 with open(destino, "rb") as f:
                     sha_antes = hashlib.sha256(f.read()).hexdigest()
             status, tipo, b = self._descargar(
-                "https://www.sk8info.org.au/content/" + archivo,
-                max_bytes=MAX_PAGINA)
+                "https://www.sk8info.org.au/content/" + archivo, max_bytes=MAX_PAGINA
+            )
             if status != 200 or b"<html" not in b[:4096].lower():
                 raise ValueError("respuesta inesperada (status %s)" % status)
             sha_nuevo = hashlib.sha256(b).hexdigest()
@@ -12316,9 +14563,15 @@ class Manejador(SimpleHTTPRequestHandler):
                     with open(manifest, "w", encoding="utf-8") as f:
                         json.dump(man, f, ensure_ascii=False, indent=2)
                     cambios.append("manifest.json actualizado")
-            self._json({"ok": True, "instalado": sha_nuevo != sha_antes,
-                        "sha256_antes": sha_antes, "sha256_nuevo": sha_nuevo,
-                        "cambios": cambios})
+            self._json(
+                {
+                    "ok": True,
+                    "instalado": sha_nuevo != sha_antes,
+                    "sha256_antes": sha_antes,
+                    "sha256_nuevo": sha_nuevo,
+                    "cambios": cambios,
+                }
+            )
         except Exception as e:
             self._json({"ok": False, "error": str(e)[:300]}, 502)
 
@@ -12343,13 +14596,22 @@ class Manejador(SimpleHTTPRequestHandler):
             while os.path.exists(destino):
                 destino = "%s_%d%s" % (raiz, n, ext)
                 n += 1
-            status, tipo, b = self._descargar(url, max_bytes=MAX_ARCHIVO, validar_redirecciones=True)
+            status, tipo, b = self._descargar(
+                url, max_bytes=MAX_ARCHIVO, validar_redirecciones=True
+            )
             with open(destino, "wb") as f:
                 f.write(b)
             rel = os.path.relpath(destino, BASE).replace(os.sep, "/")
-            self._json({"ok": True, "ruta": rel, "bytes": len(b),
-                        "sha256": hashlib.sha256(b).hexdigest(),
-                        "titulo": titulo, "tipo": tipo})
+            self._json(
+                {
+                    "ok": True,
+                    "ruta": rel,
+                    "bytes": len(b),
+                    "sha256": hashlib.sha256(b).hexdigest(),
+                    "titulo": titulo,
+                    "tipo": tipo,
+                }
+            )
         except Exception as e:
             self._json({"ok": False, "error": str(e)[:300]}, 502)
 
@@ -12370,8 +14632,7 @@ class Manejador(SimpleHTTPRequestHandler):
         tiene_v = False
         tiene_a = False
         try:
-            proc = subprocess.run(
-                [ff, "-i", ruta], capture_output=True, timeout=30)
+            proc = subprocess.run([ff, "-i", ruta], capture_output=True, timeout=30)
             salida = (proc.stderr or b"").decode("utf-8", "replace")
             for linea in salida.splitlines():
                 bajo = linea.lower()
@@ -12395,6 +14656,7 @@ class Manejador(SimpleHTTPRequestHandler):
         """
         try:
             import imageio_ffmpeg
+
             ruta = imageio_ffmpeg.get_ffmpeg_exe()
             return ruta if (ruta and os.path.exists(ruta)) else None
         except Exception:
@@ -12409,9 +14671,17 @@ class Manejador(SimpleHTTPRequestHandler):
         """
         try:
             import yt_dlp
-            with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True,
-                                   "noprogress": True, "skip_download": True,
-                                   "socket_timeout": 30, "retries": 1}) as y:
+
+            with yt_dlp.YoutubeDL(
+                {
+                    "quiet": True,
+                    "no_warnings": True,
+                    "noprogress": True,
+                    "skip_download": True,
+                    "socket_timeout": 30,
+                    "retries": 1,
+                }
+            ) as y:
                 info = y.extract_info(url, download=False)
             if isinstance(info, dict):
                 return info.get("formats") or []
@@ -12437,11 +14707,22 @@ class Manejador(SimpleHTTPRequestHandler):
         """
         trozos = []
         for f in (formatos or [])[:limite]:
-            trozos.append("%s (%s, %s)" % (
-                f.get("format_id"), f.get("ext") or "?",
-                "imagen y sonido" if self._formato_tiene(f, "ambos") else
-                ("solo imagen" if self._formato_tiene(f, "imagen") else
-                 ("solo sonido" if self._formato_tiene(f, "sonido") else "?"))))
+            trozos.append(
+                "%s (%s, %s)"
+                % (
+                    f.get("format_id"),
+                    f.get("ext") or "?",
+                    "imagen y sonido"
+                    if self._formato_tiene(f, "ambos")
+                    else (
+                        "solo imagen"
+                        if self._formato_tiene(f, "imagen")
+                        else (
+                            "solo sonido" if self._formato_tiene(f, "sonido") else "?"
+                        )
+                    ),
+                )
+            )
         if len(formatos or []) > limite:
             trozos.append("… y %d más" % (len(formatos) - limite))
         return ", ".join(trozos) or "ninguno"
@@ -12465,10 +14746,15 @@ class Manejador(SimpleHTTPRequestHandler):
         if formatos is None:
             # No se ha podido consultar: se vuelve a la petición de siempre y
             # que el error llegue traducido, como antes.
-            return (("bestvideo[ext=mp4][vcodec^=avc1]+bestaudio[ext=m4a]/"
-                     "bestvideo[vcodec^=avc1]+bestaudio/"
-                     "best[ext=mp4]/best") if ruta_ffmpeg else
-                    ("best[vcodec!=none][acodec!=none]/best[ext=mp4]/best")), None
+            return (
+                (
+                    "bestvideo[ext=mp4][vcodec^=avc1]+bestaudio[ext=m4a]/"
+                    "bestvideo[vcodec^=avc1]+bestaudio/"
+                    "best[ext=mp4]/best"
+                )
+                if ruta_ffmpeg
+                else ("best[vcodec!=none][acodec!=none]/best[ext=mp4]/best")
+            ), None
 
         hay_combinado = any(self._formato_tiene(f, "ambos") for f in formatos)
         hay_imagen = any(self._formato_tiene(f, "imagen") for f in formatos)
@@ -12477,15 +14763,21 @@ class Manejador(SimpleHTTPRequestHandler):
         if hay_combinado:
             return ("best[vcodec!=none][acodec!=none]/best[ext=mp4]"), None
         if hay_imagen and ruta_ffmpeg:
-            return (("bestvideo[ext=mp4]+bestaudio[ext=m4a]/"
-                     "bestvideo+bestaudio/best[ext=mp4]/best")), None
+            return (
+                "bestvideo[ext=mp4]+bestaudio[ext=m4a]/"
+                "bestvideo+bestaudio/best[ext=mp4]/best"
+            ), None
         if hay_imagen:
-            return None, ("Esa página ofrece la imagen y el sonido por separado. "
-                          "Para juntarlos haría falta FFmpeg, que este servidor "
-                          "no tiene, así que no puedo darte el vídeo con sonido. "
-                          "El audio sí puedes bajarlo.")
-        return None, ("Esa página no ofrece vídeo descargable: solo sonido. "
-                      "Formatos que da: %s." % resumen)
+            return None, (
+                "Esa página ofrece la imagen y el sonido por separado. "
+                "Para juntarlos haría falta FFmpeg, que este servidor "
+                "no tiene, así que no puedo darte el vídeo con sonido. "
+                "El audio sí puedes bajarlo."
+            )
+        return None, (
+            "Esa página no ofrece vídeo descargable: solo sonido. "
+            "Formatos que da: %s." % resumen
+        )
 
     def _importar_url_metadatos(self, url, pedir_video):
         """Pregunta a yt-dlp QUÉ hay detrás del enlace, sin descargar nada.
@@ -12498,21 +14790,36 @@ class Manejador(SimpleHTTPRequestHandler):
         No abre ficheros ni deja temporales: yt-dlp sólo consulta.
         """
         if not self._buscar_yt_dlp():
-            return {"ok": False, "codigo": "SIN_YTDLP",
-                    "error": _msg("url_sin_ytdlp", self.headers)}
-        opciones = {"quiet": True, "no_warnings": True, "noprogress": True,
-                    "socket_timeout": 30, "retries": 1,
-                    "skip_download": True}
+            return {
+                "ok": False,
+                "codigo": "SIN_YTDLP",
+                "error": _msg("url_sin_ytdlp", self.headers),
+            }
+        opciones = {
+            "quiet": True,
+            "no_warnings": True,
+            "noprogress": True,
+            "socket_timeout": 30,
+            "retries": 1,
+            "skip_download": True,
+        }
         try:
             import yt_dlp
+
             with yt_dlp.YoutubeDL(opciones) as ydl:
                 info = ydl.extract_info(url, download=False)
         except Exception as e:
-            return {"ok": False, "codigo": "METADATOS_FALLIDOS",
-                    "error": _error_importar(e, para_video=True)}
+            return {
+                "ok": False,
+                "codigo": "METADATOS_FALLIDOS",
+                "error": _error_importar(e, para_video=True),
+            }
         if not info:
-            return {"ok": False, "codigo": "METADATOS_VACIOS",
-                    "error": _msg("url_sin_info", self.headers)}
+            return {
+                "ok": False,
+                "codigo": "METADATOS_VACIOS",
+                "error": _msg("url_sin_info", self.headers),
+            }
         titulo = str(info.get("title") or "").strip()[:200]
         duracion = info.get("duration")
         # El tamaño sólo está si el proveedor lo informa; si no, se dice.
@@ -12520,17 +14827,17 @@ class Manejador(SimpleHTTPRequestHandler):
         if isinstance(tam, (list, tuple)):
             tam = tam[0] if tam else None
         tope = MAX_VIDEO_IMPORTAR if pedir_video else MAX_AUDIO_IMPORTAR
-        return {"ok": True,
-                "titulo": titulo,
-                "duracion_s": duracion if isinstance(duracion, (int, float))
-                              else None,
-                "formato": str(info.get("ext") or "")[:16],
-                "bytes": int(tam) if isinstance(tam, (int, float)) else None,
-                "bytes_desconocido": not isinstance(tam, (int, float)),
-                "tope_bytes": tope,
-                "pasa_tope": bool(isinstance(tam, (int, float)) and tam > tope),
-                "dura_demasiado": bool(duracion and
-                                       duracion > MAX_MINUTOS_IMPORTAR * 60)}
+        return {
+            "ok": True,
+            "titulo": titulo,
+            "duracion_s": duracion if isinstance(duracion, (int, float)) else None,
+            "formato": str(info.get("ext") or "")[:16],
+            "bytes": int(tam) if isinstance(tam, (int, float)) else None,
+            "bytes_desconocido": not isinstance(tam, (int, float)),
+            "tope_bytes": tope,
+            "pasa_tope": bool(isinstance(tam, (int, float)) and tam > tope),
+            "dura_demasiado": bool(duracion and duracion > MAX_MINUTOS_IMPORTAR * 60),
+        }
 
     def _importar_url_validar(self, pedir_video):
         """Validaciones comunes a consultar metadatos y a descargar.
@@ -12546,17 +14853,29 @@ class Manejador(SimpleHTTPRequestHandler):
         p = self._cuerpo()
         url = str(p.get("url", "")).strip()
         if not url:
-            return {"ok": False, "codigo": "URL_VACIA",
-                    "error": _msg("url_sin_url", self.headers)}, None
+            return {
+                "ok": False,
+                "codigo": "URL_VACIA",
+                "error": _msg("url_sin_url", self.headers),
+            }, None
         if not re.match(r"^https?://", url):
-            return {"ok": False, "codigo": "URL_INVALIDA",
-                    "error": _msg("url_no_valida", self.headers)}, None
+            return {
+                "ok": False,
+                "codigo": "URL_INVALIDA",
+                "error": _msg("url_no_valida", self.headers),
+            }, None
         if len(url) > 2048:
-            return {"ok": False, "codigo": "URL_INVALIDA",
-                    "error": _msg("url_larga", self.headers)}, None
+            return {
+                "ok": False,
+                "codigo": "URL_INVALIDA",
+                "error": _msg("url_larga", self.headers),
+            }, None
         if not self._host_permitido_importador(url):
-            return {"ok": False, "codigo": "DOMINIO_NO_PERMITIDO",
-                    "error": _msg("url_no_permitida", self.headers)}, None
+            return {
+                "ok": False,
+                "codigo": "DOMINIO_NO_PERMITIDO",
+                "error": _msg("url_no_permitida", self.headers),
+            }, None
         return None, url
 
     def _api_identificar(self):
@@ -12572,50 +14891,87 @@ class Manejador(SimpleHTTPRequestHandler):
         """
         permitido, motivo = self._importar_url_permitido()
         if not permitido:
-            self._json({"ok": False, "codigo": "SIN_PERMISO",
-                        "error": motivo}, 403)
+            self._json({"ok": False, "codigo": "SIN_PERMISO", "error": motivo}, 403)
             return
         if _ident is None:
-            self._json({"ok": False, "codigo": "SIN_MOTOR",
-                        "error": _msg("id_no_disp", self.headers)},
-                       500)
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "SIN_MOTOR",
+                    "error": _msg("id_no_disp", self.headers),
+                },
+                500,
+            )
             return
         p = self._cuerpo()
         url = str(p.get("url", "")).strip()
         if not url:
-            self._json({"ok": False, "codigo": "URL_VACIA",
-                        "error": _msg("url_sin_url", self.headers)}, 400)
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "URL_VACIA",
+                    "error": _msg("url_sin_url", self.headers),
+                },
+                400,
+            )
             return
         if not re.match(r"^https?://", url) or len(url) > 2048:
-            self._json({"ok": False, "codigo": "URL_INVALIDA",
-                        "error": _msg("url_no_valida", self.headers)}, 400)
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "URL_INVALIDA",
+                    "error": _msg("url_no_valida", self.headers),
+                },
+                400,
+            )
             return
         plataforma = _ident.plataforma_de_url(url)
         if not plataforma:
-            self._json({"ok": False,
-                        "codigo": "PLATAFORMA_DESCONOCIDA",
-                        "error": _msg("id_no_reconoce", self.headers)}, 400)
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "PLATAFORMA_DESCONOCIDA",
+                    "error": _msg("id_no_reconoce", self.headers),
+                },
+                400,
+            )
             return
         capacidades = _ident.CAPACIDADES.get(plataforma, {})
         meta, error = _ident.metadatos_de(url, plataforma)
-        if meta and not (meta.get("titulo") or "").strip() \
-                and not capacidades.get("audio"):
+        if (
+            meta
+            and not (meta.get("titulo") or "").strip()
+            and not capacidades.get("audio")
+        ):
             # La plataforma ha RESPONDIDO pero sin título (TikTok, por
             # ejemplo, responde su oEmbed sin `title` en muchos vídeos).
             # Se dice exactamente eso: culpar de ello al contenido privado
             # sería falso y mandaría a la persona a revisar algo que está
             # bien. Sin título no hay nada con lo que buscar coincidencias.
-            self._json({"ok": False, "codigo": "SIN_METADATOS",
-                        "error": _msg("url_sin_titulo", self.headers)% _ident.NOMBRES.get(plataforma, plataforma),
-                        "plataforma": plataforma,
-                        "capacidades": capacidades}, 400)
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "SIN_METADATOS",
+                    "error": _msg("url_sin_titulo", self.headers)
+                    % _ident.NOMBRES.get(plataforma, plataforma),
+                    "plataforma": plataforma,
+                    "capacidades": capacidades,
+                },
+                400,
+            )
             return
         if not meta:
             # Sin metadatos NO se inventa nada: se dice y se para.
-            self._json({"ok": False, "codigo": "SIN_METADATOS",
-                        "error": error or "no se pudieron obtener los datos",
-                        "plataforma": plataforma,
-                        "capacidades": capacidades}, 400)
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "SIN_METADATOS",
+                    "error": error or "no se pudieron obtener los datos",
+                    "plataforma": plataforma,
+                    "capacidades": capacidades,
+                },
+                400,
+            )
             return
         # Candidatos: el PRIMERO es el propio enlace cuando la plataforma
         # admite descargarlo (YouTube, SoundCloud…): es la canción que la
@@ -12626,22 +14982,26 @@ class Manejador(SimpleHTTPRequestHandler):
         sin_datos = not (meta.get("titulo") or "").strip()
         propios = []
         if capacidades.get("audio"):
-            propios = [{
-                "titulo": meta.get("titulo") or
-                          "Contenido de " + _ident.NOMBRES.get(plataforma,
-                                                               plataforma),
-                "artista": meta.get("artista") or "",
-                "duracion": meta.get("duracion"),
-                "caratula": meta.get("caratula") or "",
-                "enlace": meta.get("enlace") or url,
-                "fuente": plataforma,
-                "puntuacion": 1.0,
-                # Los datos se completan al importar: la fuente los da al
-                # descargar. Se marca para no prometer lo que aún no se tiene.
-                "metadatos_incompletos": sin_datos,
-            }]
-        fuentes = [f for f in ("youtube", "soundcloud")
-                   if _ident.CAPACIDADES.get(f, {}).get("audio")]
+            propios = [
+                {
+                    "titulo": meta.get("titulo")
+                    or "Contenido de " + _ident.NOMBRES.get(plataforma, plataforma),
+                    "artista": meta.get("artista") or "",
+                    "duracion": meta.get("duracion"),
+                    "caratula": meta.get("caratula") or "",
+                    "enlace": meta.get("enlace") or url,
+                    "fuente": plataforma,
+                    "puntuacion": 1.0,
+                    # Los datos se completan al importar: la fuente los da al
+                    # descargar. Se marca para no prometer lo que aún no se tiene.
+                    "metadatos_incompletos": sin_datos,
+                }
+            ]
+        fuentes = [
+            f
+            for f in ("youtube", "soundcloud")
+            if _ident.CAPACIDADES.get(f, {}).get("audio")
+        ]
         try:
             limite = max(1, int(p.get("limite") or 5))
         except (TypeError, ValueError):
@@ -12658,29 +15018,39 @@ class Manejador(SimpleHTTPRequestHandler):
             vistos.add(enlace)
             candidatos.append(c)
         candidatos = candidatos[:limite]
-        self._json({"ok": True,
-                    "plataforma": plataforma,
-                    "nombre_plataforma": _ident.NOMBRES.get(plataforma,
-                                                             plataforma),
-                    "capacidades": capacidades,
-                    "metadatos": meta,
-                    "candidatos": candidatos,
-                    "con_audio_propio": bool(capacidades.get("audio"))})
-
+        self._json(
+            {
+                "ok": True,
+                "plataforma": plataforma,
+                "nombre_plataforma": _ident.NOMBRES.get(plataforma, plataforma),
+                "capacidades": capacidades,
+                "metadatos": meta,
+                "candidatos": candidatos,
+                "con_audio_propio": bool(capacidades.get("audio")),
+            }
+        )
 
     def _api_importar_url_info(self):
         """Consulta de metadatos SIN descargar. Ver `_importar_url_metadatos`."""
-        err, url = self._importar_url_validar(
-            bool(self._cuerpo().get("video")))
+        err, url = self._importar_url_validar(bool(self._cuerpo().get("video")))
         if err:
-            self._json(err, err.get("codigo") == "SIN_PERMISO" and 403 or
-                       err.get("codigo") == "DOMINIO_NO_PERMITIDO" and 403 or 400)
+            self._json(
+                err,
+                err.get("codigo") == "SIN_PERMISO"
+                and 403
+                or err.get("codigo") == "DOMINIO_NO_PERMITIDO"
+                and 403
+                or 400,
+            )
             return
         res = self._importar_url_metadatos(url, bool(self._cuerpo().get("video")))
         if not res.get("ok"):
             codigo = res.get("codigo", "")
-            http = 500 if codigo in ("SIN_YTDLP", "METADATOS_FALLIDOS",
-                                     "METADATOS_VACIOS") else 400
+            http = (
+                500
+                if codigo in ("SIN_YTDLP", "METADATOS_FALLIDOS", "METADATOS_VACIOS")
+                else 400
+            )
             self._json(res, http)
             return
         self._json(res)
@@ -12697,9 +15067,10 @@ class Manejador(SimpleHTTPRequestHandler):
         with _JOBS_LOCK:
             j = _JOBS_IMPORTAR.get(job_id)
             if not j or j.get("usuario") != ses.get("usuario"):
-                self._json({"ok": False,
-                            "error": _msg("url_trabajo_no_tuyo", self.headers)},
-                           404)
+                self._json(
+                    {"ok": False, "error": _msg("url_trabajo_no_tuyo", self.headers)},
+                    404,
+                )
                 return
             j["cancelar"] = True
             j["estado"] = "cancelado"
@@ -12736,48 +15107,89 @@ class Manejador(SimpleHTTPRequestHandler):
         # del flujo es idéntico al de audio.
         pedir_video = bool(p.get("video"))
         if not url:
-            self._json({"ok": False, "codigo": "URL_VACIA",
-                        "error": _msg("url_sin_url", self.headers)}, 400)
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "URL_VACIA",
+                    "error": _msg("url_sin_url", self.headers),
+                },
+                400,
+            )
             return
         if not re.match(r"^https?://", url):
-            self._json({"ok": False, "codigo": "URL_INVALIDA",
-                        "error": _msg("url_no_valida", self.headers)}, 400)
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "URL_INVALIDA",
+                    "error": _msg("url_no_valida", self.headers),
+                },
+                400,
+            )
             return
         if len(url) > 2048:
-            self._json({"ok": False, "codigo": "URL_INVALIDA",
-                        "error": _msg("url_larga", self.headers)}, 400)
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "URL_INVALIDA",
+                    "error": _msg("url_larga", self.headers),
+                },
+                400,
+            )
             return
         if not self._host_permitido_importador(url):
-            self._json({"ok": False, "codigo": "DOMINIO_NO_PERMITIDO",
-                        "error": _msg("url_no_permitida", self.headers)}, 403)
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "DOMINIO_NO_PERMITIDO",
+                    "error": _msg("url_no_permitida", self.headers),
+                },
+                403,
+            )
             return
 
         # ffmpeg NO es obligatorio (ver la nota del docstring). Solo se
         # comprueba yt-dlp, que es el que hace el trabajo de verdad.
         if not self._buscar_yt_dlp():
-            self._json({"ok": False, "codigo": "SIN_YTDLP",
-                        "error": _msg("url_sin_ytdlp", self.headers)}, 500)
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "SIN_YTDLP",
+                    "error": _msg("url_sin_ytdlp", self.headers),
+                },
+                500,
+            )
             return
 
         _jobs_limpiar()
         temp_dir = tempfile.mkdtemp(prefix="mds_import_")
         job_id = secrets.token_hex(8)
         trabajo = {
-            "id": job_id, "url": url, "dir": temp_dir,
-            "estado": "descargando", "progreso": "Preparando la descarga…",
-            "pct": 0, "titulo": "", "duracion": None, "archivo": None,
-            "bytes": 0, "extension": "mp4" if pedir_video else "m4a",
-            "video": pedir_video, "error": None,
+            "id": job_id,
+            "url": url,
+            "dir": temp_dir,
+            "estado": "descargando",
+            "progreso": "Preparando la descarga…",
+            "pct": 0,
+            "titulo": "",
+            "duracion": None,
+            "archivo": None,
+            "bytes": 0,
+            "extension": "mp4" if pedir_video else "m4a",
+            "video": pedir_video,
+            "error": None,
             "usuario": self._sesion_actual().get("usuario", ""),
-            "creado": time.time(), "latido": time.time(),
+            "creado": time.time(),
+            "latido": time.time(),
         }
         with _JOBS_LOCK:
             _JOBS_IMPORTAR[job_id] = trabajo
 
         # Hilo aparte: la descarga tarda y no puede bloquear al servidor.
-        threading.Thread(target=self._descargar_trabajo,
-                         args=(job_id, url, temp_dir, pedir_video),
-                         daemon=True).start()
+        threading.Thread(
+            target=self._descargar_trabajo,
+            args=(job_id, url, temp_dir, pedir_video),
+            daemon=True,
+        ).start()
         self._json({"ok": True, "trabajo": job_id})
 
     def _descargar_trabajo(self, job_id, url, temp_dir, pedir_video=False):
@@ -12832,13 +15244,17 @@ class Manejador(SimpleHTTPRequestHandler):
                     raise ErrorImportar(
                         "La descarga pasa de %.0f MB y el tope son %d MB. "
                         "Se ha detenido sin dejar el fichero entero."
-                        % (hechos / 1048576.0, tope_bytes // (1024 * 1024)))
+                        % (hechos / 1048576.0, tope_bytes // (1024 * 1024))
+                    )
                 total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
                 vel = d.get("speed") or 0
                 if total:
                     pct = int(min(99, hechos * 100 / total))
                     msg = "Descargando… %d%% (%.1f MB de %.1f MB)" % (
-                        pct, hechos / 1048576.0, total / 1048576.0)
+                        pct,
+                        hechos / 1048576.0,
+                        total / 1048576.0,
+                    )
                 else:
                     pct = 0
                     msg = "Descargando… %.1f MB" % (hechos / 1048576.0)
@@ -12887,8 +15303,9 @@ class Manejador(SimpleHTTPRequestHandler):
             # nada. El 140 es el identificador normal de audio en m4a; detrás
             # queda `bestaudio`, para cuando una plataforma solo ofrezca otro
             # formato: mejor devolver un audio que devolver un error.
-            "format": (formato_video if pedir_video
-                       else "bestaudio[ext=m4a]/140/bestaudio"),
+            "format": (
+                formato_video if pedir_video else "bestaudio[ext=m4a]/140/bestaudio"
+            ),
             "outtmpl": os.path.join(temp_dir, "audio.%(ext)s"),
             "restrictfilenames": True,
             "noplaylist": True,
@@ -12914,8 +15331,11 @@ class Manejador(SimpleHTTPRequestHandler):
             # Unir el vídeo y el audio, y dónde está el FFmpeg que lo hace.
             # Solo cuando HAY FFmpeg: pedirlo sin él es pedirle a yt-dlp que
             # falle (era el fallo del botón de Vídeo en la Raspberry).
-            **({"merge_output_format": "mp4", "ffmpeg_location": ruta_ffmpeg}
-               if (pedir_video and ruta_ffmpeg) else {}),
+            **(
+                {"merge_output_format": "mp4", "ffmpeg_location": ruta_ffmpeg}
+                if (pedir_video and ruta_ffmpeg)
+                else {}
+            ),
             # SIN postprocessors de audio, a propósito. `FFmpegExtractAudio`
             # convertiría a MP3 y no hace falta: el navegador decodifica el
             # .m4a tal cual.
@@ -12939,6 +15359,7 @@ class Manejador(SimpleHTTPRequestHandler):
             for vuelta in range(1, INTENTOS_DESCARGA + 1):
                 try:
                     import yt_dlp
+
                     with yt_dlp.YoutubeDL(opciones) as ydl:
                         info = ydl.extract_info(url, download=True)
                     break
@@ -12948,8 +15369,10 @@ class Manejador(SimpleHTTPRequestHandler):
                 except Exception as e:
                     if vuelta >= INTENTOS_DESCARGA or debe_cancelar():
                         raise
-                    anotar(progreso="Descarga cortada. Reanudando (intento %d de %d)…"
-                           % (vuelta + 1, INTENTOS_DESCARGA))
+                    anotar(
+                        progreso="Descarga cortada. Reanudando (intento %d de %d)…"
+                        % (vuelta + 1, INTENTOS_DESCARGA)
+                    )
                     _importar_error_tecnico(url, e, job_id)
                     time.sleep(2)
             if not info:
@@ -12962,8 +15385,9 @@ class Manejador(SimpleHTTPRequestHandler):
             candidatos = []
             for raiz, _d, files in os.walk(temp_dir):
                 for f in files:
-                    if f.lower().endswith((".m4a", ".mp4", ".webm", ".opus",
-                                           ".ogg", ".mp3")):
+                    if f.lower().endswith(
+                        (".m4a", ".mp4", ".webm", ".opus", ".ogg", ".mp3")
+                    ):
                         candidatos.append(os.path.join(raiz, f))
             if candidatos:
                 # Cuando se pide vídeo, yt-dlp baja los flujos por separado y
@@ -12988,13 +15412,14 @@ class Manejador(SimpleHTTPRequestHandler):
             if duracion and duracion > MAX_MINUTOS_IMPORTAR * 60:
                 raise ErrorImportar(
                     "Ese vídeo dura %.0f minutos y el tope son %d. Usa un "
-                    "enlace más corto." % (duracion / 60.0, MAX_MINUTOS_IMPORTAR))
+                    "enlace más corto." % (duracion / 60.0, MAX_MINUTOS_IMPORTAR)
+                )
             tope = MAX_VIDEO_IMPORTAR if pedir_video else MAX_AUDIO_IMPORTAR
             if tam > tope:
                 raise ErrorImportar(
                     "Ese archivo ocupa %.0f MB y el tope son %d MB. Usa un "
-                    "enlace más corto." % (tam / 1048576.0,
-                                           tope // (1024 * 1024)))
+                    "enlace más corto." % (tam / 1048576.0, tope // (1024 * 1024))
+                )
 
             ext = os.path.splitext(salida)[1].lower().lstrip(".") or "m4a"
 
@@ -13014,25 +15439,37 @@ class Manejador(SimpleHTTPRequestHandler):
                         falta.append("pista de vídeo")
                     if tiene_a is False:
                         falta.append("pista de audio")
-                    msg = ("La plataforma no ha entregado un vídeo completo "
-                           "(falta la %s). Prueba de nuevo o usa otro enlace."
-                           % " y la ".join(falta))
+                    msg = (
+                        "La plataforma no ha entregado un vídeo completo "
+                        "(falta la %s). Prueba de nuevo o usa otro enlace."
+                        % " y la ".join(falta)
+                    )
                     anotar(estado="error", progreso=msg, error=msg, dir=None)
                     return
                 # Si FFmpeg no pudo comprobarlo (sin FFmpeg), no se bloquea:
                 # el archivo llega tal cual, como ya pasaba con el audio.
 
-            anotar(estado="listo", progreso="Audio listo.", pct=100,
-                   titulo=titulo, duracion=duracion, archivo=salida,
-                   bytes=tam, extension=ext)
+            anotar(
+                estado="listo",
+                progreso="Audio listo.",
+                pct=100,
+                titulo=titulo,
+                duracion=duracion,
+                archivo=salida,
+                bytes=tam,
+                extension=ext,
+            )
         except Exception as e:
             # Si quien llamó pidió cancelar, esto NO es un fallo: es lo que se
             # quería. Antes caía aquí como cualquier error y el usuario veía
             # «No se ha podido obtener el audio de esa página.» después de
             # haber cancelado él mismo.
             cancelado = debe_cancelar()
-            msg = ("Importación cancelada." if cancelado
-                   else _error_importar(e, para_video=pedir_video))
+            msg = (
+                "Importación cancelada."
+                if cancelado
+                else _error_importar(e, para_video=pedir_video)
+            )
             # Detalle TÉCNICO para diagnosticar sin adivinar la próxima vez:
             # qué selector se pidió, qué extractor respondió, qué formatos
             # había y qué dijo yt-dlp. Sin credenciales ni datos del proveedor.
@@ -13043,21 +15480,32 @@ class Manejador(SimpleHTTPRequestHandler):
                 try:
                     _fmt = ""
                     if isinstance(info, dict):
-                        _fmt = self._formatos_resumen(
-                            info.get("formats") or [])
-                    detalle = ("selector: %s · extractor: %s · formatos: %s · "
-                               "yt-dlp: %s"
-                               % (opciones.get("format", "?"),
-                                  (info.get("extractor_key")
-                                   if isinstance(info, dict) else "?"),
-                                  _fmt or "ninguno", str(e)[:200]))
+                        _fmt = self._formatos_resumen(info.get("formats") or [])
+                    detalle = (
+                        "selector: %s · extractor: %s · formatos: %s · "
+                        "yt-dlp: %s"
+                        % (
+                            opciones.get("format", "?"),
+                            (
+                                info.get("extractor_key")
+                                if isinstance(info, dict)
+                                else "?"
+                            ),
+                            _fmt or "ninguno",
+                            str(e)[:200],
+                        )
+                    )
                 except Exception:
                     detalle = str(e)[:200]
             # El temporal se va siempre: o sale el audio, o no queda rastro.
             shutil.rmtree(temp_dir, ignore_errors=True)
-            anotar(estado="cancelado" if cancelado else "error",
-                   progreso=msg, error=msg, dir=None,
-                   **({"detalle": detalle} if detalle else {}))
+            anotar(
+                estado="cancelado" if cancelado else "error",
+                progreso=msg,
+                error=msg,
+                dir=None,
+                **({"detalle": detalle} if detalle else {}),
+            )
 
     def _job_importar(self):
         """El trabajo pedido en la query, o None si no hay o no es válido."""
@@ -13077,15 +15525,29 @@ class Manejador(SimpleHTTPRequestHandler):
         _jobs_limpiar()
         job = self._job_importar()
         if not job:
-            self._json({"ok": False, "codigo": "TRABAJO_NO_EXISTE",
-                        "error": _msg("url_trabajo_no", self.headers)}, 404)
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "TRABAJO_NO_EXISTE",
+                    "error": _msg("url_trabajo_no", self.headers),
+                },
+                404,
+            )
             return
-        self._json({"ok": True, "trabajo": job["id"], "estado": job["estado"],
-                    "progreso": job.get("progreso", ""), "pct": job.get("pct", 0),
-                    "titulo": job.get("titulo", ""),
-                    "duracion": job.get("duracion"), "bytes": job.get("bytes", 0),
-                    "extension": job.get("extension", "m4a"),
-                    "error": job.get("error")})
+        self._json(
+            {
+                "ok": True,
+                "trabajo": job["id"],
+                "estado": job["estado"],
+                "progreso": job.get("progreso", ""),
+                "pct": job.get("pct", 0),
+                "titulo": job.get("titulo", ""),
+                "duracion": job.get("duracion"),
+                "bytes": job.get("bytes", 0),
+                "extension": job.get("extension", "m4a"),
+                "error": job.get("error"),
+            }
+        )
 
     def _api_importar_url_archivo(self):
         """Entrega el audio ya descargado, en bruto, y borra el temporal."""
@@ -13096,34 +15558,64 @@ class Manejador(SimpleHTTPRequestHandler):
         _jobs_limpiar()
         job = self._job_importar()
         if not job:
-            self._json({"ok": False, "codigo": "TRABAJO_NO_EXISTE",
-                        "error": _msg("url_trabajo_no", self.headers)}, 404)
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "TRABAJO_NO_EXISTE",
+                    "error": _msg("url_trabajo_no", self.headers),
+                },
+                404,
+            )
             return
         if job.get("estado") == "entregado":
-            self._json({"ok": False, "codigo": "AUDIO_YA_ENTREGADO",
-                        "error": _msg("url_audio_antes", self.headers)}, 410)
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "AUDIO_YA_ENTREGADO",
+                    "error": _msg("url_audio_antes", self.headers),
+                },
+                410,
+            )
             return
         if job.get("estado") != "listo" or not job.get("archivo"):
-            self._json({"ok": False, "codigo": "AUDIO_NO_LISTO",
-                        "error": job.get("error") or "El audio todavía no está listo."},
-                       409 if job.get("estado") != "error" else 400)
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "AUDIO_NO_LISTO",
+                    "error": job.get("error") or "El audio todavía no está listo.",
+                },
+                409 if job.get("estado") != "error" else 400,
+            )
             return
         try:
             with open(job["archivo"], "rb") as f:
                 cuerpo = f.read()
         except OSError:
-            self._json({"ok": False, "codigo": "SIN_ARCHIVO",
-                        "error": _msg("url_archivo_no", self.headers)}, 410)
+            self._json(
+                {
+                    "ok": False,
+                    "codigo": "SIN_ARCHIVO",
+                    "error": _msg("url_archivo_no", self.headers),
+                },
+                410,
+            )
             return
 
         if job.get("video"):
-            ctipo = {"mp4": "video/mp4", "webm": "video/webm",
-                     "mkv": "video/x-matroska"}.get(
-                         job.get("extension", "mp4"), "video/mp4")
+            ctipo = {
+                "mp4": "video/mp4",
+                "webm": "video/webm",
+                "mkv": "video/x-matroska",
+            }.get(job.get("extension", "mp4"), "video/mp4")
         else:
-            ctipo = {"m4a": "audio/mp4", "mp4": "audio/mp4", "webm": "audio/webm",
-                     "opus": "audio/ogg", "ogg": "audio/ogg",
-                     "mp3": "audio/mpeg"}.get(job.get("extension", "m4a"), "audio/mp4")
+            ctipo = {
+                "m4a": "audio/mp4",
+                "mp4": "audio/mp4",
+                "webm": "audio/webm",
+                "opus": "audio/ogg",
+                "ogg": "audio/ogg",
+                "mp3": "audio/mpeg",
+            }.get(job.get("extension", "m4a"), "audio/mp4")
         self.send_response(200)
         self.send_header("Content-Type", ctipo)
         self.send_header("Content-Length", str(len(cuerpo)))
@@ -13131,8 +15623,9 @@ class Manejador(SimpleHTTPRequestHandler):
         # El título va en una cabecera y no en el JSON: así el cuerpo puede
         # ser el archivo en crudo, sin codificar en base64 (que añadiría un
         # tercio de peso y lo mantendría dos veces en memoria).
-        self.send_header("X-MDS-Titulo",
-                         urllib.parse.quote((job.get("titulo") or "audio")[:200]))
+        self.send_header(
+            "X-MDS-Titulo", urllib.parse.quote((job.get("titulo") or "audio")[:200])
+        )
         self.send_header("X-MDS-Duracion", str(job.get("duracion") or 0))
         self.send_header("X-MDS-Extension", job.get("extension", "m4a"))
         self.end_headers()
@@ -13188,17 +15681,22 @@ class Manejador(SimpleHTTPRequestHandler):
         # 1) Lo que de verdad se usa: el módulo, con el intérprete del servicio.
         try:
             import importlib.util as _ilu
+
             if _ilu.find_spec("yt_dlp") is not None:
                 return "modulo"
         except Exception:
             pass
         # 2) El ejecutable, por si algún día se usa por ahí.
         import shutil as _sh
+
         p = _sh.which("yt-dlp")
         if p:
             return p
-        for r in ("/usr/local/bin/yt-dlp", "/usr/bin/yt-dlp",
-                  "/opt/homebrew/bin/yt-dlp"):
+        for r in (
+            "/usr/local/bin/yt-dlp",
+            "/usr/bin/yt-dlp",
+            "/opt/homebrew/bin/yt-dlp",
+        ):
             if os.path.isfile(r) and os.access(r, os.X_OK):
                 return r
         return None
@@ -13212,6 +15710,7 @@ class Manejador(SimpleHTTPRequestHandler):
         decir con certeza si está o no, en lugar de suponerlo.
         """
         import shutil as _sh
+
         return _sh.which("ffmpeg") or _sh.which("ffprobe")
 
     # ---------- APIs de administración (solo rol admin) ----------
@@ -13240,8 +15739,9 @@ class Manejador(SimpleHTTPRequestHandler):
         cfg = config_leer()
         if cfg.get("permitir_trabajo"):
             return False
-        u = next((x for x in usuarios_leer()
-                  if x.get("id") == ses.get("usuario_id")), None)
+        u = next(
+            (x for x in usuarios_leer() if x.get("id") == ses.get("usuario_id")), None
+        )
         if u:
             if u.get("estado") == "bloqueado":
                 return False
@@ -13254,7 +15754,6 @@ class Manejador(SimpleHTTPRequestHandler):
             return False
         caduca = float(f.get("caduca_ts") or 0)
         return bool(caduca) and time.time() >= caduca
-
 
     def _api_admin_uso(self):
         if not self._requiere_admin():
@@ -13277,31 +15776,62 @@ class Manejador(SimpleHTTPRequestHandler):
                 continue
             estado = IA_FUENTES_ESTADO.get(l.get("proveedor", "")) or {}
             clase = estado.get("clase") or "sin-clasificar"
-            clave = (l.get("proveedor", "?"), clase,
-                     (l.get("error") or "")[:80])
-            g = grupos.setdefault(clave, {"proveedor": l.get("proveedor", "?"),
-                                          "clase": clase,
-                                          "motivo": (l.get("error") or "")[:120],
-                                          "veces": 0, "ultima": ""})
+            clave = (l.get("proveedor", "?"), clase, (l.get("error") or "")[:80])
+            g = grupos.setdefault(
+                clave,
+                {
+                    "proveedor": l.get("proveedor", "?"),
+                    "clase": clase,
+                    "motivo": (l.get("error") or "")[:120],
+                    "veces": 0,
+                    "ultima": "",
+                },
+            )
             g["veces"] += 1
             g["ultima"] = l.get("ts", "")
-        agrupados = sorted(grupos.values(),
-                           key=lambda g: -g["veces"])[:8]
-        fuentes = [ia_estado(f) for f in ("groq", "vireonix", "freellmapi",
-                                          "nvidia", "opencode")]
+        agrupados = sorted(grupos.values(), key=lambda g: -g["veces"])[:8]
+        fuentes = [
+            ia_estado(f)
+            for f in (
+                "groq",
+                "vireonix",
+                "freellmapi",
+                "nvidia",
+                "runcomputer",
+                "freeinference",
+                "opencode",
+            )
+        ]
         for f in fuentes:
-            f["credencial"] = ("presente" if
-                               (f["fuente"] == "groq" and _clave_groq_hay()
-                                or f["fuente"] == "freellmapi"
-                                and bool(ia_freellmapi_token())
-                                or f["fuente"] == "nvidia"
-                                and _clave_nvidia_hay()
-                                or f["fuente"] in ("vireonix", "opencode"))
-                               else "ausente")
+            f["credencial"] = (
+                "presente"
+                if (
+                    f["fuente"] == "groq"
+                    and _clave_groq_hay()
+                    or f["fuente"] == "freellmapi"
+                    and bool(ia_freellmapi_token())
+                    or f["fuente"] == "nvidia"
+                    and _clave_nvidia_hay()
+                    or f["fuente"] == "runcomputer"
+                    and _clave_runcomputer_hay()
+                    or f["fuente"] == "freeinference"
+                    and _clave_freeinference_hay()
+                    or f["fuente"] in ("vireonix", "opencode")
+                )
+                else "ausente"
+            )
             f["apagada"] = f["fuente"] in ia_fuentes_off()
-        self._json({"ok": True, "total": len(lineas), "por_proveedor": por,
-                    "fallos": fallos, "ultimas": lineas[-15:][::-1],
-                    "fuentes": fuentes, "agrupados": agrupados})
+        self._json(
+            {
+                "ok": True,
+                "total": len(lineas),
+                "por_proveedor": por,
+                "fallos": fallos,
+                "ultimas": lineas[-15:][::-1],
+                "fuentes": fuentes,
+                "agrupados": agrupados,
+            }
+        )
 
     def _api_admin_ia_fuentes(self):
         """Estado de salud de cada fuente: pausa, clase, motivo, cuándo
@@ -13311,28 +15841,52 @@ class Manejador(SimpleHTTPRequestHandler):
             self._json({"ok": False, "error": _msg("solo_admin", self.headers)}, 403)
             return
         fuentes = []
-        for fuente in ("groq", "vireonix", "freellmapi", "nvidia",
-                       "opencode"):
+        for fuente in (
+            "groq",
+            "vireonix",
+            "freellmapi",
+            "nvidia",
+            "runcomputer",
+            "freeinference",
+            "opencode",
+        ):
             estado = ia_estado(fuente)
             estado["credencial"] = (
-                "presente" if (fuente == "groq" and _clave_groq_hay())
+                "presente"
+                if (fuente == "groq" and _clave_groq_hay())
                 or (fuente == "freellmapi" and bool(ia_freellmapi_token()))
                 or (fuente == "nvidia" and _clave_nvidia_hay())
-                else "ausente" if fuente in ("groq", "freellmapi", "nvidia")
-                else "no-aplica")
+                or (fuente == "runcomputer" and _clave_runcomputer_hay())
+                or (fuente == "freeinference" and _clave_freeinference_hay())
+                else "ausente"
+                if fuente in (
+                    "groq",
+                    "freellmapi",
+                    "nvidia",
+                    "runcomputer",
+                    "freeinference",
+                )
+                else "no-aplica"
+            )
             estado["apagada"] = fuente in ia_fuentes_off()
             if fuente == "opencode":
-                desc = descubrir_opencode()
-                estado["catalogo"] = {"ok": desc.get("ok", False),
-                                      "modelos": len(desc.get("modelos", [])),
-                                      "origen": desc.get("origen", ""),
-                                      "error": (desc.get("error") or "")[:120]}
+                desc = descubrir_opencode(cabeceras=self.headers)
+                estado["catalogo"] = {
+                    "ok": desc.get("ok", False),
+                    "modelos": len(desc.get("modelos", [])),
+                    "origen": desc.get("origen", ""),
+                    "error": (desc.get("error") or "")[:120],
+                }
                 estado["credencial"] = "no-aplica"
             fuentes.append(estado)
-        self._json({"ok": True, "fuentes": fuentes,
-                    "pausas_configuradas": _ia_pausas_config(),
-                    "url_freellmapi": ia_freellmapi_base()})
-
+        self._json(
+            {
+                "ok": True,
+                "fuentes": fuentes,
+                "pausas_configuradas": _ia_pausas_config(),
+                "url_freellmapi": ia_freellmapi_base(),
+            }
+        )
 
     def _api_admin_sistema_diagnostico(self):
         """GET /api/admin/sistema/diagnostico — el entorno, con pruebas reales.
@@ -13344,7 +15898,7 @@ class Manejador(SimpleHTTPRequestHandler):
         if not self._requiere_admin():
             self._json({"ok": False, "error": _msg("solo_admin", self.headers)}, 403)
             return
-        d = diagnostico_entorno()
+        d = diagnostico_entorno(cabeceras=self.headers)
         d["ok"] = True
         d["opencode_detalle"] = diagnostico_opencode_detalle()
         self._json(d)
@@ -13357,13 +15911,31 @@ class Manejador(SimpleHTTPRequestHandler):
             self._json({"ok": False, "error": _msg("solo_admin", self.headers)}, 403)
             return
         fuente = str((self._cuerpo().get("fuente") or "")).strip().lower()
-        if fuente not in ("groq", "freellmapi", "nvidia"):
-            self._json({"ok": False,
-                        "error": _msg("ad_fuente_sin", self.headers)+ (fuente or "?")}, 400)
+        if fuente not in (
+            "groq",
+            "freellmapi",
+            "nvidia",
+            "runcomputer",
+            "freeinference",
+        ):
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("ad_fuente_sin", self.headers) + (fuente or "?"),
+                },
+                400,
+            )
             return
         ok, clase, motivo = ia_comprobar_credencial(fuente)
-        self._json({"ok": ok, "fuente": fuente, "clase": clase,
-                    "motivo": motivo, "estado": ia_estado(fuente)})
+        self._json(
+            {
+                "ok": ok,
+                "fuente": fuente,
+                "clase": clase,
+                "motivo": motivo,
+                "estado": ia_estado(fuente),
+            }
+        )
 
     def _api_admin_ia_groq_clave(self):
         """Sustitución SEGURA de la clave de Groq por el administrador.
@@ -13378,8 +15950,7 @@ class Manejador(SimpleHTTPRequestHandler):
             return
         clave = str((self._cuerpo().get("clave") or "")).strip()
         if not (20 <= len(clave) <= 200):
-            self._json({"ok": False, "error": _msg("ad_clave_tam", self.headers)},
-                       400)
+            self._json({"ok": False, "error": _msg("ad_clave_tam", self.headers)}, 400)
             return
         ruta = ARCHIVO_IA_GROQ
         try:
@@ -13387,21 +15958,32 @@ class Manejador(SimpleHTTPRequestHandler):
             with open(ruta, "r", encoding="utf-8") as f:
                 vieja = f.read().strip()
             if vieja == clave:
-                self._json({"ok": False, "error": _msg("ad_clave_ya", self.headers)}, 400)
+                self._json(
+                    {"ok": False, "error": _msg("ad_clave_ya", self.headers)}, 400
+                )
                 return
             fd = os.open(ruta, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 f.write(clave + "\n")
             os.chmod(ruta, 0o600)
         except OSError as e:
-            self._json({"ok": False, "error": _msg("ad_no_guardar2", self.headers)
-                        + str(e)[:120]}, 500)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("ad_no_guardar2", self.headers) + str(e)[:120],
+                },
+                500,
+            )
             return
         # la clave cambió: la fuente vuelve a participar desde ya
         IA_FUENTES_ESTADO.pop("groq", None)
-        self._json({"ok": True, "guardada": True,
-                    "nota": "compruébala con /api/admin/ia/comprobar "
-                            "(coste cero)"})
+        self._json(
+            {
+                "ok": True,
+                "guardada": True,
+                "nota": "compruébala con /api/admin/ia/comprobar (coste cero)",
+            }
+        )
 
     def _api_admin_errores(self):
         if not self._requiere_admin():
@@ -13423,8 +16005,9 @@ class Manejador(SimpleHTTPRequestHandler):
                 except (TypeError, ValueError):
                     idx = -1
                 if not (0 <= idx < len(todo)) or todo[idx].get("ok", True):
-                    self._json({"ok": False,
-                                "error": _msg("ad_indice", self.headers)}, 400)
+                    self._json(
+                        {"ok": False, "error": _msg("ad_indice", self.headers)}, 400
+                    )
                     return
                 queda = [l for i, l in enumerate(todo) if i != idx]
             else:
@@ -13432,17 +16015,20 @@ class Manejador(SimpleHTTPRequestHandler):
             if uso_reescribir(queda):
                 todo = uso_leer()
             else:
-                self._json({"ok": False,
-                            "error": _msg("ad_registro", self.headers)},
-                           500)
+                self._json(
+                    {"ok": False, "error": _msg("ad_registro", self.headers)}, 500
+                )
                 return
         # Cada error lleva su índice ABSOLUTO en el fichero: es lo que la
         # pantalla envía de vuelta para borrar UNO (y no otro parecido).
-        errores_con_idx = [
-            dict(l, idx=i) for i, l in enumerate(todo) if not l["ok"]
-        ]
-        self._json({"ok": True, "total": len(errores_con_idx),
-                    "errores": errores_con_idx[-30:][::-1]})
+        errores_con_idx = [dict(l, idx=i) for i, l in enumerate(todo) if not l["ok"]]
+        self._json(
+            {
+                "ok": True,
+                "total": len(errores_con_idx),
+                "errores": errores_con_idx[-30:][::-1],
+            }
+        )
 
     def _api_admin_claves_listar(self):
         if not self._requiere_admin():
@@ -13458,8 +16044,14 @@ class Manejador(SimpleHTTPRequestHandler):
         nota = str(p.get("nota", "")).strip()[:80]
         clave = "MDS-" + secrets.token_hex(8).upper()
         lista = claves_pro_leer()
-        lista.append({"clave": clave, "nota": nota,
-                      "creada": time.strftime("%Y-%m-%d %H:%M:%S"), "activa": True})
+        lista.append(
+            {
+                "clave": clave,
+                "nota": nota,
+                "creada": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "activa": True,
+            }
+        )
         claves_pro_guardar(lista)
         self._json({"ok": True, "clave": clave})
 
@@ -13502,7 +16094,9 @@ class Manejador(SimpleHTTPRequestHandler):
         clave = str(p.get("clave", "")).strip()
         para = str(p.get("email", "")).strip().lower()
         if not clave or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", para):
-            self._json({"ok": False, "error": _msg("ad_clave_correo", self.headers)}, 400)
+            self._json(
+                {"ok": False, "error": _msg("ad_clave_correo", self.headers)}, 400
+            )
             return
         notas = ""
         for c in claves_pro_leer():
@@ -13522,12 +16116,12 @@ class Manejador(SimpleHTTPRequestHandler):
             "La clave es de un solo dispositivo y dura 365 días%s.\n\n"
             "Si tienes cualquier duda, contesta a este correo.\n\n"
             "— SkateDS"
-        ) % (clave,
-             (". Lo que has pagado: " + precio) if precio else "")
+        ) % (clave, (". Lo que has pagado: " + precio) if precio else "")
         ok, det = correo_enviar(
             para,
             "Tu clave Pro de SkateDS",
-            cuerpo + ("\n\n[Ref: %s]" % notas if notas else ""))
+            cuerpo + ("\n\n[Ref: %s]" % notas if notas else ""),
+        )
         self._json({"ok": bool(ok), "error": None if ok else (det or "fallo")})
 
     def _api_admin_config_ver(self):
@@ -13547,7 +16141,7 @@ class Manejador(SimpleHTTPRequestHandler):
     ARCHIVO_NOVEDADES = _d("novedades.json")
     ARCHIVO_NOVEDADES_VISTAS = _d("novedades_vistas.json")
     SEMILLA_NOVEDADES = os.path.join(BASE, "novedades.json")
-    NOVEDADES_REINTENTO = 5      # segundos de margen: una recarga no cuenta dos veces
+    NOVEDADES_REINTENTO = 5  # segundos de margen: una recarga no cuenta dos veces
 
     IDIOMAS_APP = ("es", "ca", "eu", "gl")
 
@@ -13576,8 +16170,11 @@ class Manejador(SimpleHTTPRequestHandler):
                 cuerpo = x.get("texto") if "texto" in x else x
                 solo = bool(x.get("solo_admin"))
                 if isinstance(cuerpo, dict):
-                    textos = {k: str(v)[:400] for k, v in cuerpo.items()
-                              if str(v or "").strip()}
+                    textos = {
+                        k: str(v)[:400]
+                        for k, v in cuerpo.items()
+                        if str(v or "").strip()
+                    }
                     if textos:
                         salida.append({"texto": textos, "solo_admin": solo})
                 else:
@@ -13617,7 +16214,9 @@ class Manejador(SimpleHTTPRequestHandler):
         except (TypeError, ValueError):
             maxv = 1
         return {
-            "id": str(v.get("id") or ("nov-%s-%s" % (v.get("version") or "x", indice)))[:40],
+            "id": str(v.get("id") or ("nov-%s-%s" % (v.get("version") or "x", indice)))[
+                :40
+            ],
             "version": str(v.get("version") or "")[:24],
             "fecha": str(v.get("fecha") or "")[:16],
             "titulo": self._texto_idioma(v.get("titulo"), "es")[:140],
@@ -13625,9 +16224,15 @@ class Manejador(SimpleHTTPRequestHandler):
             # ya está guardado se respeta, y solo si no existe se deriva. Si
             # se recalculara siempre desde `titulo`, los idiomas traducidos se
             # perderían en cada lectura.
-            "titulo_crudo": (v.get("titulo_crudo") if isinstance(v.get("titulo_crudo"), dict)
-                             else (v.get("titulo") if isinstance(v.get("titulo"), dict)
-                                   else str(v.get("titulo") or "")[:140])),
+            "titulo_crudo": (
+                v.get("titulo_crudo")
+                if isinstance(v.get("titulo_crudo"), dict)
+                else (
+                    v.get("titulo")
+                    if isinstance(v.get("titulo"), dict)
+                    else str(v.get("titulo") or "")[:140]
+                )
+            ),
             # Cada MENSAJE lleva su propia audiencia: un cuadro de novedades
             # puede tener avisos para todos y avisos solo de administración.
             # `puntos` sale resuelto a español (valor de referencia) y
@@ -13635,9 +16240,11 @@ class Manejador(SimpleHTTPRequestHandler):
             # se resuelve en cada petición y lo que edita el administrador.
             # Igual que el título: si ya viene guardado, NO se recalcula.
             "puntos": self._puntos_normaliza(v.get("puntos"), "es"),
-            "puntos_crudos": (self._puntos_crudos(v.get("puntos_crudos"))
-                              if v.get("puntos_crudos")
-                              else self._puntos_crudos(v.get("puntos"))),
+            "puntos_crudos": (
+                self._puntos_crudos(v.get("puntos_crudos"))
+                if v.get("puntos_crudos")
+                else self._puntos_crudos(v.get("puntos"))
+            ),
             # solo_admin: novedades de Administración, configuración o
             # mantenimiento. Las ve solo el administrador.
             "solo_admin": bool(v.get("solo_admin")),
@@ -13654,15 +16261,19 @@ class Manejador(SimpleHTTPRequestHandler):
                     datos = json.load(f) or {}
             except Exception:
                 datos = {}
-            lista = [self._novedad_normaliza(v, i)
-                     for i, v in enumerate(datos.get("versiones") or [])]
+            lista = [
+                self._novedad_normaliza(v, i)
+                for i, v in enumerate(datos.get("versiones") or [])
+            ]
             self.novedades_guardar(lista)
             return lista
         try:
             with open(self.ARCHIVO_NOVEDADES, encoding="utf-8") as f:
                 datos = json.load(f) or {}
-            return [self._novedad_normaliza(v, i)
-                    for i, v in enumerate(datos.get("versiones") or [])]
+            return [
+                self._novedad_normaliza(v, i)
+                for i, v in enumerate(datos.get("versiones") or [])
+            ]
         except Exception:
             return []
 
@@ -13709,7 +16320,8 @@ class Manejador(SimpleHTTPRequestHandler):
         # llevar las novedades en castellano.
         try:
             consulta0 = urllib.parse.parse_qs(
-                urllib.parse.urlparse(self.path).query or "")
+                urllib.parse.urlparse(self.path).query or ""
+            )
             pedido = (consulta0.get("idioma") or [""])[0].strip().lower()
         except Exception:
             pedido = ""
@@ -13724,9 +16336,15 @@ class Manejador(SimpleHTTPRequestHandler):
         # siempre sin ese parámetro, así no se le dispara con notas viejas.
         try:
             consulta = urllib.parse.parse_qs(
-                urllib.parse.urlparse(self.path).query or "")
+                urllib.parse.urlparse(self.path).query or ""
+            )
             todas = (consulta.get("todas") or [""])[0].lower() in (
-                "1", "true", "si", "sí", "yes")
+                "1",
+                "true",
+                "si",
+                "sí",
+                "yes",
+            )
         except Exception:
             todas = False
         salida = []
@@ -13749,10 +16367,14 @@ class Manejador(SimpleHTTPRequestHandler):
             # Respuesta pública: solo lo que necesita el cliente. Los campos internos
             # (textos crudos por idioma) se quedan fuera: son para el editor.
             copia = {
-                "id": n["id"], "version": n["version"], "fecha": n["fecha"],
+                "id": n["id"],
+                "version": n["version"],
+                "fecha": n["fecha"],
                 "titulo": self._texto_idioma(
-                    n.get("titulo_crudo") or n.get("titulo"), idioma)[:140],
-                "solo_admin": n["solo_admin"], "max_vistas": n["max_vistas"],
+                    n.get("titulo_crudo") or n.get("titulo"), idioma
+                )[:140],
+                "solo_admin": n["solo_admin"],
+                "max_vistas": n["max_vistas"],
                 "puntos": puntos,
             }
             copia["vistas"] = vistas
@@ -13767,10 +16389,16 @@ class Manejador(SimpleHTTPRequestHandler):
         for n in salida:
             if n["version"] and n["version"] not in versiones_vistas:
                 versiones_vistas.append(n["version"])
-        self._json({"ok": True, "version": _version_actual(),
-                    "segundos": seg, "novedades": salida,
-                    "versiones": versiones_vistas,
-                    "admin": es_admin})
+        self._json(
+            {
+                "ok": True,
+                "version": _version_actual(),
+                "segundos": seg,
+                "novedades": salida,
+                "versiones": versiones_vistas,
+                "admin": es_admin,
+            }
+        )
 
     def _api_novedades_vista(self):
         """Registra una visualización de UNA novedad para el usuario de la
@@ -13808,8 +16436,7 @@ class Manejador(SimpleHTTPRequestHandler):
         por_usuario[nid] = {"n": vistas, "t": ahora}
         datos[uid] = por_usuario
         self.novedades_vistas_guardar(datos)
-        self._json({"ok": True, "id": nid, "vistas": vistas,
-                    "contada": contada})
+        self._json({"ok": True, "id": nid, "vistas": vistas, "contada": contada})
 
     def _api_admin_novedades_ver(self):
         if not self._requiere_admin():
@@ -13821,33 +16448,52 @@ class Manejador(SimpleHTTPRequestHandler):
         for uid, mapa in (vistos or {}).items():
             for nid, marca in (mapa or {}).items():
                 try:
-                    totales[nid] = totales.get(nid, 0) + max(0, int(marca.get("n") or 0))
+                    totales[nid] = totales.get(nid, 0) + max(
+                        0, int(marca.get("n") or 0)
+                    )
                 except (TypeError, ValueError):
                     pass
         # Orden de trabajo: las activas primero y, dentro, la más nueva.
-        lista.sort(key=lambda n: (not n["activa"], n["version"], n["fecha"]),
-                   reverse=False)
+        lista.sort(
+            key=lambda n: (not n["activa"], n["version"], n["fecha"]), reverse=False
+        )
         salida = []
         for n in lista:
             # El editor trabaja con los textos CRUDOS (mapa por idioma), para
             # poder traducir sin pisar los demás idiomas.
             crudos = n.get("puntos_crudos") or []
-            salida.append({
-                "id": n["id"], "version": n["version"], "fecha": n["fecha"],
-                "titulo": n.get("titulo_crudo") if isinstance(n.get("titulo_crudo"), dict)
-                          else {"es": n.get("titulo") or ""},
-                "activa": n["activa"], "max_vistas": n["max_vistas"],
-                "total_vistas": totales.get(n["id"], 0),
-                "puntos": [
-                    {"texto": (x["texto"] if isinstance(x.get("texto"), dict)
-                               else {"es": x.get("texto") or ""}),
-                     "solo_admin": x.get("solo_admin")}
-                    for x in crudos
-                ],
-            })
-        self._json({"ok": True, "novedades": salida,
-                    "idiomas": list(self.IDIOMAS_APP),
-                    "segundos": int(config_leer().get("novedades_segundos", 10) or 10)})
+            salida.append(
+                {
+                    "id": n["id"],
+                    "version": n["version"],
+                    "fecha": n["fecha"],
+                    "titulo": n.get("titulo_crudo")
+                    if isinstance(n.get("titulo_crudo"), dict)
+                    else {"es": n.get("titulo") or ""},
+                    "activa": n["activa"],
+                    "max_vistas": n["max_vistas"],
+                    "total_vistas": totales.get(n["id"], 0),
+                    "puntos": [
+                        {
+                            "texto": (
+                                x["texto"]
+                                if isinstance(x.get("texto"), dict)
+                                else {"es": x.get("texto") or ""}
+                            ),
+                            "solo_admin": x.get("solo_admin"),
+                        }
+                        for x in crudos
+                    ],
+                }
+            )
+        self._json(
+            {
+                "ok": True,
+                "novedades": salida,
+                "idiomas": list(self.IDIOMAS_APP),
+                "segundos": int(config_leer().get("novedades_segundos", 10) or 10),
+            }
+        )
 
     def _api_admin_novedades_guardar(self):
         """Crea o modifica una novedad. Modificar NO borra el contador: se
@@ -13862,14 +16508,15 @@ class Manejador(SimpleHTTPRequestHandler):
             idioma_titulo = "es"
         titulo_entra = p.get("titulo")
         if isinstance(titulo_entra, dict):
-            titulo = str(titulo_entra.get(idioma_titulo)
-                         or titulo_entra.get("es") or "").strip()
+            titulo = str(
+                titulo_entra.get(idioma_titulo) or titulo_entra.get("es") or ""
+            ).strip()
         else:
             titulo = str(titulo_entra or "").strip()
         if not titulo:
-            self._json({"ok": False,
-                        "error": _msg("ad_titulo_vacio", self.headers)},
-                       400)
+            self._json(
+                {"ok": False, "error": _msg("ad_titulo_vacio", self.headers)}, 400
+            )
             return
         crudo_max = p.get("max_vistas")
         maxv = None
@@ -13879,18 +16526,16 @@ class Manejador(SimpleHTTPRequestHandler):
             try:
                 maxv = int(str(crudo_max).strip())
             except (TypeError, ValueError):
-                self._json({"ok": False,
-                            "error": _msg("ad_vistas", self.headers)}, 400)
+                self._json({"ok": False, "error": _msg("ad_vistas", self.headers)}, 400)
                 return
             if maxv < 1 or maxv > 1000000:
-                self._json({"ok": False,
-                            "error": _msg("ad_vistas", self.headers)}, 400)
+                self._json({"ok": False, "error": _msg("ad_vistas", self.headers)}, 400)
                 return
         fecha = str(p.get("fecha") or "").strip()[:16]
         if fecha and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", fecha):
-            self._json({"ok": False,
-                        "error": _msg("ad_fecha", self.headers)}, 400)
+            self._json({"ok": False, "error": _msg("ad_fecha", self.headers)}, 400)
             return
+
         # Dos bloques de mensajes: «para todos» y «solo administración». No
         # es un selector complejo: es la regla fija de audiencia (1.2).
         # Lo que llega es UN idioma: se fusiona con los demás, no se pisan.
@@ -13932,14 +16577,22 @@ class Manejador(SimpleHTTPRequestHandler):
             previos = []
         solo_previos = [x for x in previos if x.get("solo_admin")]
         todos_previos = [x for x in previos if not x.get("solo_admin")]
-        puntos = (_fusionar(todos_previos, _lineas(p.get("puntos") or []), False)
-                  + _fusionar(solo_previos, _lineas(p.get("puntos_admin") or []), True))
+        puntos = _fusionar(
+            todos_previos, _lineas(p.get("puntos") or []), False
+        ) + _fusionar(solo_previos, _lineas(p.get("puntos_admin") or []), True)
         if existente is None:
             # Novedad nueva: id estable y único.
             nid = "nov-%s" % secrets.token_hex(6)
-            existente = {"id": nid, "version": "", "fecha": "", "titulo": "",
-                         "puntos": [], "solo_admin": False, "activa": True,
-                         "max_vistas": 1}
+            existente = {
+                "id": nid,
+                "version": "",
+                "fecha": "",
+                "titulo": "",
+                "puntos": [],
+                "solo_admin": False,
+                "activa": True,
+                "max_vistas": 1,
+            }
             lista.append(existente)
         titulo_guardar = existente.get("titulo_crudo")
         if not isinstance(titulo_guardar, dict):
@@ -13952,23 +16605,33 @@ class Manejador(SimpleHTTPRequestHandler):
         existente["version"] = str(p.get("version") or _version_actual())[:24]
         existente["fecha"] = fecha or time.strftime("%Y-%m-%d")
         existente["puntos"] = [
-            {"texto": self._texto_idioma(x.get("texto"), "es")[:400],
-             "solo_admin": bool(x.get("solo_admin", False))}
-            for x in puntos][:24]
+            {
+                "texto": self._texto_idioma(x.get("texto"), "es")[:400],
+                "solo_admin": bool(x.get("solo_admin", False)),
+            }
+            for x in puntos
+        ][:24]
         # Guardar también la forma CRUDA (mapa por idioma): es lo que lee el
         # editor para traducir y lo que resuelve el endpoint público. Sin
         # esto, una segunda edición perdería los idiomas ya traducidos.
         existente["puntos_crudos"] = [
-            {"texto": ({k: str(v)[:400] for k, v in x["texto"].items()}
-                       if isinstance(x.get("texto"), dict)
-                       else {"es": self._texto_idioma(x.get("texto"), "es")[:400]}),
-             "solo_admin": bool(x.get("solo_admin", False))}
-            for x in puntos][:24]
+            {
+                "texto": (
+                    {k: str(v)[:400] for k, v in x["texto"].items()}
+                    if isinstance(x.get("texto"), dict)
+                    else {"es": self._texto_idioma(x.get("texto"), "es")[:400]}
+                ),
+                "solo_admin": bool(x.get("solo_admin", False)),
+            }
+            for x in puntos
+        ][:24]
         existente["solo_admin"] = bool(p.get("solo_admin"))
         existente["activa"] = True if p.get("activa") is None else bool(p.get("activa"))
-        existente["max_vistas"] = (maxv if maxv is not None
-                               else max(1, min(1000000,
-                                               int(existente.get("max_vistas") or 1))))
+        existente["max_vistas"] = (
+            maxv
+            if maxv is not None
+            else max(1, min(1000000, int(existente.get("max_vistas") or 1)))
+        )
         self.novedades_guardar(lista)
         self._json({"ok": True, "id": nid})
 
@@ -14025,21 +16688,34 @@ class Manejador(SimpleHTTPRequestHandler):
         if proto == "https" and host:
             base = config_leer().get("url_base") or ""
             if not str(base).startswith("https://"):
-                parcial_url = str(base) if str(base).startswith("http://localhost") \
+                parcial_url = (
+                    str(base)
+                    if str(base).startswith("http://localhost")
                     else CONFIG_POR_DEFECTO.get("url_base", "")
+                )
                 if "localhost" in parcial_url:
                     self._PARCIAL_URL = "https://%s" % host
         p = self._cuerpo()
-        permitido = {"ia_proveedor_defecto", "dias_prueba",
-                     "texto_prueba_caducada", "texto_ia_fallo",
-                     "pro_precio", "bizum_telefono", "politica_privacidad",
-                     # Ajustes del código de acceso Free y de la URL pública.
-                     # Sin ellos aquí no hay forma de cambiarlos desde la app:
-                     # `config_guardar()` ignora en silencio lo que no está en
-                     # `CONFIG_POR_DEFECTO`.
-                     "url_base", "free_codigo_largo", "free_codigo_minutos",
-                     "free_codigo_intentos", "free_reenvio_seg",
-                     "free_envios_hora", "novedades_segundos"}
+        permitido = {
+            "ia_proveedor_defecto",
+            "dias_prueba",
+            "texto_prueba_caducada",
+            "texto_ia_fallo",
+            "pro_precio",
+            "bizum_telefono",
+            "politica_privacidad",
+            # Ajustes del código de acceso Free y de la URL pública.
+            # Sin ellos aquí no hay forma de cambiarlos desde la app:
+            # `config_guardar()` ignora en silencio lo que no está en
+            # `CONFIG_POR_DEFECTO`.
+            "url_base",
+            "free_codigo_largo",
+            "free_codigo_minutos",
+            "free_codigo_intentos",
+            "free_reenvio_seg",
+            "free_envios_hora",
+            "novedades_segundos",
+        }
         parcial = {k: v for k, v in p.items() if k in permitido}
         if "novedades_segundos" in parcial:
             # Duración del aviso de novedades: número entero y razonable. Si
@@ -14048,12 +16724,14 @@ class Manejador(SimpleHTTPRequestHandler):
             try:
                 seg = int(str(parcial["novedades_segundos"]).strip())
             except (TypeError, ValueError):
-                self._json({"ok": False,
-                            "error": _msg("ad_seg_num", self.headers)}, 400)
+                self._json(
+                    {"ok": False, "error": _msg("ad_seg_num", self.headers)}, 400
+                )
                 return
             if seg < 3 or seg > 60:
-                self._json({"ok": False,
-                            "error": _msg("ad_seg_rango", self.headers)}, 400)
+                self._json(
+                    {"ok": False, "error": _msg("ad_seg_rango", self.headers)}, 400
+                )
                 return
             parcial["novedades_segundos"] = seg
         if "dias_prueba" in parcial:
@@ -14064,21 +16742,27 @@ class Manejador(SimpleHTTPRequestHandler):
         if "url_base" in parcial:
             base = str(parcial.get("url_base") or "").strip()
             if not base.startswith(("http://", "https://")):
-                self._json({"ok": False,
-                            "error": _msg("ad_url_base", self.headers)}, 400)
+                self._json(
+                    {"ok": False, "error": _msg("ad_url_base", self.headers)}, 400
+                )
                 return
             # Siempre con barra final: de ahí sale el redirect_uri.
             parcial["url_base"] = base if base.endswith("/") else base + "/"
-        for clave in ("free_codigo_largo", "free_codigo_minutos",
-                      "free_codigo_intentos", "free_reenvio_seg",
-                      "free_envios_hora"):
+        for clave in (
+            "free_codigo_largo",
+            "free_codigo_minutos",
+            "free_codigo_intentos",
+            "free_reenvio_seg",
+            "free_envios_hora",
+        ):
             if clave in parcial:
                 try:
                     parcial[clave] = int(parcial[clave])
                 except (TypeError, ValueError):
-                    self._json({"ok": False,
-                                "error": _msg("ad_num", self.headers)% clave},
-                               400)
+                    self._json(
+                        {"ok": False, "error": _msg("ad_num", self.headers) % clave},
+                        400,
+                    )
                     return
         if getattr(self, "_PARCIAL_URL", ""):
             parcial["url_base"] = self._PARCIAL_URL
@@ -14094,27 +16778,34 @@ class Manejador(SimpleHTTPRequestHandler):
         dias = int(config_leer().get("dias_prueba", 7) or 7)
         lista = []
         for u in usuarios_leer():
-            lista.append({
-                "id": u.get("id"), "usuario": u.get("usuario"),
-                "email": u.get("email", ""), "rol": u.get("rol"),
-                "estado": u.get("estado", "activo"),
-                # ¿Recibe avisos por correo? El administrador lo ve, con la
-                # fecha desde la que está fuera, y lo puede cambiar (por si
-                # alguien se arrepiente o lo pide por otra vía).
-                "baja_correo": bool(u.get("baja_correo")),
-                "baja_desde": _baja_correo_texto(u),
-                "historial_avisos": _historial_avisos_lineas(u),
-                "creado": u.get("creado", ""), "nota": u.get("nota", ""),
-                "pro_hasta": u.get("pro_hasta"),
-                "origen": "usuarios",
-                "metodos": ["usuario_clave"],
-                # Días de prueba restantes, como número entero redondeando hacia arriba:
-                # el primer día tiene que decir 7, no 6,99. Un decimal no le
-                # sirve de nada al administrador y parece un error.
-                "dias_restantes": (None if u.get("rol") != "free"
-                                   else int(-(-trial_restante(u, dias) //
-                                             86400 // 1))),
-            })
+            lista.append(
+                {
+                    "id": u.get("id"),
+                    "usuario": u.get("usuario"),
+                    "email": u.get("email", ""),
+                    "rol": u.get("rol"),
+                    "estado": u.get("estado", "activo"),
+                    # ¿Recibe avisos por correo? El administrador lo ve, con la
+                    # fecha desde la que está fuera, y lo puede cambiar (por si
+                    # alguien se arrepiente o lo pide por otra vía).
+                    "baja_correo": bool(u.get("baja_correo")),
+                    "baja_desde": _baja_correo_texto(u),
+                    "historial_avisos": _historial_avisos_lineas(u),
+                    "creado": u.get("creado", ""),
+                    "nota": u.get("nota", ""),
+                    "pro_hasta": u.get("pro_hasta"),
+                    "origen": "usuarios",
+                    "metodos": ["usuario_clave"],
+                    # Días de prueba restantes, como número entero redondeando hacia arriba:
+                    # el primer día tiene que decir 7, no 6,99. Un decimal no le
+                    # sirve de nada al administrador y parece un error.
+                    "dias_restantes": (
+                        None
+                        if u.get("rol") != "free"
+                        else int(-(-trial_restante(u, dias) // 86400 // 1))
+                    ),
+                }
+            )
         # Cuentas creadas por correo (prueba gratuita identificada). Viven en
         # su propio registro, pero son cuentas internas de verdad y tienen que
         # aparecer y poder gestionarse aquí: si no, el administrador no ve a
@@ -14127,30 +16818,37 @@ class Manejador(SimpleHTTPRequestHandler):
                 dias_rest = int(-(-max(0.0, caduca - ahora) // 86400 // 1))
             else:
                 dias_rest = None
-            lista.append({
-                "id": uid,
-                "usuario": _free_email_normal(fu.get("email")),
-                "email": _free_email_normal(fu.get("email")),
-                "rol": fu.get("rol", "free") or "free",
-                "estado": fu.get("estado", "activo") or "activo",
-                # Los avisos por correo también se ven aquí: estas cuentas
-                # reciben los envíos igual que las demás.
-                "baja_correo": bool(fu.get("baja_correo")),
-                "baja_desde": _baja_correo_texto(fu),
-                "historial_avisos": _historial_avisos_lineas(fu),
-                "creado": (time.strftime("%Y-%m-%d %H:%M:%S",
-                                         time.localtime(fu.get("creado_ts") or 0))
-                           if fu.get("creado_ts") else ""),
-                "nota": fu.get("nota", ""),
-                "pro_hasta": fu.get("pro_hasta_ts"),
-                "origen": "prueba_correo",
-                "metodos": _free_metodos(fu),
-                "email_verificado": bool(fu.get("email_verificado")),
-                "prueba_inicio": inicio,
-                "prueba_caduca": caduca,
-                "dias_restantes": dias_rest,
-                "ultimo_acceso": _free_ultimo_acceso(fu),
-            })
+            lista.append(
+                {
+                    "id": uid,
+                    "usuario": _free_email_normal(fu.get("email")),
+                    "email": _free_email_normal(fu.get("email")),
+                    "rol": fu.get("rol", "free") or "free",
+                    "estado": fu.get("estado", "activo") or "activo",
+                    # Los avisos por correo también se ven aquí: estas cuentas
+                    # reciben los envíos igual que las demás.
+                    "baja_correo": bool(fu.get("baja_correo")),
+                    "baja_desde": _baja_correo_texto(fu),
+                    "historial_avisos": _historial_avisos_lineas(fu),
+                    "creado": (
+                        time.strftime(
+                            "%Y-%m-%d %H:%M:%S",
+                            time.localtime(fu.get("creado_ts") or 0),
+                        )
+                        if fu.get("creado_ts")
+                        else ""
+                    ),
+                    "nota": fu.get("nota", ""),
+                    "pro_hasta": fu.get("pro_hasta_ts"),
+                    "origen": "prueba_correo",
+                    "metodos": _free_metodos(fu),
+                    "email_verificado": bool(fu.get("email_verificado")),
+                    "prueba_inicio": inicio,
+                    "prueba_caduca": caduca,
+                    "dias_restantes": dias_rest,
+                    "ultimo_acceso": _free_ultimo_acceso(fu),
+                }
+            )
         self._json({"ok": True, "usuarios": lista})
 
     def _free_codigo_admin(self, d, uid):
@@ -14173,32 +16871,47 @@ class Manejador(SimpleHTTPRequestHandler):
         """
         u = (d.get("usuarios") or {}).get(uid)
         if not u:
-            self._json({"ok": False, "error": _msg("cuenta_no_encontrada", self.headers)}, 404)
+            self._json(
+                {"ok": False, "error": _msg("cuenta_no_encontrada", self.headers)}, 404
+            )
             return
         email = _free_email_normal(u.get("email"))
         if not email:
-            self._json({"ok": False,
-                        "error": _msg("adm_sin_correo", self.headers)}, 400)
+            self._json(
+                {"ok": False, "error": _msg("adm_sin_correo", self.headers)}, 400
+            )
             return
         cfg = _free_cfg_codigo()
         # Los mismos límites que el acceso normal. Sin esto, el administrador
         # (o una petición repetida) podía fabricar correos infinitos a una
         # cuenta ajena. Se miran ANTES de emitir nada.
         reg = (d.get("codigos") or {}).get(u.get("id")) or {}
-        envios = [t for t in (reg.get("envios") or [])
-                  if time.time() - t < 3600]
-        if envios and cfg["reenvio_seg"] and \
-                time.time() - max(envios) < cfg["reenvio_seg"]:
+        envios = [t for t in (reg.get("envios") or []) if time.time() - t < 3600]
+        if (
+            envios
+            and cfg["reenvio_seg"]
+            and time.time() - max(envios) < cfg["reenvio_seg"]
+        ):
             _free_guardar(d)
-            self._json({"ok": False,
-                        "error": _msg("free_codigo_pronto", self.headers),
-                        "estado": "espera"}, 429)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("free_codigo_pronto", self.headers),
+                    "estado": "espera",
+                },
+                429,
+            )
             return
         if len(envios) >= cfg["envios_hora"]:
             _free_guardar(d)
-            self._json({"ok": False,
-                        "error": _msg("adm_codigos_pronto", self.headers),
-                        "estado": "limite"}, 429)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("adm_codigos_pronto", self.headers),
+                    "estado": "limite",
+                },
+                429,
+            )
             return
         codigo = _free_codigo_emitir(d, u, cfg)
         _free_guardar(d)
@@ -14210,17 +16923,26 @@ class Manejador(SimpleHTTPRequestHandler):
             "Escríbelo en la pantalla de entrada de SkateDS.\n"
             "Caduca en %d minutos y sólo se puede usar una vez.\n\n"
             "Si no lo esperabas, ignora este mensaje: nadie ha entrado en tu "
-            "cuenta.\n" % cfg["minutos"])
-        _free_evento(u, "admin_codigo",
-                     "código de acceso enviado por el administrador")
+            "cuenta.\n" % cfg["minutos"],
+        )
+        _free_evento(u, "admin_codigo", "código de acceso enviado por el administrador")
         if not ok_mail:
-            self._json({"ok": False,
-                        "error": _msg("adm_correo_no", self.headers)% detalle[:80]},
-                       400)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("adm_correo_no", self.headers) % detalle[:80],
+                },
+                400,
+            )
             return
-        self._json({"ok": True, "enviado_a": email,
-                    "caduca_min": cfg["minutos"],
-                    "detalle": _msg("adm_codigo_enviado", self.headers)% cfg["minutos"]})
+        self._json(
+            {
+                "ok": True,
+                "enviado_a": email,
+                "caduca_min": cfg["minutos"],
+                "detalle": _msg("adm_codigo_enviado", self.headers) % cfg["minutos"],
+            }
+        )
 
     def _free_cuenta_borrar(self, d, uid):
         """Borra una cuenta creada por correo y solo lo que es suyo.
@@ -14240,18 +16962,19 @@ class Manejador(SimpleHTTPRequestHandler):
         """
         u = (d.get("usuarios") or {}).get(uid)
         if not u:
-            self._json({"ok": False, "error": _msg("cuenta_no_encontrada", self.headers)}, 404)
+            self._json(
+                {"ok": False, "error": _msg("cuenta_no_encontrada", self.headers)}, 404
+            )
             return
         if u.get("rol") == "admin" and admins_activos(excluir=uid) <= 0:
-            self._json({"ok": False,
-                        "error": _msg("cta_borrar_admin", self.headers)},
-                        403)
+            self._json(
+                {"ok": False, "error": _msg("cta_borrar_admin", self.headers)}, 403
+            )
             return
         # 1. proyectos propios (servidor) y copia del administrador
         try:
             lista = mis_proyectos_leer()
-            quedan = [x for x in lista
-                      if str(x.get("usuario") or "") != str(uid)]
+            quedan = [x for x in lista if str(x.get("usuario") or "") != str(uid)]
             if len(quedan) != len(lista):
                 mis_proyectos_guardar(quedan)
         except Exception:
@@ -14284,12 +17007,19 @@ class Manejador(SimpleHTTPRequestHandler):
         _free_guardar(d)
         # 4. sesiones vivas
         revocadas = _revocar_sesiones_de(uid)
-        _free_evento(u, "admin_borrado",
-                     "cuenta eliminada por el administrador")
-        self._json({"ok": True, "borrado": uid,
-                    "revocadas": revocadas,
-                    "detalle": ("cuenta eliminada con sus proyectos y sesiones"
-                                if revocadas else "cuenta eliminada")})
+        _free_evento(u, "admin_borrado", "cuenta eliminada por el administrador")
+        self._json(
+            {
+                "ok": True,
+                "borrado": uid,
+                "revocadas": revocadas,
+                "detalle": (
+                    "cuenta eliminada con sus proyectos y sesiones"
+                    if revocadas
+                    else "cuenta eliminada"
+                ),
+            }
+        )
 
     def _free_cuenta_actualizar(self, d, uid, p):
         """Cambia el rol o el estado de una cuenta creada por correo.
@@ -14304,19 +17034,24 @@ class Manejador(SimpleHTTPRequestHandler):
         if rol is not None and rol not in ("free", "pro", "admin"):
             self._json({"ok": False, "error": _msg("cta_rol_mal", self.headers)}, 400)
             return
-        if p.get("estado") is not None and \
-                p.get("estado") not in ("activo", "bloqueado"):
-            self._json({"ok": False, "error": _msg("cta_estado_mal", self.headers)}, 400)
+        if p.get("estado") is not None and p.get("estado") not in (
+            "activo",
+            "bloqueado",
+        ):
+            self._json(
+                {"ok": False, "error": _msg("cta_estado_mal", self.headers)}, 400
+            )
             return
         # No dejar el sistema sin ningún administrador: bloquear al último
         # también lo deja fuera.
-        if u.get("rol") == "admin" and (
-                rol in (None, "free", "pro") or
-                p.get("estado") == "bloqueado") \
-                and admins_activos(excluir=u["id"]) <= 0:
-            self._json({"ok": False,
-                          "error": _msg("cta_ultimo_admin", self.headers)},
-                          403)
+        if (
+            u.get("rol") == "admin"
+            and (rol in (None, "free", "pro") or p.get("estado") == "bloqueado")
+            and admins_activos(excluir=u["id"]) <= 0
+        ):
+            self._json(
+                {"ok": False, "error": _msg("cta_ultimo_admin", self.headers)}, 403
+            )
             return
         antes_rol = u.get("rol", "free") or "free"
         if rol is not None:
@@ -14342,10 +17077,12 @@ class Manejador(SimpleHTTPRequestHandler):
             else:
                 _baja_correo_quitar(u)
                 _historial_avisos_anotar(u, "alta", "admin", quien)
-        _free_evento(u, "admin_cambio",
-                     "rol %s -> %s, estado %s" %
-                     (antes_rol, u.get("rol", "free"),
-                      u.get("estado", "activo")))
+        _free_evento(
+            u,
+            "admin_cambio",
+            "rol %s -> %s, estado %s"
+            % (antes_rol, u.get("rol", "free"), u.get("estado", "activo")),
+        )
         _free_guardar(d)
         revocadas = _revocar_sesiones_de(u["id"])
         salida = {
@@ -14386,8 +17123,9 @@ class Manejador(SimpleHTTPRequestHandler):
                 # La MISMA uri que se manda de verdad al proveedor, para que
                 # Administración no enseñe una dirección que no se usa.
                 "redirect": oidc_redirect_uri(prov, self.headers),
-                "origen_url": ("proxy" if self.headers.get("X-Forwarded-Host")
-                               else "config"),
+                "origen_url": (
+                    "proxy" if self.headers.get("X-Forwarded-Host") else "config"
+                ),
                 "falta": (oidc_estado_publico()[prov]["falta"]),
             }
         self._json({"ok": True, "proveedores": salida})
@@ -14420,9 +17158,13 @@ class Manejador(SimpleHTTPRequestHandler):
         d[prov] = cfg
         oidc_guardar(d)
         # El aviso de Microsoft admite sólo los tipos de cuenta definidos.
-        self._json({"ok": True,
-                    "proveedor": oidc_estado_publico()[prov],
-                    "ms_tipos": list(OIDC_MS_TIPOS)})
+        self._json(
+            {
+                "ok": True,
+                "proveedor": oidc_estado_publico()[prov],
+                "ms_tipos": list(OIDC_MS_TIPOS),
+            }
+        )
 
     def _api_admin_usuarios_crear(self):
         if not self._requiere_admin():
@@ -14438,12 +17180,18 @@ class Manejador(SimpleHTTPRequestHandler):
             self._json({"ok": False, "error": _msg("ad_rol", self.headers)}, 400)
             return
         if not nombre or len(clave) < 8:
-            self._json({"ok": False,
-                        "error": _msg("ad_usuario_clave", self.headers)}, 400)
+            self._json(
+                {"ok": False, "error": _msg("ad_usuario_clave", self.headers)}, 400
+            )
             return
         if not re.match(r"^[^@\s]*$", nombre):
-            self._json({"ok": False, "error": _msg("ad_sin_arroba", self.headers)+
-                        " (es el email)"}, 400)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("ad_sin_arroba", self.headers) + " (es el email)",
+                },
+                400,
+            )
             return
         if usuario_por_nombre(nombre):
             self._json({"ok": False, "error": _msg("ad_usuario_ya", self.headers)}, 409)
@@ -14452,11 +17200,19 @@ class Manejador(SimpleHTTPRequestHandler):
             self._json({"ok": False, "error": _msg("ad_email_ya", self.headers)}, 409)
             return
         sal = secrets.token_hex(16)
-        u = {"id": "u_" + secrets.token_hex(4), "usuario": nombre, "email": email,
-             "sal": sal, "hash": hash_clave(clave, sal), "rol": rol,
-             "estado": "activo", "creado": time.strftime("%Y-%m-%d %H:%M:%S"),
-             "creado_ts": time.time(), "nota": nota,
-             "pro_hasta": (time.time() + 365 * 86400) if rol == "pro" else None}
+        u = {
+            "id": "u_" + secrets.token_hex(4),
+            "usuario": nombre,
+            "email": email,
+            "sal": sal,
+            "hash": hash_clave(clave, sal),
+            "rol": rol,
+            "estado": "activo",
+            "creado": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "creado_ts": time.time(),
+            "nota": nota,
+            "pro_hasta": (time.time() + 365 * 86400) if rol == "pro" else None,
+        }
         lista = usuarios_leer()
         lista.append(u)
         usuarios_guardar(lista)
@@ -14485,13 +17241,14 @@ class Manejador(SimpleHTTPRequestHandler):
             self._json({"ok": False, "error": _msg("ad_usuario_no", self.headers)}, 404)
             return
         # evitar quedarse sin ningún admin (los dos registros)
-        if u.get("rol") == "admin" and (
-                p.get("rol") not in (None, "admin") or
-                p.get("estado") == "bloqueado") \
-                and admins_activos(excluir=uid) <= 0:
-            self._json({"ok": False,
-                          "error": _msg("cta_ultimo_admin", self.headers)},
-                          403)
+        if (
+            u.get("rol") == "admin"
+            and (p.get("rol") not in (None, "admin") or p.get("estado") == "bloqueado")
+            and admins_activos(excluir=uid) <= 0
+        ):
+            self._json(
+                {"ok": False, "error": _msg("cta_ultimo_admin", self.headers)}, 403
+            )
             return
         if p.get("rol") in ("admin", "pro", "free"):
             u["rol"] = p["rol"]
@@ -14504,7 +17261,9 @@ class Manejador(SimpleHTTPRequestHandler):
         if p.get("email") is not None:
             email = str(p.get("email", "")).strip().lower()
             if email and not email_libre(email):
-                self._json({"ok": False, "error": _msg("ad_email_ya", self.headers)}, 409)
+                self._json(
+                    {"ok": False, "error": _msg("ad_email_ya", self.headers)}, 409
+                )
                 return
             u["email"] = email
         if p.get("nota") is not None:
@@ -14525,8 +17284,9 @@ class Manejador(SimpleHTTPRequestHandler):
         clave = str(p.get("clave", ""))
         if clave:
             if len(clave) < 8:
-                self._json({"ok": False, "error": _msg("ad_clave_8", self.headers)},
-                           400)
+                self._json(
+                    {"ok": False, "error": _msg("ad_clave_8", self.headers)}, 400
+                )
                 return
             sal = secrets.token_hex(16)
             u["sal"], u["hash"] = sal, hash_clave(clave, sal)
@@ -14544,14 +17304,22 @@ class Manejador(SimpleHTTPRequestHandler):
         # Se devuelve siempre el mismo resumen para las cuentas de ambos
         # orígenes: la pantalla lo usa para confirmar el cambio y antes se
         # quedaba sin datos («Rol de undefined: undefined»).
-        self._json({"ok": True, "usuario": {
-            "id": u.get("id"), "usuario": u.get("usuario"),
-            "email": u.get("email", ""), "rol": u.get("rol"),
-            "estado": u.get("estado", "activo"),
-            "origen": "usuarios", "metodos": ["usuario_clave"],
-        },
-        "sesiones_cerradas": revocadas,
-        "detalle": _msg("ad_usuario_ok", self.headers)})
+        self._json(
+            {
+                "ok": True,
+                "usuario": {
+                    "id": u.get("id"),
+                    "usuario": u.get("usuario"),
+                    "email": u.get("email", ""),
+                    "rol": u.get("rol"),
+                    "estado": u.get("estado", "activo"),
+                    "origen": "usuarios",
+                    "metodos": ["usuario_clave"],
+                },
+                "sesiones_cerradas": revocadas,
+                "detalle": _msg("ad_usuario_ok", self.headers),
+            }
+        )
 
     def _api_admin_usuarios_borrar(self):
         if not self._requiere_admin():
@@ -14573,17 +17341,19 @@ class Manejador(SimpleHTTPRequestHandler):
             self._json({"ok": False, "error": _msg("ad_usuario_no", self.headers)}, 404)
             return
         if u.get("rol") == "admin" and admins_activos(excluir=uid) <= 0:
-            self._json({"ok": False,
-                          "error": _msg("cta_borrar_admin", self.headers)},
-                          403)
+            self._json(
+                {"ok": False, "error": _msg("cta_borrar_admin", self.headers)}, 403
+            )
             return
         usuarios_guardar([x for x in lista if x.get("id") != uid])
         self._json({"ok": True})
 
     # ---------- Capas editables por tipo (nomenclatura, reglas, indice) ----------
     def _ruta_capa(self, tipo, temporada=None):
-        tipos = {"nomenclatura": "nomenclatura_admin.json",
-                 "reglas": "reglas_admin.json"}
+        tipos = {
+            "nomenclatura": "nomenclatura_admin.json",
+            "reglas": "reglas_admin.json",
+        }
         if tipo in tipos:
             if not re.match(r"^[0-9]{4}$", str(temporada or "")):
                 return None
@@ -14608,8 +17378,14 @@ class Manejador(SimpleHTTPRequestHandler):
                     datos = json.load(f)
             except Exception:
                 datos = None
-        self._json({"ok": True, "tipo": p.get("tipo"), "capa": datos,
-                    "existe": datos is not None})
+        self._json(
+            {
+                "ok": True,
+                "tipo": p.get("tipo"),
+                "capa": datos,
+                "existe": datos is not None,
+            }
+        )
 
     def _api_admin_capa_guardar(self):
         if not self._requiere_admin():
@@ -14658,41 +17434,50 @@ class Manejador(SimpleHTTPRequestHandler):
             tid = str(p.get("id", "")).strip()
             nombre = str(p.get("nombre", "")).strip() or ("Temporada " + tid)
             if not re.match(r"^[0-9]{4}$", tid):
-                self._json({"ok": False,
-                            "error": _msg("temp_id_anio", self.headers)}, 400)
+                self._json(
+                    {"ok": False, "error": _msg("temp_id_anio", self.headers)}, 400
+                )
                 return
             carpeta = os.path.join(BASE, "reglamentos", tid)
             os.makedirs(carpeta, exist_ok=True)
             if not any(t.get("id") == tid for t in indice["temporadas"]):
-                indice["temporadas"].append({
-                    "id": tid, "nombre": nombre,
-                    "estado": str(p.get("estado", "datos_pendientes")),
-                    "fuente_principal": str(p.get("fuente", "")),
-                    "url": str(p.get("url", "")), "organismo": "",
-                    "fecha_consulta": time.strftime("%Y-%m-%d"),
-                    "ficheros": ["datos"], "creado_por_admin": True,
-                    "nota": "Temporada creada desde el panel de administración; "
-                            "datos pendientes de cargar."})
+                indice["temporadas"].append(
+                    {
+                        "id": tid,
+                        "nombre": nombre,
+                        "estado": str(p.get("estado", "datos_pendientes")),
+                        "fuente_principal": str(p.get("fuente", "")),
+                        "url": str(p.get("url", "")),
+                        "organismo": "",
+                        "fecha_consulta": time.strftime("%Y-%m-%d"),
+                        "ficheros": ["datos"],
+                        "creado_por_admin": True,
+                        "nota": "Temporada creada desde el panel de administración; "
+                        "datos pendientes de cargar.",
+                    }
+                )
             with open(ruta_indice, "w", encoding="utf-8") as f:
                 json.dump(indice, f, ensure_ascii=False, indent=1)
             js = os.path.join(carpeta, "datos.js")
             if not os.path.isfile(js):
-                linea = ("/* Temporada %s - datos iniciales (creado por el admin). */\n"
-                         "(function () {\n  var m = MDS.regl.base(\"%s\");\n"
-                         "  m.meta = { temporada: \"%s\", estado: \"pendiente\" };\n"
-                         "  MDS.regl.pendiente(\"%s\",\n"
-                         "    \"Pendiente de cargar los datos de esta temporada.\");\n"
-                         "})();\n" % (tid, tid, tid, tid))
+                linea = (
+                    "/* Temporada %s - datos iniciales (creado por el admin). */\n"
+                    '(function () {\n  var m = MDS.regl.base("%s");\n'
+                    '  m.meta = { temporada: "%s", estado: "pendiente" };\n'
+                    '  MDS.regl.pendiente("%s",\n'
+                    '    "Pendiente de cargar los datos de esta temporada.");\n'
+                    "})();\n" % (tid, tid, tid, tid)
+                )
                 with open(js, "w", encoding="utf-8") as f:
                     f.write(linea)
-            self._json({"ok": True, "id": tid,
-                        "carpeta": "reglamentos/" + tid})
+            self._json({"ok": True, "id": tid, "carpeta": "reglamentos/" + tid})
             return
 
         if accion == "borrar":
             tid = str(p.get("id", ""))
-            indice["temporadas"] = [t for t in indice["temporadas"]
-                                    if t.get("id") != tid]
+            indice["temporadas"] = [
+                t for t in indice["temporadas"] if t.get("id") != tid
+            ]
             with open(ruta_indice, "w", encoding="utf-8") as f:
                 json.dump(indice, f, ensure_ascii=False, indent=1)
             self._json({"ok": True})
@@ -14767,31 +17552,57 @@ class Manejador(SimpleHTTPRequestHandler):
             lista = mis_proyectos_de(quien)
             # Solo metadatos: la lista no tiene por qué arrastrar el proyecto
             # entero, que puede ser de varios megabytes.
-            self._json({"ok": True, "total": len(lista),
-                        "proyectos": [{
-                            "id": x.get("id"), "nombre": x.get("nombre"),
+            self._json(
+                {
+                    "ok": True,
+                    "total": len(lista),
+                    "proyectos": [
+                        {
+                            "id": x.get("id"),
+                            "nombre": x.get("nombre"),
                             "temporada": (x.get("programa") or {}).get("temporada"),
                             "marco": (x.get("programa") or {}).get("marco"),
                             "modificado": x.get("modificado"),
                             "bytes": x.get("bytes"),
-                            "n_temas": len(((x.get("proyecto") or {})
-                                            .get("musica", {}) or {}).get("temas") or [])
-                        } for x in lista]})
+                            "n_temas": len(
+                                ((x.get("proyecto") or {}).get("musica", {}) or {}).get(
+                                    "temas"
+                                )
+                                or []
+                            ),
+                        }
+                        for x in lista
+                    ],
+                }
+            )
             return
 
         if metodo == "SAVE":
             datos = p.get("proyecto")
             if not isinstance(datos, dict) or not datos.get("nombre"):
-                self._json({"ok": False, "error": _msg("proy_no_valido", self.headers)}, 400)
+                self._json(
+                    {"ok": False, "error": _msg("proy_no_valido", self.headers)}, 400
+                )
                 return
             pid = str(datos.get("id") or "").strip()
             if not pid:
-                self._json({"ok": False, "error": _msg("proy_necesita_id", self.headers)}, 400)
+                self._json(
+                    {"ok": False, "error": _msg("proy_necesita_id", self.headers)}, 400
+                )
                 return
             crudo = json.dumps(datos, ensure_ascii=False).encode("utf-8")
             if len(crudo) > MAX_PROYECTO:
-                self._json({"ok": False,
-                            "error": _msg("proy_tamano_max", self.headers, MAX_PROYECTO // (1024 * 1024))}, 413)
+                self._json(
+                    {
+                        "ok": False,
+                        "error": _msg(
+                            "proy_tamano_max",
+                            self.headers,
+                            MAX_PROYECTO // (1024 * 1024),
+                        ),
+                    },
+                    413,
+                )
                 return
             ahora = time.strftime("%Y-%m-%d %H:%M:%S")
             mios = mis_proyectos_de(quien)
@@ -14800,40 +17611,66 @@ class Manejador(SimpleHTTPRequestHandler):
                 # Al tope se avisa y NO se borra nada por la braza: que el
                 # usuario decida. Perder un proyecto sin avisar es peor que
                 # negarse a guardar uno nuevo.
-                self._json({"ok": False,
-                            "error": _msg("proy_limite_guardados", self.headers)% MAX_MIS_PROYECTOS}, 409)
+                self._json(
+                    {
+                        "ok": False,
+                        "error": _msg("proy_limite_guardados", self.headers)
+                        % MAX_MIS_PROYECTOS,
+                    },
+                    409,
+                )
                 return
-            entrada = {"usuario": quien, "id": pid,
-                       "nombre": datos.get("nombre"),
-                       "programa": datos.get("programa", {}),
-                       "modificado": ahora,
-                       "creado": (previo or {}).get("creado") or ahora,
-                       "bytes": len(crudo),
-                       "proyecto": datos}
+            entrada = {
+                "usuario": quien,
+                "id": pid,
+                "nombre": datos.get("nombre"),
+                "programa": datos.get("programa", {}),
+                "modificado": ahora,
+                "creado": (previo or {}).get("creado") or ahora,
+                "bytes": len(crudo),
+                "proyecto": datos,
+            }
             # OJO: se relee la lista COMPLETA y se quita solo la entrada que se
             # sustituye. La primera versión guardaba la lista de UN usuario
             # sobre el fichero entero, así que guardar el proyecto de Bea
             # **borraba los de Ana**: pérdida de datos de otra persona, en
             # silencio. Lo cazaron las pruebas al escribir de verdad.
-            todos = [x for x in mis_proyectos_leer()
-                     if not (x.get("usuario") == quien and x.get("id") == pid)]
+            todos = [
+                x
+                for x in mis_proyectos_leer()
+                if not (x.get("usuario") == quien and x.get("id") == pid)
+            ]
             todos.append(entrada)
             mis_proyectos_guardar(todos)
-            self._json({"ok": True, "id": pid, "bytes": len(crudo),
-                        "modificado": ahora,
-                        "sustituye": bool(previo),
-                        "total": len(mis_proyectos_de(quien))})
+            self._json(
+                {
+                    "ok": True,
+                    "id": pid,
+                    "bytes": len(crudo),
+                    "modificado": ahora,
+                    "sustituye": bool(previo),
+                    "total": len(mis_proyectos_de(quien)),
+                }
+            )
             return
 
         if metodo == "LOAD":
             pid = str(p.get("id") or "").strip()
-            encontrado = next((x for x in mis_proyectos_de(quien)
-                               if str(x.get("id")) == pid), None)
+            encontrado = next(
+                (x for x in mis_proyectos_de(quien) if str(x.get("id")) == pid), None
+            )
             if not encontrado:
-                self._json({"ok": False, "error": _msg("proy_no_existe", self.headers)}, 404)
+                self._json(
+                    {"ok": False, "error": _msg("proy_no_existe", self.headers)}, 404
+                )
                 return
-            self._json({"ok": True, "proyecto": encontrado.get("proyecto"),
-                        "modificado": encontrado.get("modificado")})
+            self._json(
+                {
+                    "ok": True,
+                    "proyecto": encontrado.get("proyecto"),
+                    "modificado": encontrado.get("modificado"),
+                }
+            )
             return
 
         if metodo == "DELETE":
@@ -14842,10 +17679,15 @@ class Manejador(SimpleHTTPRequestHandler):
             # fichero con lo que queda de todos. Guardar solo la lista del
             # usuario se llevaría por delante los proyectos de los demás.
             todos = mis_proyectos_leer()
-            quedan = [x for x in todos
-                      if not (x.get("usuario") == quien and str(x.get("id")) == pid)]
+            quedan = [
+                x
+                for x in todos
+                if not (x.get("usuario") == quien and str(x.get("id")) == pid)
+            ]
             if len(quedan) == len(todos):
-                self._json({"ok": False, "error": _msg("proy_no_existe", self.headers)}, 404)
+                self._json(
+                    {"ok": False, "error": _msg("proy_no_existe", self.headers)}, 404
+                )
                 return
             mis_proyectos_guardar(quedan)
             # «Borrar copia» borra la copia COMPLETA: el JSON del proyecto y
@@ -14853,12 +17695,16 @@ class Manejador(SimpleHTTPRequestHandler):
             # nadie pueda borrarlo, porque LIST/DELETE de audio exigen que el
             # proyecto siga existiendo. El audio de ESTE equipo no se toca.
             borrados_audio = _audio_nube_borrar_proyecto(quien, pid)
-            self._json({"ok": True, "quedan": len(mis_proyectos_de(quien)),
-                        "audios_borrados": borrados_audio})
+            self._json(
+                {
+                    "ok": True,
+                    "quedan": len(mis_proyectos_de(quien)),
+                    "audios_borrados": borrados_audio,
+                }
+            )
             return
 
-        self._json({"ok": False,
-                    "error": _msg("proy_operacion", self.headers)}, 400)
+        self._json({"ok": False, "error": _msg("proy_operacion", self.headers)}, 400)
 
     # ---------- Audio de proyectos asociado a cuenta (recuperación real) ----------
     def _audio_nube_dato_valido(self, valor, largo=120):
@@ -14877,60 +17723,72 @@ class Manejador(SimpleHTTPRequestHandler):
         except (TypeError, ValueError):
             largo = 0
         if largo <= 0:
-            self._json({"ok": False,
-                        "error": _msg("computo_sin_cuerpo", self.headers)}, 400)
+            self._json(
+                {"ok": False, "error": _msg("computo_sin_cuerpo", self.headers)}, 400
+            )
             return
         if largo > MAX_AUDIO_NUBE:
-            self._json({"ok": False,
-                        "error": _msg("computo_grande", self.headers, MAX_AUDIO_NUBE // (1024 * 1024))}, 413)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg(
+                        "computo_grande", self.headers, MAX_AUDIO_NUBE // (1024 * 1024)
+                    ),
+                },
+                413,
+            )
             return
 
         proyecto = self._audio_nube_dato_valido(self.headers.get("X-Proyecto"))
         audio = self._audio_nube_dato_valido(self.headers.get("X-Audio"))
         nombre = urllib.parse.unquote(self.headers.get("X-Nombre") or "")[:200]
-        tipo = (self.headers.get("X-Tipo") or
-                self.headers.get("Content-Type") or "").strip()[:80]
+        tipo = (
+            self.headers.get("X-Tipo") or self.headers.get("Content-Type") or ""
+        ).strip()[:80]
         sha = str(self.headers.get("X-SHA256") or "").strip().lower()
         if not proyecto or not audio:
-            self._json({"ok": False,
-                        "error": _msg("aud_proy_audio_obl", self.headers)}, 400)
+            self._json(
+                {"ok": False, "error": _msg("aud_proy_audio_obl", self.headers)}, 400
+            )
             return
         if len(sha) != 64 or any(c not in "0123456789abcdef" for c in sha):
-            self._json({"ok": False,
-                        "error": _msg("aud_sha", self.headers)}, 400)
+            self._json({"ok": False, "error": _msg("aud_sha", self.headers)}, 400)
             return
         if not _audio_nube_tipo_ok(tipo):
             self._json({"ok": False, "error": _msg("aud_formato", self.headers)}, 415)
             return
-        if not any(str(x.get("id") or "") == proyecto
-                   for x in mis_proyectos_de(quien)):
-            self._json({"ok": False,
-                        "error": _msg("aud_no_tuyo", self.headers)}, 403)
+        if not any(str(x.get("id") or "") == proyecto for x in mis_proyectos_de(quien)):
+            self._json({"ok": False, "error": _msg("aud_no_tuyo", self.headers)}, 403)
             return
 
         try:
             datos = self.rfile.read(largo)
         except Exception:
-            self._json({"ok": False,
-                        "error": _msg("aud_no_leer", self.headers)}, 400)
+            self._json({"ok": False, "error": _msg("aud_no_leer", self.headers)}, 400)
             return
         if len(datos) != largo:
-            self._json({"ok": False,
-                        "error": _msg("aud_incompleto", self.headers)}, 400)
+            self._json(
+                {"ok": False, "error": _msg("aud_incompleto", self.headers)}, 400
+            )
             return
         if hashlib.sha256(datos).hexdigest() != sha:
-            self._json({"ok": False,
-                        "error": _msg("aud_firma", self.headers)}, 400)
+            self._json({"ok": False, "error": _msg("aud_firma", self.headers)}, 400)
             return
 
         d = _audio_nube_leer()
         audios = d["usuarios"].setdefault(quien, {}).setdefault("audios", {})
-        previo = next((m for k, m in audios.items()
-                       if m.get("proyecto") == proyecto and
-                       m.get("audio") == audio), None)
+        previo = next(
+            (
+                m
+                for k, m in audios.items()
+                if m.get("proyecto") == proyecto and m.get("audio") == audio
+            ),
+            None,
+        )
         if previo and previo.get("sha256") == sha:
-            self._json({"ok": True, "duplicado": True,
-                        "audio": _audio_nube_publicar(previo)})
+            self._json(
+                {"ok": True, "duplicado": True, "audio": _audio_nube_publicar(previo)}
+            )
             return
 
         file_id = (previo or {}).get("id") or secrets.token_hex(16)
@@ -14950,16 +17808,22 @@ class Manejador(SimpleHTTPRequestHandler):
                     os.remove(ruta_tmp)
             except OSError:
                 pass
-            self._json({"ok": False,
-                        "error": _msg("aud_no_guardar", self.headers)}, 500)
+            self._json(
+                {"ok": False, "error": _msg("aud_no_guardar", self.headers)}, 500
+            )
             return
 
         viejo_id = previo.get("id") if previo else None
-        meta = {"id": file_id, "proyecto": proyecto, "audio": audio,
-                "nombre": nombre or ("audio-" + audio),
-                "tipo": tipo or "application/octet-stream",
-                "bytes": len(datos), "sha256": sha,
-                "subido": time.strftime("%Y-%m-%d %H:%M:%S")}
+        meta = {
+            "id": file_id,
+            "proyecto": proyecto,
+            "audio": audio,
+            "nombre": nombre or ("audio-" + audio),
+            "tipo": tipo or "application/octet-stream",
+            "bytes": len(datos),
+            "sha256": sha,
+            "subido": time.strftime("%Y-%m-%d %H:%M:%S"),
+        }
         audios[file_id] = meta
         _audio_nube_guardar(d)
         if viejo_id and viejo_id != file_id:
@@ -14967,24 +17831,28 @@ class Manejador(SimpleHTTPRequestHandler):
                 os.remove(_audio_nube_ruta(viejo_id))
             except OSError:
                 pass
-        self._json({"ok": True, "duplicado": False,
-                    "audio": _audio_nube_publicar(meta)})
+        self._json(
+            {"ok": True, "duplicado": False, "audio": _audio_nube_publicar(meta)}
+        )
 
     def _api_audio_listar(self, quien):
         p = self._cuerpo()
         proyecto = self._audio_nube_dato_valido(p.get("proyecto"))
         if not proyecto:
-            self._json({"ok": False, "error": _msg("aud_proy_oblig", self.headers)}, 400)
+            self._json(
+                {"ok": False, "error": _msg("aud_proy_oblig", self.headers)}, 400
+            )
             return
-        if not any(str(x.get("id") or "") == proyecto
-                   for x in mis_proyectos_de(quien)):
-            self._json({"ok": False,
-                        "error": _msg("aud_no_tuyo", self.headers)}, 403)
+        if not any(str(x.get("id") or "") == proyecto for x in mis_proyectos_de(quien)):
+            self._json({"ok": False, "error": _msg("aud_no_tuyo", self.headers)}, 403)
             return
         d = _audio_nube_leer()
         audios = d["usuarios"].get(quien, {}).get("audios", {})
-        salida = [_audio_nube_publicar(m) for k, m in audios.items()
-                  if m.get("proyecto") == proyecto]
+        salida = [
+            _audio_nube_publicar(m)
+            for k, m in audios.items()
+            if m.get("proyecto") == proyecto
+        ]
         self._json({"ok": True, "total": len(salida), "audios": salida})
 
     def _api_audio_borrar(self, quien):
@@ -14997,13 +17865,12 @@ class Manejador(SimpleHTTPRequestHandler):
             ids = [p.get("audio")]
         ids = [str(x or "") for x in ids if x]
         if not proyecto or not ids:
-            self._json({"ok": False,
-                        "error": _msg("aud_proy_audio2", self.headers)}, 400)
+            self._json(
+                {"ok": False, "error": _msg("aud_proy_audio2", self.headers)}, 400
+            )
             return
-        if not any(str(x.get("id") or "") == proyecto
-                   for x in mis_proyectos_de(quien)):
-            self._json({"ok": False,
-                        "error": _msg("aud_no_tuyo", self.headers)}, 403)
+        if not any(str(x.get("id") or "") == proyecto for x in mis_proyectos_de(quien)):
+            self._json({"ok": False, "error": _msg("aud_no_tuyo", self.headers)}, 403)
             return
         d = _audio_nube_leer()
         audios = d["usuarios"].get(quien, {}).get("audios", {})
@@ -15012,8 +17879,10 @@ class Manejador(SimpleHTTPRequestHandler):
             m = audios[fid]
             if m.get("proyecto") != proyecto:
                 continue
-            if str(m.get("id") or "") not in ids and \
-               str(m.get("audio") or "") not in ids:
+            if (
+                str(m.get("id") or "") not in ids
+                and str(m.get("audio") or "") not in ids
+            ):
                 continue
             try:
                 os.remove(_audio_nube_ruta(fid))
@@ -15022,8 +17891,7 @@ class Manejador(SimpleHTTPRequestHandler):
             del audios[fid]
             borrados.append(m.get("audio"))
         _audio_nube_guardar(d)
-        self._json({"ok": True, "borrados": borrados,
-                    "quedan": len(audios)})
+        self._json({"ok": True, "borrados": borrados, "quedan": len(audios)})
 
     def _api_audio_get(self):
         ses = self._sesion_actual()
@@ -15033,19 +17901,22 @@ class Manejador(SimpleHTTPRequestHandler):
         quien = ses.get("usuario") or "anónimo"
         q = urllib.parse.urlparse(self.path).query
         params = urllib.parse.parse_qs(q)
-        proyecto = self._audio_nube_dato_valido(
-            (params.get("proyecto") or [""])[0])
-        audio = self._audio_nube_dato_valido(
-            (params.get("audio") or [""])[0])
+        proyecto = self._audio_nube_dato_valido((params.get("proyecto") or [""])[0])
+        audio = self._audio_nube_dato_valido((params.get("audio") or [""])[0])
         if not proyecto or not audio:
-            self._json({"ok": False,
-                        "error": _msg("aud_proy_audio_obl", self.headers)}, 400)
+            self._json(
+                {"ok": False, "error": _msg("aud_proy_audio_obl", self.headers)}, 400
+            )
             return
         d = _audio_nube_leer()
-        meta = next((m for k, m in
-                     d["usuarios"].get(quien, {}).get("audios", {}).items()
-                     if m.get("proyecto") == proyecto and
-                     m.get("audio") == audio), None)
+        meta = next(
+            (
+                m
+                for k, m in d["usuarios"].get(quien, {}).get("audios", {}).items()
+                if m.get("proyecto") == proyecto and m.get("audio") == audio
+            ),
+            None,
+        )
         if not meta:
             self._json({"ok": False, "error": _msg("aud_no_existe", self.headers)}, 404)
             return
@@ -15053,17 +17924,14 @@ class Manejador(SimpleHTTPRequestHandler):
         try:
             n = os.path.getsize(ruta)
         except OSError:
-            self._json({"ok": False,
-                        "error": _msg("aud_no_disp", self.headers)}, 404)
+            self._json({"ok": False, "error": _msg("aud_no_disp", self.headers)}, 404)
             return
         self.send_response(200)
-        self.send_header("Content-Type", meta.get("tipo") or
-                         "application/octet-stream")
+        self.send_header("Content-Type", meta.get("tipo") or "application/octet-stream")
         self.send_header("Content-Length", str(n))
         self.send_header("X-Audio-SHA256", meta.get("sha256", ""))
         self.send_header("X-Audio-Bytes", str(n))
-        self.send_header("X-Audio-Nombre",
-                         urllib.parse.quote(meta.get("nombre") or ""))
+        self.send_header("X-Audio-Nombre", urllib.parse.quote(meta.get("nombre") or ""))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         try:
@@ -15107,28 +17975,38 @@ class Manejador(SimpleHTTPRequestHandler):
         if not self._sesion_actual():
             self._json({"ok": False, "error": _msg("sin_sesion", self.headers)}, 401)
             return
-        ct = (self.headers.get("Content-Type") or "") \
-            .split(";")[0].strip().lower()
-        if ct not in ("audio/wav", "audio/x-wav", "audio/wave",
-                      "application/octet-stream"):
-            self._json({"ok": False,
-                        "error": _msg("computo_wav", self.headers)}, 415)
+        ct = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        if ct not in (
+            "audio/wav",
+            "audio/x-wav",
+            "audio/wave",
+            "application/octet-stream",
+        ):
+            self._json({"ok": False, "error": _msg("computo_wav", self.headers)}, 415)
             return
         try:
             largo = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             largo = 0
         if largo <= 0:
-            self._json({"ok": False,
-                        "error": _msg("computo_sin_audio", self.headers)}, 400)
+            self._json(
+                {"ok": False, "error": _msg("computo_sin_audio", self.headers)}, 400
+            )
             return
         if largo > MAX_AUDIO:
             # Sin leer ni un byte: un cuerpo de gigabytes no llega a la memoria.
-            self._json({"ok": False,
-                        "error": _msg("computo_grande", self.headers, MAX_AUDIO // (1024 * 1024))}, 413)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg(
+                        "computo_grande", self.headers, MAX_AUDIO // (1024 * 1024)
+                    ),
+                },
+                413,
+            )
             return
         wav = self.rfile.read(largo)
-        codigo, respuesta = computo_analizar(wav)
+        codigo, respuesta = computo_analizar(wav, cabeceras=self.headers)
         self._json(respuesta, codigo)
 
     def _api_proyecto_subir(self):
@@ -15139,30 +18017,42 @@ class Manejador(SimpleHTTPRequestHandler):
             return
         p = self._cuerpo()
         if not p.get("consentimiento"):
-            self._json({"ok": False,
-                        "error": _msg("subir_sin_consentimiento", self.headers)}, 403)
+            self._json(
+                {"ok": False, "error": _msg("subir_sin_consentimiento", self.headers)},
+                403,
+            )
             return
         datos = p.get("proyecto")
         if not isinstance(datos, dict) or not datos.get("nombre"):
-            self._json({"ok": False, "error": _msg("proy_no_valido", self.headers)}, 400)
+            self._json(
+                {"ok": False, "error": _msg("proy_no_valido", self.headers)}, 400
+            )
             return
         crudo = json.dumps(datos, ensure_ascii=False)
         if len(crudo.encode("utf-8")) > MAX_PROYECTO:
-            self._json({"ok": False, "error": _msg("subir_proyecto_grande", self.headers)}, 413)
+            self._json(
+                {"ok": False, "error": _msg("subir_proyecto_grande", self.headers)}, 413
+            )
             return
         quien = ses.get("usuario") or "anónimo"
         lista = self._proyectos_leer()
-        lista = [x for x in lista
-                 if not (x.get("usuario") == quien and
-                         x.get("proyecto_id") == datos.get("id"))]
-        lista.append({
-            "usuario": quien,
-            "proyecto_id": datos.get("id"),
-            "nombre": datos.get("nombre"),
-            "programa": datos.get("programa", {}),
-            "fecha": time.strftime("%Y-%m-%d %H:%M:%S"),
-            "proyecto": datos,
-        })
+        lista = [
+            x
+            for x in lista
+            if not (
+                x.get("usuario") == quien and x.get("proyecto_id") == datos.get("id")
+            )
+        ]
+        lista.append(
+            {
+                "usuario": quien,
+                "proyecto_id": datos.get("id"),
+                "nombre": datos.get("nombre"),
+                "programa": datos.get("programa", {}),
+                "fecha": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "proyecto": datos,
+            }
+        )
         self._proyectos_guardar(lista)
         self._json({"ok": True, "total": len(lista)})
 
@@ -15176,9 +18066,13 @@ class Manejador(SimpleHTTPRequestHandler):
         if accion == "borrar":
             pid = str(p.get("proyecto_id", ""))
             who = str(p.get("usuario", ""))
-            self._proyectos_guardar([x for x in lista
-                                     if not (x.get("proyecto_id") == pid and
-                                             x.get("usuario") == who)])
+            self._proyectos_guardar(
+                [
+                    x
+                    for x in lista
+                    if not (x.get("proyecto_id") == pid and x.get("usuario") == who)
+                ]
+            )
             self._json({"ok": True})
             return
         if accion == "borrar_todo":
@@ -15216,12 +18110,23 @@ class Manejador(SimpleHTTPRequestHandler):
         try:
             base = self._leer_reglamentos_js(t)
         except Exception as e:
-            self._json({"ok": False,
-                        "error": _msg("ad_regl_no_leer", self.headers, t, type(e).__name__)},
-                       500)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("ad_regl_no_leer", self.headers, t, type(e).__name__),
+                },
+                500,
+            )
             return
-        self._json({"ok": True, "temporada": t, "capa": capa, "base": base,
-                    "avisos": base.get("avisos", [])})
+        self._json(
+            {
+                "ok": True,
+                "temporada": t,
+                "capa": capa,
+                "base": base,
+                "avisos": base.get("avisos", []),
+            }
+        )
 
     def _leer_reglamentos_js(self, temporada):
         """Extrae modalidades/programas/duraciones de los ficheros .js.
@@ -15257,8 +18162,9 @@ class Manejador(SimpleHTTPRequestHandler):
         for nombre in nombres:
             if not nombre.endswith(".js") or nombre == "admin.js":
                 continue
-            if nombre.endswith((".tmp", ".part", "~", ".swp", ".bak")) or \
-                    nombre.startswith(".#"):
+            if nombre.endswith(
+                (".tmp", ".part", "~", ".swp", ".bak")
+            ) or nombre.startswith(".#"):
                 # Restos de una escritura en curso o de un editor: no son
                 # reglamentos y no deben interpretarse a medias.
                 continue
@@ -15270,7 +18176,8 @@ class Manejador(SimpleHTTPRequestHandler):
             except OSError as e:
                 # Permisos, o el fichero se está reemplazando en ese instante.
                 salida["avisos"].append(
-                    "no se pudo leer %s (%s); se usa el resto" % (nombre, e))
+                    "no se pudo leer %s (%s); se usa el resto" % (nombre, e)
+                )
                 continue
             try:
                 txt = bruto.decode("utf-8")
@@ -15281,11 +18188,13 @@ class Manejador(SimpleHTTPRequestHandler):
                     txt = bruto.decode("latin-1")
                     salida["avisos"].append(
                         "%s no está en UTF-8; se leyó como latin-1 "
-                        "(conviene guardarlo en UTF-8)" % nombre)
+                        "(conviene guardarlo en UTF-8)" % nombre
+                    )
                 except UnicodeDecodeError:
                     txt = bruto.decode("utf-8", "replace")
                     salida["avisos"].append(
-                        "%s no se pudo descifrar; se omitió" % nombre)
+                        "%s no se pudo descifrar; se omitió" % nombre
+                    )
                     continue
             leidos += 1
             mod = re.search(r"m\.modalidades\.([A-Za-z_]+)\s*=", txt)
@@ -15293,19 +18202,23 @@ class Manejador(SimpleHTTPRequestHandler):
                 continue
             mid = mod.group(1)
             # bloques por programa: se corta el texto en cada marcador
-            marcas = list(re.finditer(
-                r"(corto|largo|style_dance|free_dance|unico)\s*:\s*\{", txt))
+            marcas = list(
+                re.finditer(r"(corto|largo|style_dance|free_dance|unico)\s*:\s*\{", txt)
+            )
             progs = {}
             for i, pm in enumerate(marcas):
                 pid = pm.group(1)
                 fin = marcas[i + 1].start() if i + 1 < len(marcas) else len(txt)
-                bloque = txt[pm.end():fin]
+                bloque = txt[pm.end() : fin]
                 cats = {}
                 for cm in re.finditer(
-                        r'"([A-Za-zÁÉÍÓÚáéíóúñÑ ]{3,20})"\s*:\s*d\((\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\)',
-                        bloque):
-                    cats[cm.group(1).strip()] = {"objetivo_s": float(cm.group(2)),
-                                                 "tolerancia_s": float(cm.group(3))}
+                    r'"([A-Za-zÁÉÍÓÚáéíóúñÑ ]{3,20})"\s*:\s*d\((\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\)',
+                    bloque,
+                ):
+                    cats[cm.group(1).strip()] = {
+                        "objetivo_s": float(cm.group(2)),
+                        "tolerancia_s": float(cm.group(3)),
+                    }
                 if cats:
                     progs[pid] = cats
             salida["modalidades"][mid] = progs
@@ -15313,8 +18226,8 @@ class Manejador(SimpleHTTPRequestHandler):
             # Ninguno de los ficheros se pudo interpretar. Se dice claro: un
             # panel vacío y sin explicación parecería «aquí no hay reglas».
             salida["avisos"].append(
-                "ningún fichero de reglamentos de %s se pudo interpretar"
-                % temporada)
+                "ningún fichero de reglamentos de %s se pudo interpretar" % temporada
+            )
         return salida
 
     def _api_admin_reglamentos_guardar(self):
@@ -15348,8 +18261,15 @@ class Manejador(SimpleHTTPRequestHandler):
                             try:
                                 v[k] = float(v[k])
                             except (TypeError, ValueError):
-                                self._json({"ok": False,
-                                            "error": _msg("ad_duracion", self.headers, mid, pid, cat)}, 400)
+                                self._json(
+                                    {
+                                        "ok": False,
+                                        "error": _msg(
+                                            "ad_duracion", self.headers, mid, pid, cat
+                                        ),
+                                    },
+                                    400,
+                                )
                                 return
         os.makedirs(os.path.dirname(ruta), exist_ok=True)
         tmp = ruta + ".tmp"
@@ -15367,16 +18287,23 @@ class Manejador(SimpleHTTPRequestHandler):
         if not cfg:
             self._json({"ok": True, "configurado": False})
             return
-        self._json({"ok": True, "configurado": True,
-                    "host": cfg.get("host", ""), "port": cfg.get("port", 465),
-                    "user": cfg.get("user", ""), "from": cfg.get("from", ""),
-                    # Qué variante se va a usar (la UI lo enseña: adivinar y
-                    # fallar es lo que hacía imposible diagnosticar esto).
-                    "modo": smtp_modo(cfg),
-                    "modo_guardado": cfg.get("modo", ""),
-                    "verificado": bool(cfg.get("verificado")),
-                    "verificado_en": cfg.get("verificado_en") or "",
-                    "verificado_error": cfg.get("verificado_error", "")})
+        self._json(
+            {
+                "ok": True,
+                "configurado": True,
+                "host": cfg.get("host", ""),
+                "port": cfg.get("port", 465),
+                "user": cfg.get("user", ""),
+                "from": cfg.get("from", ""),
+                # Qué variante se va a usar (la UI lo enseña: adivinar y
+                # fallar es lo que hacía imposible diagnosticar esto).
+                "modo": smtp_modo(cfg),
+                "modo_guardado": cfg.get("modo", ""),
+                "verificado": bool(cfg.get("verificado")),
+                "verificado_en": cfg.get("verificado_en") or "",
+                "verificado_error": cfg.get("verificado_error", ""),
+            }
+        )
 
     def _api_admin_correo_plantillas(self):
         """Las plantillas de correo y el remitente, para el cuadro.
@@ -15397,12 +18324,16 @@ class Manejador(SimpleHTTPRequestHandler):
         plantas = {}
         for tipo in PLANTILLAS_CORREO:
             plantas[tipo] = plantilla_correo(tipo, idioma)
-        self._json({"ok": True,
-                    "plantillas": plantas,
-                    "idioma": idioma,
-                    "idiomas": list(IDIOMAS_CORREO),
-                    "remitente": correo_remitente_visible(cfg),
-                    "configurado": bool(cfg)})
+        self._json(
+            {
+                "ok": True,
+                "plantillas": plantas,
+                "idioma": idioma,
+                "idiomas": list(IDIOMAS_CORREO),
+                "remitente": correo_remitente_visible(cfg),
+                "configurado": bool(cfg),
+            }
+        )
 
     def _api_admin_correo_previa(self):
         """Vista previa del correo: exactamente lo que va a recibir el
@@ -15428,12 +18359,13 @@ class Manejador(SimpleHTTPRequestHandler):
         texto = str(p.get("texto") or "")
         tipo = str(p.get("tipo") or "").strip()
         if not texto.strip():
-            self._json({"ok": False, "error": _msg("ad_escribe_antes", self.headers)}, 400)
+            self._json(
+                {"ok": False, "error": _msg("ad_escribe_antes", self.headers)}, 400
+            )
             return
         # El nombre se sustituye por uno de ejemplo: es una previsualización,
         # no un envío, y así se ve cómo queda el saludo real.
-        texto = texto.replace("[Nombre del usuario]",
-                              TEXTO_PREVIA_NOMBRE)
+        texto = texto.replace("[Nombre del usuario]", TEXTO_PREVIA_NOMBRE)
         base = url_publica(self.headers)
         pie = PIE_BAJA.get(idioma) or PIE_BAJA["es"]
         # El enlace de baja de la vista previa es genérico a propósito: no se
@@ -15443,14 +18375,21 @@ class Manejador(SimpleHTTPRequestHandler):
         texto_final = texto + pie + enlace + "\n"
         boton = None
         if tipo == "novedades":
-            boton = {"texto": BOTON_NOVEDADES.get(idioma) or
-                             BOTON_NOVEDADES["es"],
-                     "url": base}
-        html = correo_html(titular, texto_final,
-                           base + "/img/icono-64.png", idioma, boton=boton)
-        self._json({"ok": True, "html": html,
-                    "asunto": str(p.get("asunto") or ""),
-                    "destinos": p.get("destinos")})
+            boton = {
+                "texto": BOTON_NOVEDADES.get(idioma) or BOTON_NOVEDADES["es"],
+                "url": base,
+            }
+        html = correo_html(
+            titular, texto_final, base + "/img/icono-64.png", idioma, boton=boton
+        )
+        self._json(
+            {
+                "ok": True,
+                "html": html,
+                "asunto": str(p.get("asunto") or ""),
+                "destinos": p.get("destinos"),
+            }
+        )
 
     def _api_admin_correo_masivo(self):
         """Envía un correo a un usuario, a varios o a todos, EN COPIA OCULTA.
@@ -15487,7 +18426,8 @@ class Manejador(SimpleHTTPRequestHandler):
             tipo = ""
             for t, pl in PLANTILLAS_CORREO.items():
                 if (pl.get("titular") or {}).get(
-                        idioma if idioma in IDIOMAS_CORREO else "es") == titular:
+                    idioma if idioma in IDIOMAS_CORREO else "es"
+                ) == titular:
                     tipo = t
                     break
         if not asunto:
@@ -15541,18 +18481,21 @@ class Manejador(SimpleHTTPRequestHandler):
             pool.append(c)
         if modo == "uno":
             uno = str(p.get("usuario") or "").strip().lower()
-            elegidos = [u for u in pool
-                        if (u.get("usuario") or "").lower() == uno]
+            elegidos = [u for u in pool if (u.get("usuario") or "").lower() == uno]
         elif modo == "varios":
             poner = set(str(x).lower() for x in (p.get("usuarios") or []))
-            elegidos = [u for u in pool
-                        if (u.get("usuario") or "").lower() in poner]
+            elegidos = [u for u in pool if (u.get("usuario") or "").lower() in poner]
         else:
             elegidos = pool
         if not elegidos:
-            self._json({"ok": False,
-                        "error": _msg("ad_sin_usuarios", self.headers),
-                        "sin_verificar": sin_verificar}, 400)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("ad_sin_usuarios", self.headers),
+                    "sin_verificar": sin_verificar,
+                },
+                400,
+            )
             return
         # Con correo válido y sin haber pedido la baja de avisos.
         con_correo, sin_correo, dados_baja, baja_desde = [], [], [], {}
@@ -15568,12 +18511,17 @@ class Manejador(SimpleHTTPRequestHandler):
             else:
                 sin_correo.append(u.get("usuario") or u.get("email") or "?")
         if not con_correo:
-            self._json({"ok": False,
-                        "error": _msg("ad_ninguno_correo", self.headers),
-                        "sin_correo": sin_correo,
-                        "baja_correo": dados_baja,
-                        "baja_desde": baja_desde,
-                        "sin_verificar": sin_verificar}, 400)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("ad_ninguno_correo", self.headers),
+                    "sin_correo": sin_correo,
+                    "baja_correo": dados_baja,
+                    "baja_desde": baja_desde,
+                    "sin_verificar": sin_verificar,
+                },
+                400,
+            )
             return
         # UN MENSAJE POR PERSONA, CON SU ENLACE DE BAJA.
         #
@@ -15598,31 +18546,41 @@ class Manejador(SimpleHTTPRequestHandler):
             # resuelve siempre con su nombre de verdad (para las cuentas por
             # correo, la parte izquierda del arroba), no con un «Hola» genérico.
             texto = cuerpo.replace(
-                "[Nombre del usuario]", _nombre_para_saludo(u)).replace(
-                "[Nombre del usuario],", ",")
+                "[Nombre del usuario]", _nombre_para_saludo(u)
+            ).replace("[Nombre del usuario],", ",")
             texto_final = texto + pie + enlace + "\n"
             # El botón corporativo solo en las novedades: en una caída o en un
             # mantenimiento no hay nada que el usuario pueda pulsar.
             boton = None
             if tipo == "novedades":
-                boton = {"texto": BOTON_NOVEDADES.get(idioma) or
-                                 BOTON_NOVEDADES["es"],
-                         "url": base}
-            items.append({"email": u.get("email"),
-                          "cuerpo": texto_final,
-                          "html": correo_html(titular, texto_final, logo,
-                                              idioma, boton=boton)})
+                boton = {
+                    "texto": BOTON_NOVEDADES.get(idioma) or BOTON_NOVEDADES["es"],
+                    "url": base,
+                }
+            items.append(
+                {
+                    "email": u.get("email"),
+                    "cuerpo": texto_final,
+                    "html": correo_html(
+                        titular, texto_final, logo, idioma, boton=boton
+                    ),
+                }
+            )
         enviados, fallos = correo_enviar_individual_lote(items, asunto)
-        self._json({"ok": enviados > 0 and not fallos,
-                    "enviados": enviados,
-                    "total_elegidos": len(elegidos),
-                    "total_destinos": len(con_correo),
-                    "fallos": [{"email": e, "motivo": m} for e, m in fallos],
-                    "sin_correo": sin_correo,
-                    "baja_correo": dados_baja,
-                    "baja_desde": baja_desde,
-                    "sin_verificar": sin_verificar,
-                    "detalle": "; ".join(m for _e, m in fallos)[:400]})
+        self._json(
+            {
+                "ok": enviados > 0 and not fallos,
+                "enviados": enviados,
+                "total_elegidos": len(elegidos),
+                "total_destinos": len(con_correo),
+                "fallos": [{"email": e, "motivo": m} for e, m in fallos],
+                "sin_correo": sin_correo,
+                "baja_correo": dados_baja,
+                "baja_desde": baja_desde,
+                "sin_verificar": sin_verificar,
+                "detalle": "; ".join(m for _e, m in fallos)[:400],
+            }
+        )
 
     def _api_baja_correo(self):
         """Da de baja —o vuelve a dar de alta— los avisos por correo.
@@ -15641,7 +18599,11 @@ class Manejador(SimpleHTTPRequestHandler):
             largo = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             largo = 0
-        crudo = self.rfile.read(largo).decode("utf-8", "replace") if 0 < largo <= 4096 else ""
+        crudo = (
+            self.rfile.read(largo).decode("utf-8", "replace")
+            if 0 < largo <= 4096
+            else ""
+        )
         campos = urllib.parse.parse_qs(crudo or "")
         tok = (campos.get("t") or [""])[0].strip()
         accion = (campos.get("accion") or [""])[0].strip().lower()
@@ -15649,24 +18611,37 @@ class Manejador(SimpleHTTPRequestHandler):
         registro, _clave, u = _cuenta_por_token(tok)
         if not u:
             # Token que no existe (o caducado): se dice y no se toca nada.
-            self._html(_html_baja_correo(tok, t["mal"], True,
-                                        _idioma_navegador(self.headers)))
+            self._html(
+                _html_baja_correo(tok, t["mal"], True, _idioma_navegador(self.headers))
+            )
             return
-        dar_baja = (accion != "alta")
+        dar_baja = accion != "alta"
         if bool(u.get("baja_correo")) != dar_baja:
             # En el historial: lo hizo el propio dueño de la cuenta, desde el
             # enlace del correo. No hace falta iniciar sesión para eso —el
             # token ya demuestra que es su enlace—, pero el cambio queda
             # registrado igual que si lo hubiera hecho el administrador.
-            if not _marcar_baja_correo(registro, _clave, dar_baja,
-                                       origen="enlace",
-                                       quien=_nombre_para_saludo(u)):
-                self._html(_html_baja_correo(tok, t["mal"], True,
-                                            _idioma_navegador(self.headers)))
+            if not _marcar_baja_correo(
+                registro,
+                _clave,
+                dar_baja,
+                origen="enlace",
+                quien=_nombre_para_saludo(u),
+            ):
+                self._html(
+                    _html_baja_correo(
+                        tok, t["mal"], True, _idioma_navegador(self.headers)
+                    )
+                )
                 return
-        self._html(_html_baja_correo(tok,
-            t["hecho_baja"] if dar_baja else t["hecho_alta"],
-            False, _idioma_navegador(self.headers)))
+        self._html(
+            _html_baja_correo(
+                tok,
+                t["hecho_baja"] if dar_baja else t["hecho_alta"],
+                False,
+                _idioma_navegador(self.headers),
+            )
+        )
 
     def _api_admin_smtp_guardar(self):
         if not self._requiere_admin():
@@ -15679,8 +18654,7 @@ class Manejador(SimpleHTTPRequestHandler):
         # espacios: si se copian asi, el login falla. Se limpian solos.
         clave = re.sub(r"\s+", "", str(p.get("password", "")))
         if not host or not user or not clave:
-            self._json({"ok": False,
-                        "error": _msg("ad_smtp", self.headers)}, 400)
+            self._json({"ok": False, "error": _msg("ad_smtp", self.headers)}, 400)
             return
         try:
             port = int(p.get("port") or 465)
@@ -15689,9 +18663,14 @@ class Manejador(SimpleHTTPRequestHandler):
         modo = str(p.get("modo", "")).strip().lower()
         if modo not in ("ssl", "starttls"):
             modo = ""
-        cfg = {"host": host, "port": port, "user": user,
-               "password": clave, "from": str(p.get("from", "")).strip() or user,
-               "modo": modo}
+        cfg = {
+            "host": host,
+            "port": port,
+            "user": user,
+            "password": clave,
+            "from": str(p.get("from", "")).strip() or user,
+            "modo": modo,
+        }
         if not modo:
             cfg["modo"] = smtp_modo(cfg)
         # Cambia host, puerto o contraseña → lo que estaba «verificado» ya no se
@@ -15721,13 +18700,14 @@ class Manejador(SimpleHTTPRequestHandler):
             return
         destino = str(p.get("destino", "")).strip() or cfg.get("user", "")
         ok, det = correo_enviar(
-            destino, "[SkateDS] Prueba de email",
+            destino,
+            "[SkateDS] Prueba de email",
             "Prueba de envío de SkateDS.\nSi lees esto, el email "
-            "funciona: así se enviarán las claves Pro a los usuarios.")
+            "funciona: así se enviarán las claves Pro a los usuarios.",
+        )
         # D4: una prueba es una prueba, y su resultado se guarda con fecha.
         smtp_estado_guardar(ok, det if not ok else "")
-        self._json({"ok": ok, "error": det, "destino": destino,
-                    "modo": smtp_modo(cfg)})
+        self._json({"ok": ok, "error": det, "destino": destino, "modo": smtp_modo(cfg)})
 
     # ---------- Pro: solicitudes, claves ligadas a dispositivo, emails ----------
     def _api_pro_solicitar(self):
@@ -15738,20 +18718,27 @@ class Manejador(SimpleHTTPRequestHandler):
             self._json({"ok": False, "error": _msg("pro_email", self.headers)}, 400)
             return
         if not politica:
-            self._json({"ok": False,
-                        "error": _msg("pro_privacidad", self.headers)}, 400)
+            self._json(
+                {"ok": False, "error": _msg("pro_privacidad", self.headers)}, 400
+            )
             return
         lista = pro_leer()
         # si ya existe una solicitud pendiente/pagada de ese email, no duplicar
-        if any(s.get("email") == email and s.get("estado") in ("pendiente", "pagada")
-               for s in lista):
+        if any(
+            s.get("email") == email and s.get("estado") in ("pendiente", "pagada")
+            for s in lista
+        ):
             self._json({"ok": False, "error": _msg("pro_ya", self.headers)}, 409)
             return
         cfg = config_leer()
         solicitud = {
-            "email": email, "fecha": time.strftime("%Y-%m-%d %H:%M:%S"),
-            "estado": "pendiente", "clave": None, "dispositivo": None,
-            "activa": None, "revocada": None,
+            "email": email,
+            "fecha": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "estado": "pendiente",
+            "clave": None,
+            "dispositivo": None,
+            "activa": None,
+            "revocada": None,
         }
         lista.append(solicitud)
         pro_guardar(lista)
@@ -15759,21 +18746,32 @@ class Manejador(SimpleHTTPRequestHandler):
         ok_mail, det = correo_enviar(
             email,  # el admin recibe en su propio correo (el from)
             "[SkateDS] Nueva solicitud Pro de " + email,
-            "Solicitud Pro recibida.\nEmail: " + email + "\nFecha: " + solicitud["fecha"] +
-            "\n\nPara confirmar el pago y generar la clave, entra en el panel de "
-            "administración de SkateDS.")
+            "Solicitud Pro recibida.\nEmail: "
+            + email
+            + "\nFecha: "
+            + solicitud["fecha"]
+            + "\n\nPara confirmar el pago y generar la clave, entra en el panel de "
+            "administración de SkateDS.",
+        )
         instrucciones = (
             "Solicitud registrada. Para completar tu acceso Pro:\n"
-            "1. Envía " + cfg.get("pro_precio", "15 €/año") +
-            " por Bizum al número que te indicaremos, con el concepto exacto:\n"
+            "1. Envía "
+            + cfg.get("pro_precio", "15 €/año")
+            + " por Bizum al número que te indicaremos, con el concepto exacto:\n"
             "   «bizum de " + email + "»\n"
             "2. Cuando el administrador confirme tu pago, recibirás tu clave Pro "
             "por email.\n"
             "3. Introduce la clave en la app para activar tu Pro (365 días, un solo "
-            "dispositivo).")
-        self._json({"ok": True, "instrucciones": instrucciones,
-                    "bizum_visible": bool(cfg.get("bizum_telefono")),
-                    "aviso_admin": ok_mail})
+            "dispositivo)."
+        )
+        self._json(
+            {
+                "ok": True,
+                "instrucciones": instrucciones,
+                "bizum_visible": bool(cfg.get("bizum_telefono")),
+                "aviso_admin": ok_mail,
+            }
+        )
 
     def _api_admin_pro_listar(self):
         if not self._requiere_admin():
@@ -15790,7 +18788,9 @@ class Manejador(SimpleHTTPRequestHandler):
         lista = pro_leer()
         sol = next((s for s in lista if s.get("email") == email), None)
         if not sol:
-            self._json({"ok": False, "error": _msg("ad_solicitud_no", self.headers)}, 404)
+            self._json(
+                {"ok": False, "error": _msg("ad_solicitud_no", self.headers)}, 404
+            )
             return
         if sol.get("estado") == "pagada" and sol.get("clave"):
             self._json({"ok": True, "clave": sol["clave"], "ya_existente": True})
@@ -15804,13 +18804,16 @@ class Manejador(SimpleHTTPRequestHandler):
         ok_mail, det = correo_enviar(
             email,
             "[SkateDS] Tu clave Pro",
-            "¡Gracias por tu pago!\n\nTu clave Pro de SkateDS es:\n\n" +
-            clave + "\n\nPara activarla: abre SkateDS, entra con tu cuenta, "
+            "¡Gracias por tu pago!\n\nTu clave Pro de SkateDS es:\n\n"
+            + clave
+            + "\n\nPara activarla: abre SkateDS, entra con tu cuenta, "
             "ve a «Activar Pro» e introduce la clave.\n\n"
             "La clave es de un solo uso y dispositivo, y dura 365 días.\n\n"
-            "Si no reconoces este pago, contacta con el administrador.")
-        self._json({"ok": True, "clave": clave, "email_enviado": ok_mail,
-                    "detalle_email": det})
+            "Si no reconoces este pago, contacta con el administrador.",
+        )
+        self._json(
+            {"ok": True, "clave": clave, "email_enviado": ok_mail, "detalle_email": det}
+        )
 
     def _api_admin_pro_reenviar(self):
         if not self._requiere_admin():
@@ -15821,13 +18824,17 @@ class Manejador(SimpleHTTPRequestHandler):
         lista = pro_leer()
         sol = next((s for s in lista if s.get("email") == email), None)
         if not sol or not sol.get("clave"):
-            self._json({"ok": False, "error": _msg("ad_sin_clave_email", self.headers)}, 404)
+            self._json(
+                {"ok": False, "error": _msg("ad_sin_clave_email", self.headers)}, 404
+            )
             return
         ok_mail, det = correo_enviar(
             email,
             "[SkateDS] Tu clave Pro (reenviada)",
-            "Tu clave Pro es:\n\n" + sol["clave"] +
-            "\n\nLa clave es de un solo uso y dispositivo, y dura 365 días.")
+            "Tu clave Pro es:\n\n"
+            + sol["clave"]
+            + "\n\nLa clave es de un solo uso y dispositivo, y dura 365 días.",
+        )
         self._json({"ok": True, "email_enviado": ok_mail, "detalle_email": det})
 
     def _api_clave_pro_activar(self):
@@ -15839,18 +18846,26 @@ class Manejador(SimpleHTTPRequestHandler):
             return
         info = clave_pro_buscar(clave)
         if not info or not info.get("pagada"):
-            self._json({"ok": False, "error": _msg("clave_no_valida", self.headers)}, 401)
+            self._json(
+                {"ok": False, "error": _msg("clave_no_valida", self.headers)}, 401
+            )
             return
         ok, mot = clave_pro_activar_registro(info, dispositivo)
         if not ok:
             estado = 401 if "revocada" in mot else 403
             self._json({"ok": False, "error": mot}, estado)
             return
-        self._json({"ok": True, "rol": "pro", "dias": 365,
-                    "activa": info.get("activa") or "",
-                    # De dónde sale la clave: ayuda a entender por qué una sí y
-                    # otra no, sin tener que mirar ficheros.
-                    "origen": info.get("origen")})
+        self._json(
+            {
+                "ok": True,
+                "rol": "pro",
+                "dias": 365,
+                "activa": info.get("activa") or "",
+                # De dónde sale la clave: ayuda a entender por qué una sí y
+                # otra no, sin tener que mirar ficheros.
+                "origen": info.get("origen"),
+            }
+        )
 
     def _api_clave_pro_estado(self):
         p = self._cuerpo()
@@ -15858,14 +18873,24 @@ class Manejador(SimpleHTTPRequestHandler):
         dispositivo = str(p.get("dispositivo", "")).strip()
         info = clave_pro_buscar(clave)
         if not info or not info.get("pagada") or info.get("revocada"):
-            self._json({"ok": False, "error": _msg("clave_no_valida2", self.headers)}, 401)
+            self._json(
+                {"ok": False, "error": _msg("clave_no_valida2", self.headers)}, 401
+            )
             return
         if info.get("dispositivo") != dispositivo:
-            self._json({"ok": False, "error": _msg("clave_otro_disp", self.headers)}, 403)
+            self._json(
+                {"ok": False, "error": _msg("clave_otro_disp", self.headers)}, 403
+            )
             return
-        self._json({"ok": True, "rol": "pro", "dias": 365,
-                    "activa": info.get("activa") or "",
-                    "origen": info.get("origen")})
+        self._json(
+            {
+                "ok": True,
+                "rol": "pro",
+                "dias": 365,
+                "activa": info.get("activa") or "",
+                "origen": info.get("origen"),
+            }
+        )
 
     # ---------- HTTP ----------
     def do_GET(self):
@@ -15874,12 +18899,12 @@ class Manejador(SimpleHTTPRequestHandler):
         # sesión: la vuelta del proveedor llega sin cookie, y quien está
         # empezando el acceso todavía no ha entrado.
         if ruta.startswith("/api/oidc/") and ruta.endswith("/empezar"):
-            prov = ruta[len("/api/oidc/"):-len("/empezar")]
+            prov = ruta[len("/api/oidc/") : -len("/empezar")]
             if prov in OIDC_PROVEEDORES:
                 self._api_oidc_empezar(prov)
                 return
         if ruta.startswith("/api/oidc/") and ruta.endswith("/callback"):
-            prov = ruta[len("/api/oidc/"):-len("/callback")]
+            prov = ruta[len("/api/oidc/") : -len("/callback")]
             if prov in OIDC_PROVEEDORES:
                 self._api_oidc_callback(prov)
                 return
@@ -15917,28 +18942,39 @@ class Manejador(SimpleHTTPRequestHandler):
             # correo prometía una cosa que el servidor impedía.
             # El token viaja en la dirección (?t=...), que es como llega
             # desde el pie del correo.
-            _q = urllib.parse.parse_qs(
-                urllib.parse.urlparse(self.path).query or "")
-            self._html(_html_baja_correo(
-                (_q.get("t") or [""])[0],
-                idioma=_idioma_navegador(self.headers)))
+            _q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query or "")
+            self._html(
+                _html_baja_correo(
+                    (_q.get("t") or [""])[0], idioma=_idioma_navegador(self.headers)
+                )
+            )
             return
         if ruta == "/api/certificado":
             # Sin sesión a propósito (ver la nota en do_POST): lo lee el
             # sensor de Home Assistant para la tarjeta del panel.
             cert = estado_certificado(self.headers)
-            self._json({"ok": True, "caduca": cert["caduca"],
-                        "dias": cert["dias"], "vigente": cert["vigente"],
-                        "dominios": cert["dominios"], "aviso": cert["aviso"],
-                        "ssl_montada": os.path.isfile("/ssl/fullchain.pem"),
-                        "carpetas": carpetas_tls()})
+            self._json(
+                {
+                    "ok": True,
+                    "caduca": cert["caduca"],
+                    "dias": cert["dias"],
+                    "vigente": cert["vigente"],
+                    "dominios": cert["dominios"],
+                    "aviso": cert["aviso"],
+                    "ssl_montada": os.path.isfile("/ssl/fullchain.pem"),
+                    "carpetas": carpetas_tls(),
+                }
+            )
             return
         if not self._sesion_actual():
             if ruta in ("/", "/index.html", "/login"):
                 # Para diagnóstico: si la carpeta /ssl está montada, la app
                 # usa el certificado que renueva DuckDNS solo.
-                self._html(_html_login(crear=not leer_acceso(),
-                                    idioma=_idioma_navegador(self.headers)))
+                self._html(
+                    _html_login(
+                        crear=not leer_acceso(), idioma=_idioma_navegador(self.headers)
+                    )
+                )
                 return
             # Los archivos estáticos (JS, CSS, imágenes, fuentes) se sirven sin sesión
             # El manifest y los iconos se piden SIN sesión: los necesita la
@@ -15954,9 +18990,21 @@ class Manejador(SimpleHTTPRequestHandler):
             # sesión: sin sesión confirmada, el manual se abre sin ese
             # capítulo. Se añade también /version.txt, que es solo un número
             # y lo lee la cabecera del manual para decir qué versión documenta.
-            if ruta.split("?")[0].startswith(("/img/", "/favicon", "/js/", "/css/",
-                                              "/fonts/", "/webfonts/", "/manual/")) or \
-               ruta.split("?")[0] in ("/manifest.webmanifest", "/sw.js", "/version.txt"):
+            if ruta.split("?")[0].startswith(
+                (
+                    "/img/",
+                    "/favicon",
+                    "/js/",
+                    "/css/",
+                    "/fonts/",
+                    "/webfonts/",
+                    "/manual/",
+                )
+            ) or ruta.split("?")[0] in (
+                "/manifest.webmanifest",
+                "/sw.js",
+                "/version.txt",
+            ):
                 pass
             else:
                 self._redirigir("/")
@@ -16033,7 +19081,8 @@ class Manejador(SimpleHTTPRequestHandler):
         # no es admin sepa si hay alguna configurada. Cambiarla es de admin, y
         # se comprueba dentro de la propia función.
         if ruta == "/api/biblioteca/config":
-            self._api_biblioteca_config(); return
+            self._api_biblioteca_config()
+            return
         if ruta == "/api/audio":
             self._api_audio_get()
             return
@@ -16041,7 +19090,9 @@ class Manejador(SimpleHTTPRequestHandler):
             self.path = "/index.html"
         nombre = os.path.basename(urllib.parse.urlparse(self.path).path)
         if nombre in NUNCA_SERVIR or os.path.splitext(nombre)[1].lower() not in EXT_OK:
-            self._json({"ok": False, "error": _msg("clave_no_encontrado", self.headers)}, 404)
+            self._json(
+                {"ok": False, "error": _msg("clave_no_encontrado", self.headers)}, 404
+            )
             return
         # La carpeta de DATOS (usuarios, claves, registros) y cualquier
         # directorio oculto NUNCA se sirven, ni con sesión: el permiso de
@@ -16052,26 +19103,35 @@ class Manejador(SimpleHTTPRequestHandler):
         # Ahora se rechaza el DIRECTORIO, que es la regla que no se olvida.
         prim = urllib.parse.urlparse(self.path).path.lstrip("/").split("/")[0]
         if prim == "datos" or prim.startswith("."):
-            self._json({"ok": False, "error": _msg("clave_no_encontrado", self.headers)}, 404)
+            self._json(
+                {"ok": False, "error": _msg("clave_no_encontrado", self.headers)}, 404
+            )
             return
         super().do_GET()
 
     def do_POST(self):
         ruta = self.path.split("?")[0]
         if ruta == "/api/crear_acceso":
-            self._api_crear_acceso(); return
+            self._api_crear_acceso()
+            return
         if ruta == "/api/login":
-            self._api_login(); return
+            self._api_login()
+            return
         if ruta == "/api/acceso/recuperar":
-            self._api_acceso_recuperar(); return
+            self._api_acceso_recuperar()
+            return
         if ruta == "/api/acceso/restablecer":
-            self._api_acceso_restablecer(); return
+            self._api_acceso_restablecer()
+            return
         if ruta == "/api/oidc/estado":
-            self._api_oidc_estado(); return
+            self._api_oidc_estado()
+            return
         if ruta == "/api/cuenta/metodos":
-            self._api_cuenta_metodos(); return
+            self._api_cuenta_metodos()
+            return
         if ruta == "/api/cuenta/desvincular":
-            self._api_cuenta_desvincular(); return
+            self._api_cuenta_desvincular()
+            return
         if ruta == "/api/admin/oidc":
             # Acción solo si trae los datos del proveedor; si no, es lectura.
             if self._es_accion():
@@ -16080,38 +19140,54 @@ class Manejador(SimpleHTTPRequestHandler):
                 self._api_admin_oidc_ver()
             return
         if ruta == "/api/free/solicitar":
-            self._api_free_solicitar(); return
+            self._api_free_solicitar()
+            return
         if ruta == "/api/free/verificar":
-            self._api_free_verificar(); return
+            self._api_free_verificar()
+            return
         if ruta == "/api/entrar_free":
-            self._api_entrar_free(); return
+            self._api_entrar_free()
+            return
         if ruta == "/api/entrar_pro":
-            self._api_entrar_pro(); return
+            self._api_entrar_pro()
+            return
         if ruta == "/api/salir":
-            self._api_salir(); return
+            self._api_salir()
+            return
         if ruta == "/api/pro/solicitar":
-            self._api_pro_solicitar(); return
+            self._api_pro_solicitar()
+            return
         if ruta == "/api/clave_pro/activar":
-            self._api_clave_pro_activar(); return
+            self._api_clave_pro_activar()
+            return
         if ruta == "/api/clave_pro/estado":
-            self._api_clave_pro_estado(); return
+            self._api_clave_pro_estado()
+            return
         if ruta == "/api/certificado":
             # Sin sesión a propósito: es lo que lee el sensor de Home
             # Assistant para la tarjeta del panel. Solo devuelve la fecha de
             # caducidad del certificado, que además es información pública
             # (está en el propio certificado que sirve).
             cert = estado_certificado(self.headers)
-            self._json({"ok": True, "caduca": cert["caduca"],
-                        "dias": cert["dias"], "vigente": cert["vigente"],
-                        "dominios": cert["dominios"], "aviso": cert["aviso"],
-                        "ssl_montada": os.path.isfile("/ssl/fullchain.pem"),
-                        "carpetas": carpetas_tls()})
+            self._json(
+                {
+                    "ok": True,
+                    "caduca": cert["caduca"],
+                    "dias": cert["dias"],
+                    "vigente": cert["vigente"],
+                    "dominios": cert["dominios"],
+                    "aviso": cert["aviso"],
+                    "ssl_montada": os.path.isfile("/ssl/fullchain.pem"),
+                    "carpetas": carpetas_tls(),
+                }
+            )
             return
         # La configuración de la biblioteca también se acepta por POST aquí (la
         # misma función sirve para los dos verbos). El GET de esta ruta está
         # antes, en `do_GET`, que es donde se sirve el GET.
         if ruta == "/api/biblioteca/config":
-            self._api_biblioteca_config(); return
+            self._api_biblioteca_config()
+            return
         # Baja y alta de los avisos por correo. VAN ANTES de la compuerta de
         # sesión a propósito: quien pincha el enlace del pie de un aviso tiene
         # correo, pero lo normal es que NO esté dentro de la app. Si cayeran
@@ -16133,11 +19209,16 @@ class Manejador(SimpleHTTPRequestHandler):
         # Se le deja consultar su rol y activar una clave Pro, que es la única
         # salida que tiene. El resto de funciones se le cierran.
         if self._bloqueado_por_prueba() and ruta not in LIBERADAS_SIN_PRO:
-            self._json({"ok": False,
-                        "error": config_leer().get("texto_prueba_caducada") or
-                                 "Tu prueba gratuita ha caducado. Introduce una "
-                                 "clave Pro para seguir usando SkateDS.",
-                        "prueba_caducada": True}, 402)
+            self._json(
+                {
+                    "ok": False,
+                    "error": config_leer().get("texto_prueba_caducada")
+                    or "Tu prueba gratuita ha caducado. Introduce una "
+                    "clave Pro para seguir usando SkateDS.",
+                    "prueba_caducada": True,
+                },
+                402,
+            )
             return
         rutas = {
             "/api/rol": self._api_rol,
@@ -16208,7 +19289,8 @@ class Manejador(SimpleHTTPRequestHandler):
                 self._api_admin_pro_listar()
             return
         if ruta == "/api/admin/drive":
-            self._api_admin_drive(); return
+            self._api_admin_drive()
+            return
         if ruta == "/api/admin/backup":
             # El método puede venir en la cabecera `X-Metodo` (la usa el panel
             # para distinguir acciones de guardado) o, si no viene, en el
@@ -16281,13 +19363,17 @@ class Manejador(SimpleHTTPRequestHandler):
             return
         if ruta == "/api/admin/correo-previa":
             if not self._es_accion():
-                self._json({"ok": False, "error": _msg("clave_metodo", self.headers)}, 405)
+                self._json(
+                    {"ok": False, "error": _msg("clave_metodo", self.headers)}, 405
+                )
                 return
             self._api_admin_correo_previa()
             return
         if ruta == "/api/admin/correo-masivo":
             if not self._es_accion():
-                self._json({"ok": False, "error": _msg("clave_metodo", self.headers)}, 405)
+                self._json(
+                    {"ok": False, "error": _msg("clave_metodo", self.headers)}, 405
+                )
                 return
             self._api_admin_correo_masivo()
             return
@@ -16327,25 +19413,25 @@ class Manejador(SimpleHTTPRequestHandler):
             # (arriba, con el 401), no la guarda en una variable. Sin esto,
             # SAVE/LIST/DELETE de audio fallaban con NameError y la subida de
             # audio se caía en la app real, no en las pruebas.
-              ses = self._sesion_actual()
-              quien = (ses or {}).get("usuario") or "anónimo"
-              metodo = (self.headers.get("X-Metodo") or "LIST").upper()
-              # LIST es la lectura. SAVE y DELETE son acciones.
-              #
-              # SAVE **no** se mira con `_es_accion()`: su cuerpo es el audio
-              # binario, que no es JSON, así que la regla general no puede
-              # reconocerlo. Si no trae audio, ya se lo dice
-              # `_api_audio_guardar` con un 400 claro, en lugar de dejar la
-              # subida en silencio.
-              if metodo == "DELETE" and not self._es_accion():
-                  metodo = "LIST"
-              if metodo == "SAVE":
-                  self._api_audio_guardar(quien)
-              elif metodo == "DELETE":
-                  self._api_audio_borrar(quien)
-              else:
-                  self._api_audio_listar(quien)
-              return
+            ses = self._sesion_actual()
+            quien = (ses or {}).get("usuario") or "anónimo"
+            metodo = (self.headers.get("X-Metodo") or "LIST").upper()
+            # LIST es la lectura. SAVE y DELETE son acciones.
+            #
+            # SAVE **no** se mira con `_es_accion()`: su cuerpo es el audio
+            # binario, que no es JSON, así que la regla general no puede
+            # reconocerlo. Si no trae audio, ya se lo dice
+            # `_api_audio_guardar` con un 400 claro, en lugar de dejar la
+            # subida en silencio.
+            if metodo == "DELETE" and not self._es_accion():
+                metodo = "LIST"
+            if metodo == "SAVE":
+                self._api_audio_guardar(quien)
+            elif metodo == "DELETE":
+                self._api_audio_borrar(quien)
+            else:
+                self._api_audio_listar(quien)
+            return
         if ruta == "/api/computo/analisis":
             self._api_computo_analisis()
             return
@@ -16357,7 +19443,14 @@ class Manejador(SimpleHTTPRequestHandler):
             return
         accion = rutas.get(ruta)
         if accion is None:
-            self._json({"ok": False, "error": _msg("clave_ruta", self.headers), "available_routes": list(rutas.keys())}, 404)
+            self._json(
+                {
+                    "ok": False,
+                    "error": _msg("clave_ruta", self.headers),
+                    "available_routes": list(rutas.keys()),
+                },
+                404,
+            )
         else:
             accion()
 
@@ -16372,6 +19465,7 @@ class Manejador(SimpleHTTPRequestHandler):
             self._json({"ok": False, "error": _msg("solo_admin", self.headers)}, 403)
             return
         import backup
+
         self._json({"ok": True, "backup": backup.estado()})
 
     def _api_admin_backup_config(self):
@@ -16379,6 +19473,7 @@ class Manejador(SimpleHTTPRequestHandler):
             self._json({"ok": False, "error": _msg("solo_admin", self.headers)}, 403)
             return
         import backup
+
         try:
             datos = self._cuerpo()
         except Exception as e:
@@ -16396,8 +19491,9 @@ class Manejador(SimpleHTTPRequestHandler):
                 pass
         if "cadencia_horas" in actual:
             try:
-                actual["cadencia_horas"] = max(1, min(8760,
-                                                      int(actual["cadencia_horas"])))
+                actual["cadencia_horas"] = max(
+                    1, min(8760, int(actual["cadencia_horas"]))
+                )
             except (TypeError, ValueError):
                 pass
         actual["activo"] = bool(actual.get("activo"))
@@ -16410,10 +19506,16 @@ class Manejador(SimpleHTTPRequestHandler):
             if not ok:
                 self._json({"ok": False, "error": detalle}, 400)
                 return
-        backup.log_añadir("Configuración", "ok",
-                          "destino=%s retención=%s activa=%s" %
-                          (actual.get("destino") or "-",
-                           actual.get("retener"), actual.get("activo")))
+        backup.log_añadir(
+            "Configuración",
+            "ok",
+            "destino=%s retención=%s activa=%s"
+            % (
+                actual.get("destino") or "-",
+                actual.get("retener"),
+                actual.get("activo"),
+            ),
+        )
         self._json({"ok": True, "backup": backup.estado()})
 
     # ---------------- Google Drive (copias): autorización de la cuenta ----
@@ -16451,8 +19553,11 @@ class Manejador(SimpleHTTPRequestHandler):
             # Cambiar de credencial invalida la autorización anterior: se
             # borran las tres cosas para no dejar algo que parece conectado y
             # no lo está.
-            for ruta in (ARCHIVO_DRIVE_CLIENTE, ARCHIVO_DRIVE_TOKEN,
-                         ARCHIVO_DRIVE_PEND):
+            for ruta in (
+                ARCHIVO_DRIVE_CLIENTE,
+                ARCHIVO_DRIVE_TOKEN,
+                ARCHIVO_DRIVE_PEND,
+            ):
                 try:
                     os.remove(ruta)
                 except OSError:
@@ -16479,9 +19584,13 @@ class Manejador(SimpleHTTPRequestHandler):
 
         if accion == "iniciar":
             ses = self._sesion_actual() or {}
-            r = drive_iniciar(self.headers,
-                              sesion={"usuario_id": ses.get("usuario_id"),
-                                      "sesion_token": self._token_sesion()})
+            r = drive_iniciar(
+                self.headers,
+                sesion={
+                    "usuario_id": ses.get("usuario_id"),
+                    "sesion_token": self._token_sesion(),
+                },
+            )
             if not r.get("ok"):
                 self._json({"ok": False, "error": r.get("error")}, 400)
             else:
@@ -16489,7 +19598,7 @@ class Manejador(SimpleHTTPRequestHandler):
             return
 
         if accion == "comprobar":
-            self._json(drive_comprobar())
+            self._json(drive_comprobar(cabeceras=self.headers))
             return
 
         if accion == "renovar":
@@ -16498,8 +19607,7 @@ class Manejador(SimpleHTTPRequestHandler):
                 self._json({"ok": False, "error": err}, 400)
             else:
                 err = drive_escribir_conf()
-                self._json({"ok": not err, "error": err,
-                            "drive": drive_estado()})
+                self._json({"ok": not err, "error": err, "drive": drive_estado()})
             return
 
         if accion == "revocar":
@@ -16522,37 +19630,51 @@ class Manejador(SimpleHTTPRequestHandler):
         state = (q.get("state") or [""])[0]
         err_google = (q.get("error") or [""])[0]
         if err_google:
-            self._html_drive("Google no ha autorizado el acceso",
-                             "Motivo: %s. Puedes volver a intentarlo desde "
-                             "Administración → Copias." % err_google[:80])
+            self._html_drive(
+                "Google no ha autorizado el acceso",
+                "Motivo: %s. Puedes volver a intentarlo desde "
+                "Administración → Copias." % err_google[:80],
+            )
             return
         # La sesión con la que vuelve el navegador: es la que tiene que
         # coincidir con la que empezó, para que otra sesión no se quede con la
         # conexión de Google Drive.
         ses = self._sesion_actual() or {}
-        r = drive_callback(code, state, self.headers,
-                           sesion={"usuario_id": ses.get("usuario_id"),
-                                   "sesion_token": self._token_sesion()})
+        r = drive_callback(
+            code,
+            state,
+            self.headers,
+            sesion={
+                "usuario_id": ses.get("usuario_id"),
+                "sesion_token": self._token_sesion(),
+            },
+        )
         if not r.get("ok"):
-            self._html_drive("No se ha podido conectar con Google Drive",
-                             r.get("error") or "error desconocido")
+            self._html_drive(
+                "No se ha podido conectar con Google Drive",
+                r.get("error") or "error desconocido",
+            )
             return
-        self._html_drive("Google Drive conectado",
-                         "La autorización se ha guardado en el servidor. Ya "
-                         "puedes cerrar esta ventana y comprobar la conexión "
-                         "en Administración → Copias.")
+        self._html_drive(
+            "Google Drive conectado",
+            "La autorización se ha guardado en el servidor. Ya "
+            "puedes cerrar esta ventana y comprobar la conexión "
+            "en Administración → Copias.",
+        )
 
     def _html_drive(self, titulo, mensaje):
         """Página mínima de respuesta del callback (sin depender de la app)."""
         import html as _html
-        cuerpo = ("<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\">"
-                  "<meta name=\"viewport\" content=\"width=device-width,"
-                  "initial-scale=1\"><title>%s</title></head>"
-                  "<body style=\"font-family:sans-serif;max-width:34em;margin:"
-                  "12%% auto;padding:0 1em;line-height:1.5\"><h1>%s</h1>"
-                  "<p>%s</p></body></html>"
-                  % (_html.escape(titulo), _html.escape(titulo),
-                     _html.escape(mensaje)))
+
+        cuerpo = (
+            '<!doctype html><html lang="es"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width,'
+            'initial-scale=1"><title>%s</title></head>'
+            '<body style="font-family:sans-serif;max-width:34em;margin:'
+            '12%% auto;padding:0 1em;line-height:1.5"><h1>%s</h1>'
+            "<p>%s</p></body></html>"
+            % (_html.escape(titulo), _html.escape(titulo), _html.escape(mensaje))
+        )
         self._html(cuerpo)
 
     def _api_admin_backup_accion(self):
@@ -16560,6 +19682,7 @@ class Manejador(SimpleHTTPRequestHandler):
             self._json({"ok": False, "error": _msg("solo_admin", self.headers)}, 403)
             return
         import backup
+
         try:
             datos = self._cuerpo()
         except Exception:
@@ -16572,16 +19695,24 @@ class Manejador(SimpleHTTPRequestHandler):
             # «rclone no está instalado» en OuiHeberg, donde no hay rclone en el
             # PATH pero sí junto al código.
             import shutil
+
             hay = backup._rclone_bin() or shutil.which("rclone")
             if not hay:
-                backup.log_añadir("Prueba", "error",
-                                  "rclone no está instalado en este equipo")
+                backup.log_añadir(
+                    "Prueba", "error", "rclone no está instalado en este equipo"
+                )
             self._json({"ok": True, "backup": backup.estado()})
             return
         if accion == "ahora":
             ok, resumen, error = backup.ejecutar()
-            self._json({"ok": ok, "resumen": resumen, "error": error,
-                        "backup": backup.estado()})
+            self._json(
+                {
+                    "ok": ok,
+                    "resumen": resumen,
+                    "error": error,
+                    "backup": backup.estado(),
+                }
+            )
             return
         self._json({"ok": False, "error": _msg("ad_accion", self.headers)}, 400)
 
@@ -16621,8 +19752,10 @@ class Manejador(SimpleHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
         self.send_header("X-Frame-Options", "DENY")
-        self.send_header("Content-Security-Policy",
-                         "frame-ancestors 'none'; object-src 'none'; base-uri 'none'")
+        self.send_header(
+            "Content-Security-Policy",
+            "frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
+        )
         if getattr(self.server, "con_tls", False):
             # Solo con HTTPS de verdad. Ponerlo en HTTP no protege nada y
             # además el navegador guarda la regla para siempre.
@@ -16641,8 +19774,8 @@ def _renovar_certificado():
         return False, "no está el script de renovación"
     try:
         import subprocess
-        p = subprocess.run(["sh", RUTA_RENOVAR], capture_output=True,
-                           timeout=60)
+
+        p = subprocess.run(["sh", RUTA_RENOVAR], capture_output=True, timeout=60)
         if p.returncode == 0:
             _ESTADO_CERT["renovaciones"] += 1
             return True, "correcto"
@@ -16685,9 +19818,10 @@ def _log_servidor(mensaje):
     """
     try:
         with open(_d("servidor.log"), "a", encoding="utf-8") as f:
-            f.write("%s pid=%d %s\n"
-                    % (time.strftime("%Y-%m-%d %H:%M:%S"), os.getpid(),
-                       mensaje))
+            f.write(
+                "%s pid=%d %s\n"
+                % (time.strftime("%Y-%m-%d %H:%M:%S"), os.getpid(), mensaje)
+            )
     except Exception:
         pass
 
@@ -16710,15 +19844,16 @@ def _abrir_servidor(puerto):
             _log_servidor("bind OK puerto=%d (intento %d)" % (puerto, intento))
             return srv
         except OSError as e:
-            _log_servidor("bind FALLA puerto=%d intento=%d error=%s"
-                          % (puerto, intento, e))
-            if intento >= 900:               # ~30 min de reintentos
+            _log_servidor(
+                "bind FALLA puerto=%d intento=%d error=%s" % (puerto, intento, e)
+            )
+            if intento >= 900:  # ~30 min de reintentos
                 _log_servidor("bind ABANDONADO tras %d intentos" % intento)
                 raise
             time.sleep(2)
 
 
-PUERTO_PANEL = 8206        # asignación de red del servidor #75383 en OuiHeberg
+PUERTO_PANEL = 8206  # asignación de red del servidor #75383 en OuiHeberg
 
 
 class ServidorSkateDS(ThreadingHTTPServer):
@@ -16742,15 +19877,24 @@ class ServidorSkateDS(ThreadingHTTPServer):
     def handle_error(self, request, client_address):
         tipo, valor = sys.exc_info()[:2]
         if tipo is not None and issubclass(
-                tipo, (BrokenPipeError, ConnectionResetError,
-                       ConnectionAbortedError, socket.timeout,
-                       TimeoutError)):
-            _log_servidor("cliente %s cortó la conexión (%s)"
-                          % (client_address, tipo.__name__))
+            tipo,
+            (
+                BrokenPipeError,
+                ConnectionResetError,
+                ConnectionAbortedError,
+                socket.timeout,
+                TimeoutError,
+            ),
+        ):
+            _log_servidor(
+                "cliente %s cortó la conexión (%s)" % (client_address, tipo.__name__)
+            )
             return
         if tipo is not None and issubclass(tipo, OSError):
-            _log_servidor("cliente %s: error de red (%s: %s)"
-                          % (client_address, tipo.__name__, valor))
+            _log_servidor(
+                "cliente %s: error de red (%s: %s)"
+                % (client_address, tipo.__name__, valor)
+            )
             return
         return super().handle_error(request, client_address)
 
@@ -16773,8 +19917,9 @@ def _servir_tambien_en_puerto_panel(puerto_http):
     while True:
         try:
             srv = _abrir_servidor(PUERTO_PANEL)
-            _log_servidor("puerto del panel %d tomado: la web vuelve a tener API"
-                          % PUERTO_PANEL)
+            _log_servidor(
+                "puerto del panel %d tomado: la web vuelve a tener API" % PUERTO_PANEL
+            )
             srv.serve_forever()
             return
         except Exception as e:
@@ -16794,8 +19939,7 @@ def main():
     # y no se ejecutó. Aquí se vigila en cada arranque.
     for _met in ("do_GET", "do_POST", "end_headers"):
         if _met not in Manejador.__dict__:
-            _log_servidor("ESTRUCTURA ROTA: falta %s en la clase Manejador"
-                          % _met)
+            _log_servidor("ESTRUCTURA ROTA: falta %s en la clase Manejador" % _met)
             print("ESTRUCTURA ROTA: falta %s en la clase Manejador" % _met)
 
     puerto = 8642
@@ -16805,11 +19949,18 @@ def main():
         except ValueError:
             print("Puerto no válido: %r" % sys.argv[1])
             sys.exit(1)
-    _log_servidor("arrancando: puerto pedido=%d base=%s version=%s "
-                  "MDS_PUERTO=%r PORT=%r argv=%r"
-                  % (puerto, BASE, _version_actual(),
-                     os.environ.get("MDS_PUERTO"), os.environ.get("PORT"),
-                     sys.argv))
+    _log_servidor(
+        "arrancando: puerto pedido=%d base=%s version=%s "
+        "MDS_PUERTO=%r PORT=%r argv=%r"
+        % (
+            puerto,
+            BASE,
+            _version_actual(),
+            os.environ.get("MDS_PUERTO"),
+            os.environ.get("PORT"),
+            sys.argv,
+        )
+    )
     # 0.0.0.0 (y no 127.0.0.1) porque dentro de un contenedor el bucle local
     # solo existe allí dentro: Home Assistant no podría redirigir su puerto.
     servidor = _abrir_servidor(puerto)
@@ -16820,10 +19971,13 @@ def main():
     # ARGUMENTO (no como global): un NameError aquí dejaba el hilo muerto en
     # cada arranque sin que el servidor principal se enterase.
     try:
-        threading.Thread(target=_servir_tambien_en_puerto_panel,
-                         args=(puerto,), daemon=True).start()
-        _log_servidor("hilo del puerto del panel arrancado (puerto propio %d, "
-                      "puerto del panel %d)" % (puerto, PUERTO_PANEL))
+        threading.Thread(
+            target=_servir_tambien_en_puerto_panel, args=(puerto,), daemon=True
+        ).start()
+        _log_servidor(
+            "hilo del puerto del panel arrancado (puerto propio %d, "
+            "puerto del panel %d)" % (puerto, PUERTO_PANEL)
+        )
     except Exception as e:
         _log_servidor("no se pudo arrancar el hilo del puerto del panel: %s" % e)
     print("SkateDS sirviendo %s" % BASE)
@@ -16841,12 +19995,14 @@ def main():
     # mirar el panel.
     try:
         _cfg = config_leer()
-        print("IA: %s · proveedor global: %s · FFmpeg: %s"
-              % ("ACTIVA" if _cfg.get("ia_global_activa", True)
-                 else "DESACTIVADA",
-                 _cfg.get("ia_proveedor_defecto") or "auto",
-                 "disponible" if Manejador._ruta_ffmpeg()
-                 else "NO disponible"))
+        print(
+            "IA: %s · proveedor global: %s · FFmpeg: %s"
+            % (
+                "ACTIVA" if _cfg.get("ia_global_activa", True) else "DESACTIVADA",
+                _cfg.get("ia_proveedor_defecto") or "auto",
+                "disponible" if Manejador._ruta_ffmpeg() else "NO disponible",
+            )
+        )
     except Exception:
         pass
     if leer_acceso():
@@ -16862,12 +20018,16 @@ def main():
     try:
         if os.path.isdir(CARPETA_MOTOR):
             _n_motor = sum(len(_fich) for _r2, _d2, _fich in os.walk(CARPETA_MOTOR))
-            print("Motor de importación: motor/ presente en %s (%d ficheros)."
-                  % (CARPETA_MOTOR, _n_motor))
+            print(
+                "Motor de importación: motor/ presente en %s (%d ficheros)."
+                % (CARPETA_MOTOR, _n_motor)
+            )
         else:
-            print("Motor de importación: no hay motor/. El importador de URL "
-                  "responderá SIN_YTDLP hasta que se copie (ver "
-                  "docs/IMPORTADOR-URL-ARQUITECTURA.md apartado 14).")
+            print(
+                "Motor de importación: no hay motor/. El importador de URL "
+                "responderá SIN_YTDLP hasta que se copie (ver "
+                "docs/IMPORTADOR-URL-ARQUITECTURA.md apartado 14)."
+            )
     except Exception:
         pass
 
@@ -16875,6 +20035,7 @@ def main():
     # si toca copia. Solo actúa si el administrador lo ha activado.
     try:
         import backup
+
         backup.arrancar()
         if (config_leer().get("backup") or {}).get("activo"):
             destino = (config_leer().get("backup") or {}).get("destino")
@@ -16913,8 +20074,9 @@ def main():
                 print("FreeLLMAPI: no se pudo arrancar (%s)" % e)
 
         threading.Thread(target=_arrancar_router, daemon=True).start()
-        threading.Thread(target=flm_arranque.vigilar, kwargs={"log": print},
-                         daemon=True).start()
+        threading.Thread(
+            target=flm_arranque.vigilar, kwargs={"log": print}, daemon=True
+        ).start()
     except Exception as e:
         print("FreeLLMAPI: no se pudo arrancar el vigilante (%s)" % e)
 
@@ -16924,10 +20086,8 @@ def main():
     # proceso sigue vivo (si deja de escribirse, el proceso cayó).
     def _escribir_diagnostico():
         try:
-            with open(_d("diagnostico_arranque.json"), "w",
-                      encoding="utf-8") as f:
-                json.dump(diagnostico_entorno(), f, ensure_ascii=False,
-                          indent=1)
+            with open(_d("diagnostico_arranque.json"), "w", encoding="utf-8") as f:
+                json.dump(diagnostico_entorno(), f, ensure_ascii=False, indent=1)
             try:
                 os.chmod(_d("diagnostico_arranque.json"), 0o600)
             except OSError:
@@ -16939,18 +20099,24 @@ def main():
         while True:
             try:
                 with open(_d("latido.json"), "w", encoding="utf-8") as f:
-                    json.dump({"ts": time.strftime("%Y-%m-%d %H:%M:%S"),
-                               "version": _version_actual(),
-                               "pid": os.getpid(),
-                               "puerto": puerto,
-                               "escuchando": True}, f)
+                    json.dump(
+                        {
+                            "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
+                            "version": _version_actual(),
+                            "pid": os.getpid(),
+                            "puerto": puerto,
+                            "escuchando": True,
+                        },
+                        f,
+                    )
             except Exception:
                 pass
             time.sleep(60)
 
     threading.Thread(target=_escribir_diagnostico, daemon=True).start()
-    threading.Thread(target=_segunda_pasada_diagnostico,
-                     args=(_escribir_diagnostico,), daemon=True).start()
+    threading.Thread(
+        target=_segunda_pasada_diagnostico, args=(_escribir_diagnostico,), daemon=True
+    ).start()
     threading.Thread(target=_latido, daemon=True).start()
 
     # Sonda ÚNICA de OpenCode, 3 minutos después del arranque: lanzar su
@@ -16960,10 +20126,10 @@ def main():
     def _sonda_opencode():
         time.sleep(180)
         try:
-            with open(_d("diagnostico_opencode.json"), "w",
-                      encoding="utf-8") as f:
-                json.dump(diagnostico_opencode_detalle(), f,
-                          ensure_ascii=False, indent=1)
+            with open(_d("diagnostico_opencode.json"), "w", encoding="utf-8") as f:
+                json.dump(
+                    diagnostico_opencode_detalle(), f, ensure_ascii=False, indent=1
+                )
             try:
                 os.chmod(_d("diagnostico_opencode.json"), 0o600)
             except OSError:
@@ -16993,8 +20159,11 @@ def main():
     # (NGINX, etc.) para poder llegar hasta la app desde fuera.
     try:
         import socket
-        print("Contenedor: %s — IP: %s" % (socket.gethostname(),
-                                           socket.gethostbyname(socket.gethostname())))
+
+        print(
+            "Contenedor: %s — IP: %s"
+            % (socket.gethostname(), socket.gethostbyname(socket.gethostname()))
+        )
     except Exception:
         pass
 
@@ -17012,17 +20181,18 @@ def main():
         except Exception as e:
             print("serve_forever: %s (se reintenta en 2 s)" % e)
             try:
-                with open(_d("servidor_errores.log"), "a",
-                          encoding="utf-8") as f:
-                    f.write("%s serve_forever: %s\n"
-                            % (time.strftime("%Y-%m-%d %H:%M:%S"), e))
+                with open(_d("servidor_errores.log"), "a", encoding="utf-8") as f:
+                    f.write(
+                        "%s serve_forever: %s\n"
+                        % (time.strftime("%Y-%m-%d %H:%M:%S"), e)
+                    )
             except Exception:
                 pass
             time.sleep(2)
 
 
-_cargar_sesiones()      # las sesiones de ayer siguen valiendo
-_temporales_limpiar()   # y los temporales de una importación cortada, fuera
+_cargar_sesiones()  # las sesiones de ayer siguen valiendo
+_temporales_limpiar()  # y los temporales de una importación cortada, fuera
 
 
 if __name__ == "__main__":

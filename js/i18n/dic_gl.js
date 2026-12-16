@@ -152,6 +152,8 @@ window.MDS.i18n.dicGL = {
   "ia.selVireonix": "Vireonix",
   "ia.selFreellmapi": "FreeLLMAPI",
   "ia.selNvidia": "NVIDIA",
+  "ia.selRuncomputer": "Runcomputer",
+  "ia.selFreeinference": "FreeInference",
   "admin.tFlm": "Xestión de IA",
   "admin.flmResumen": "router: {p} provedores · {m} modelos",
   "admin.flmEstado": "Estado do router",
