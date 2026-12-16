@@ -22,3 +22,10 @@ __pycache__/
 # Binarios que se descargan o se instalan, no se versionan
 node_modules/
 .venv/
+# Datos que nacen al arrancar en la VPS (DATOS = BASE alla):
+# usuarios.json, proyectos_usuarios.json, ia_usuarios.json, claves_pro.json,
+# audio_nube/... — entran al backup diario, nunca al repo.
+diagnostico_arranque.json
+diagnostico_opencode.json
+ia_estado_fuentes.json
+latido.json
