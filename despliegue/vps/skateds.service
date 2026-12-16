@@ -1,0 +1,18 @@
+[Unit]
+Description=SkateDS (patinaje artistico: musica, composicion y analisis)
+After=network.target
+
+[Service]
+Type=simple
+User=albert
+WorkingDirectory=/srv/apps/skateds
+Environment=MDS_HOST=0.0.0.0
+ExecStart=/usr/bin/python3 servidor.py 8206
+Restart=always
+RestartSec=3
+# El analisis de audio/video usa CPU en rafagas: Nice bajo para ceder
+# ante SoundDS cuando alguien esta cantando.
+Nice=2
+
+[Install]
+WantedBy=multi-user.target
