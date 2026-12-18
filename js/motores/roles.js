@@ -4644,11 +4644,18 @@
             var html = htmlServidor || correoHtmlPrevia(titular, texto, idiomaEnv,
                                                         tipoSel);
             marco.setAttribute("srcdoc", html);
-            var pie = document.createElement("p");
-            pie.className = "ayuda";
+            /* Aviso DESTACADO (banner) antes del correo: el nombre y el
+               enlace de baja son de ejemplo, y el enlace va SIN clicar para
+               que nadie lo pruebe y confunda la vista previa con el envío
+               real (Albert, 19/12/2026). */
+            var pie = document.createElement("div");
+            pie.style.cssText = "background:#fff8e1;border:1px solid #f0d264;"
+              + "border-radius:8px;padding:10px 14px;margin:0 0 10px;"
+              + "font-size:14px;color:#5c4a00;";
             pie.textContent = T("admin.correoPreviaNota",
-              "Así lo verá el destinatario. El nombre y el enlace de baja son de "
-              + "ejemplo: en el envío real cada persona recibe el suyo.");
+              "VISTA PREVIA — Así lo verá el destinatario. El nombre y el "
+              + "enlace de baja son de ejemplo: en el envío real cada "
+              + "persona recibe el suyo.");
             var cerrar = document.createElement("button");
             cerrar.type = "button";
             cerrar.className = "primario";

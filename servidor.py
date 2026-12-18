@@ -18387,7 +18387,9 @@ class Manejador(SimpleHTTPRequestHandler):
         # genera ningún token (no hay cuenta a la que apuntar) y así nadie
         # puede usar una previsualización para darse de baja de verdad.
         enlace = base + "/baja-correo?t=" + ("0" * 32)
+        # Vista previa: el enlace de ejemplo NO funciona (Albert, 19/12/2026).
         texto_final = texto + pie + enlace + "\n"
+        texto_final += "(vista previa: el enlace de baja no funciona aqui)\n"
         boton = None
         if tipo == "novedades":
             boton = {
@@ -18563,16 +18565,16 @@ class Manejador(SimpleHTTPRequestHandler):
             texto = cuerpo.replace(
                 "[Nombre del usuario]", _nombre_para_saludo(u)
             ).replace("[Nombre del usuario],", ",")
-            texto_final = texto + pie + enlace + "\n"
-            # El botón corporativo solo en las novedades: en una caída o en un
-            # mantenimiento no hay nada que el usuario pueda pulsar.
-            boton = None
-            if tipo == "novedades":
-                boton = {
-                    "texto": BOTON_NOVEDADES.get(idioma) or BOTON_NOVEDADES["es"],
-                    "url": base,
-                }
-            items.append(
+        texto_final = texto + pie + enlace + "\n"
+        # El botón corporativo solo en las novedades: en una caída o en un
+        # mantenimiento no hay nada que el usuario pueda pulsar.
+        boton = None
+        if tipo == "novedades":
+            boton = {
+                "texto": BOTON_NOVEDADES.get(idioma) or BOTON_NOVEDADES["es"],
+                "url": base,
+            }
+        items.append(
                 {
                     "email": u.get("email"),
                     "cuerpo": texto_final,
