@@ -4639,7 +4639,7 @@
             caja.className = "modal-caja";
             caja.style.width = "min(760px, 100%)";
             var marco = document.createElement("iframe");
-            marco.style.cssText = "width:100%;height:520px;border:0;background:#fff;"
+            marco.style.cssText = "width:100%;height:420px;border:0;background:#fff;"
               + "border-radius:8px";
             var html = htmlServidor || correoHtmlPrevia(titular, texto, idiomaEnv,
                                                         tipoSel);
@@ -4666,6 +4666,7 @@
             cerrar.onclick = fuera;
             caja.appendChild(pie);
             caja.appendChild(marco);
+            cerrar.style.cssText = 'display:block;margin:12px auto 0;';
             caja.appendChild(cerrar);
             velo.appendChild(caja);
             velo.onclick = function (ev) { if (ev.target === velo) fuera(); };

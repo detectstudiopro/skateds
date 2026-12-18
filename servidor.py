@@ -6002,10 +6002,10 @@ PLANTILLAS_CORREO = {
             "gl": "Novidades da versión",
         },
         "asunto": {
-            "es": "⛸️ SkateDS se actualiza: novedades para tu gestión diaria",
-            "ca": "⛸️ SkateDS s'actualitza: novetats per a la teva gestió diària",
-            "eu": "⛸️ SkateDS eguneratzen da: eguneroko kudeaketarako berritasunak",
-            "gl": "⛸️ SkateDS actualízase: novidades para a túa xestión diaria",
+            "es": "[PATIN] SkateDS se actualiza: novedades para tu gestión diaria",
+            "ca": "[PATIN] SkateDS s'actualitza: novetats per a la teva gestió diària",
+            "eu": "[PATIN] SkateDS eguneratzen da: eguneroko kudeaketarako berritasunak",
+            "gl": "[PATIN] SkateDS actualízase: novidades para a túa xestión diaria",
         },
         "cuerpo": {
             "es": (
@@ -6013,7 +6013,7 @@ PLANTILLAS_CORREO = {
                 "Tenemos buenas noticias. Acabamos de lanzar una nueva "
                 "actualización de SkateDS, diseñada para que la gestión de "
                 "tus programas de patinaje artístico sea aún más ágil y "
-                "completa. ⛸️\n\n"
+                "completa. [PATIN]\n\n"
                 "🆕 ¿Qué hay de nuevo?\n"
                 "Hemos trabajado en mejoras pensadas para tu día a día:\n\n"
                 "[Novedades de la versión] ✨\n\n"
@@ -6028,7 +6028,7 @@ PLANTILLAS_CORREO = {
                 "¿Echas algo en falta? ¿Tienes alguna idea para mejorar la "
                 "gestión de tus programas? Responde a este correo y nos lo "
                 "cuentas. Leemos todos los comentarios.\n\n"
-                "¡Dale caña y disfruta de la nueva versión! ⛸️\n\n"
+                "¡Dale caña y disfruta de la nueva versión!\n\n"
                 "Un saludo,\nEl equipo de SkateDS\n"
                 "Tu patinaje, bajo control. 🏆\n"
             ),
@@ -6037,7 +6037,7 @@ PLANTILLAS_CORREO = {
                 "Tenim molt bones notícies. Acabem de llançar una nova "
                 "actualització de SkateDS, pensada perquè la gestió dels "
                 "teus programes de patinatge artístic sigui encara més "
-                "àgil i completa. ⛸️\n\n"
+                "àgil i completa. [PATIN]\n\n"
                 "🆕 Què hi ha de nou?\n"
                 "Hem treballat en millores pensades per al teu dia a dia:\n\n"
                 "[Novedades de la versión] ✨\n\n"
@@ -6052,7 +6052,7 @@ PLANTILLAS_CORREO = {
                 "manca res? Tens alguna idea per millorar la gestió dels "
                 "teus programes? Respon a aquest correu i explica'ns-ho. "
                 "Llegim tots els comentaris.\n\n"
-                "Som-hi ⛸️\n\n"
+                "Som-hi [PATIN]\n\n"
                 "Una salutació,\nL'equip de SkateDS\n"
                 "El teu patinatge, sota control. 🏆\n"
             ),
@@ -6060,7 +6060,7 @@ PLANTILLAS_CORREO = {
                 "Kaixo, [Nombre del usuario]:\n\n"
                 "Berri oso onak ditugu. SkateDS-en eguneraketa berri bat "
                 "atera dugu, arte-patinatze zure programen kudeaketa "
-                "arinagoa eta osoagoa izan dadin diseinatua. ⛸️\n\n"
+                "arinagoa eta osoagoa izan dadin diseinatua. [PATIN]\n\n"
                 "🆕 Zer berri?\n"
                 "Zure egunerokorako pentsatutako hobekuntzetan lan egin "
                 "dugu:\n\n"
@@ -6085,7 +6085,7 @@ PLANTILLAS_CORREO = {
                 "Temos moi boas novas. Acabamos de lanzar unha nova "
                 "actualización de SkateDS, deseñada para que a xestión dos "
                 "teus programas de patinaxe artística sexa aínda máis áxil "
-                "e completa. ⛸️\n\n"
+                "e completa. [PATIN]\n\n"
                 "🆕 Que hai de novo?\n"
                 "Traballamos en melloras pensadas para o teu día a día:\n\n"
                 "[Novedades de la versión] ✨\n\n"
@@ -6099,7 +6099,7 @@ PLANTILLAS_CORREO = {
                 "Fáltache algo? Tes algunha idea para mellorar a xestión "
                 "dos teus programas? Responde a este correo e cóntanolo. "
                 "Lemos todos os comentarios.\n\n"
-                "A por elas, goza da nova versión ⛸️\n\n"
+                "A por elas, goza da nova versión [PATIN]\n\n"
                 "Un saúdo,\nO equipo de SkateDS\n"
                 "A túa patinaxe, baixo control. 🏆\n"
             ),
@@ -6123,7 +6123,7 @@ PLANTILLAS_CORREO = {
                 "Hola, [Nombre del usuario]:\n\n"
                 "Te escribimos para informarte de que en estos momentos "
                 "SkateDS está experimentando problemas técnicos que afectan "
-                "al funcionamiento de la aplicación. ⛸️\n\n"
+                "al funcionamiento de la aplicación. [PATIN]\n\n"
                 "Sabemos que esto puede afectar a tu trabajo diario, así que "
                 "queremos darte toda la información clara y directa.\n\n"
                 "🛠️ ¿Qué estamos haciendo?\n"
@@ -6146,7 +6146,7 @@ PLANTILLAS_CORREO = {
                 "Hola, [Nombre del usuario]:\n\n"
                 "T'escrivim per informar-te que en aquests moments SkateDS "
                 "està experimentant problemes tècnics que afecten el "
-                "funcionament de l'aplicació. ⛸️\n\n"
+                "funcionament de l'aplicació. [PATIN]\n\n"
                 "Sabem que això pot afectar la teva feina diària, així que "
                 "volem donar-te tota la informació clara i directa.\n\n"
                 "🛠️ Què estem fent?\n"
@@ -6170,7 +6170,7 @@ PLANTILLAS_CORREO = {
                 "Kaixo, [Nombre del usuario]:\n\n"
                 "Mezu honetan SkateDS oraingoz arazo teknikoak ari direla "
                 "jakinarazi nahi dizugu, aplikazioaren funtzionamenduari "
-                "eragiten diotenak. ⛸️\n\n"
+                "eragiten diotenak. [PATIN]\n\n"
                 "Badakigu zure eguneroko lanari eragingo zaiola, beraz "
                 "informazio argia eta zuzena eman nahi dizugu.\n\n"
                 "🛠️ Zer ari gara egiten?\n"
@@ -6194,7 +6194,7 @@ PLANTILLAS_CORREO = {
                 "Ola, [Nombre del usuario]:\n\n"
                 "Escribímosche para informarte de que nestes intres SkateDS "
                 "está experimentando problemas técnicos que afectan ao "
-                "funcionamento da aplicación. ⛸️\n\n"
+                "funcionamento da aplicación. [PATIN]\n\n"
                 "Sabemos que isto pode afectar ao teu traballo diario, así "
                 "que queremos darte toda a información clara e directa.\n\n"
                 "🛠️ Que estamos facendo?\n"
@@ -6233,7 +6233,7 @@ PLANTILLAS_CORREO = {
                 "Hola, [Nombre del usuario]:\n\n"
                 "Te informamos de que hoy realizaremos un reinicio rutinario "
                 "en nuestros servidores para aplicar mejoras de rendimiento "
-                "y estabilidad en SkateDS. ⛸️\n\n"
+                "y estabilidad en SkateDS. [PATIN]\n\n"
                 "Para que puedas organizarte con tiempo, aquí tienes los "
                 "detalles:\n\n"
                 "⏰ ¿Cómo te afectará?\n"
@@ -6258,7 +6258,7 @@ PLANTILLAS_CORREO = {
                 "Hola, [Nombre del usuario]:\n\n"
                 "T'informem que avui farem un reinici rutinari als nostres "
                 "servidors per aplicar millores de rendiment i establitat a "
-                "SkateDS. ⛸️\n\n"
+                "SkateDS. [PATIN]\n\n"
                 "Perquè puguis organitzar-te amb temps, aquí tens els "
                 "detalls:\n\n"
                 "⏰ Com t'afectarà?\n"
@@ -6283,7 +6283,7 @@ PLANTILLAS_CORREO = {
                 "Kaixo, [Nombre del usuario]:\n\n"
                 "Gaur zerbitzarietan etxebizitza-berrabiaraztea egingo "
                 "dugula jakinarazi nahi dizugu, SkateDS-en errendimendu- "
-                "eta egonkortasun-hobekuntzak aplikatzeko. ⛸️\n\n"
+                "eta egonkortasun-hobekuntzak aplikatzeko. [PATIN]\n\n"
                 "Antolatze-lagungarri gisa, hemen dituzu xehetasunak:\n\n"
                 "⏰ Nola eraging dizu?\n"
                 "• Aurreikusitako ordutegia: Gaur, [Hora inicio]-tik "
@@ -6306,7 +6306,7 @@ PLANTILLAS_CORREO = {
                 "Ola, [Nombre del usuario]:\n\n"
                 "Infórmote de que hoxe imos realizar un reinicio rutineiro "
                 "nos nosos servidores para aplicar melloras de rendemento e "
-                "estabilidade en SkateDS. ⛸️\n\n"
+                "estabilidade en SkateDS. [PATIN]\n\n"
                 "Para que te poidas organizar con tempo, aquí tes os "
                 "detalles:\n\n"
                 "⏰ Como che afectará?\n"
@@ -6340,10 +6340,10 @@ IDIOMAS_CORREO = ("es", "ca", "eu", "gl")
 # aviso de caída o de mantenimiento un botón brillante desentona (y el
 # usuario no tiene nada que pulsar si la app no va).
 BOTON_NOVEDADES = {
-    "es": "⛸️ ACCEDER A SKATEDS",
-    "ca": "⛸️ ACCEDIR A SKATEDS",
-    "eu": "⛸️ SARTU SKATEDS-EN",
-    "gl": "⛸️ ACCEDER A SKATEDS",
+    "es": "[PATIN] ACCEDER A SKATEDS",
+    "ca": "[PATIN] ACCEDIR A SKATEDS",
+    "eu": "[PATIN] SARTU SKATEDS-EN",
+    "gl": "[PATIN] ACCEDER A SKATEDS",
 }
 
 
@@ -6394,7 +6394,7 @@ def correo_html(titulo, texto, logo_url="", idioma="es", pie="", boton=None):
     texto tal cual lo escribió el administrador, respetando sus saltos de
     línea y sus listas con «•».
 
-    `boton` es el llamador a la acción de las novedades: {"texto": "⛸️ ACCEDER
+    `boton` es el llamador a la acción de las novedades: {"texto": "[PATIN] ACCEDER
     A SKATEDS", "url": "https://..."}. Se pinta SOLO en ese tipo de mensaje,
     en un color corporativo sobrio (azul acero) y no en el neón de la app: un
     aviso de servidores caídos con un botón brillante desentona. El enlace
@@ -6417,6 +6417,21 @@ def correo_html(titulo, texto, logo_url="", idioma="es", pie="", boton=None):
     import html as _h
     import re as _re
 
+    # El patín de ruedas propio (img/patin-ruedas-128.png): sustituye al
+    # emoji ⛸️ (hielo), que no era el nuestro. Va por URL pública como el
+    # logo: Gmail bloquea las imágenes data:. Tamaño emoji (~22px) alineado
+    # con la línea (Albert, 19/12/2026). La URL base sale del logo_url si
+    # viene, o de url_publica del caller vía el primer "/img/" conocido.
+    patin_url = ""
+    if logo_url and "/img/" in logo_url:
+        patin_url = logo_url.split("/img/")[0] + "/img/patin-ruedas-128.png?v=2"
+    patin_html = ""
+    if patin_url:
+        patin_html = (
+            '<img src="' + _h.escape(patin_url) + '" width="22" height="22" '
+            'alt="" style="display:inline;vertical-align:-4px;border:0;'
+            'width:22px;height:22px">'
+        )
     bloques = []
     if logo_url:
         bloques.append(
@@ -6442,6 +6457,8 @@ def correo_html(titulo, texto, logo_url="", idioma="es", pie="", boton=None):
             # Si la línea contiene la dirección de la app, se convierte en
             # enlace clicable (y el botón va justo detrás, una sola vez).
             troceada = _h.escape(linea)
+            if patin_html and "[PATIN]" in troceada:
+                troceada = troceada.replace("[PATIN]", patin_html)
             if url_app and url_app in linea and not puestas_boton:
                 enlace = (
                     '<a href="'
@@ -6450,7 +6467,9 @@ def correo_html(titulo, texto, logo_url="", idioma="es", pie="", boton=None):
                     + _h.escape(url_app)
                     + "</a>"
                 )
-                troceada = _h.escape(linea).replace(_h.escape(url_app), enlace)
+                troceada = _h.escape(linea)
+            if patin_html and "[PATIN]" in troceada:
+                troceada = troceada.replace("[PATIN]", patin_html).replace(_h.escape(url_app), enlace)
                 parrafos.append('<div style="margin:0 0 10px">' + troceada + "</div>")
                 if boton and (boton.get("texto") or ""):
                     parrafos.append(
@@ -6459,7 +6478,7 @@ def correo_html(titulo, texto, logo_url="", idioma="es", pie="", boton=None):
                         "display:inline-block;background:#2b5f9e;"
                         "color:#ffffff;text-decoration:none;font-weight:700;"
                         "font-size:15px;padding:13px 26px;"
-                        'border-radius:9px">' + _h.escape(boton["texto"]) + "</a></div>"
+                        'border-radius:9px">' + _h.escape(boton["texto"]).replace("[PATIN]", patin_html) + "</a></div>"
                     )
                     puestas_boton = True
             else:
@@ -6503,7 +6522,7 @@ def correo_html(titulo, texto, logo_url="", idioma="es", pie="", boton=None):
             "".join(bloques),
             '<div><div style="font-weight:800;font-size:18px">' + _h.escape(MARCA),
             '</div><div style="font-size:12.5px;color:#5a6280">'
-            + _h.escape(titulo or ""),
+            + _h.escape(titulo or "").replace("[PATIN]", patin_html),
             "</div></div></div>",
             '<div style="background:#ffffff;border:1px solid #dcdff0;',
             'border-radius:12px;padding:18px 20px">',
