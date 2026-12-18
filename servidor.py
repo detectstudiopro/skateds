@@ -11307,10 +11307,14 @@ class Manejador(SimpleHTTPRequestHandler):
                 }
             url = GROQ_URL
             cabeceras = {"Authorization": "Bearer " + clave}
+            # allam-2-7b (SAE) rechaza max_tokens > 4096 (medido el
+            # 18/12/2026: la prueba del panel se caía por esto). Para él,
+            # 4096; para el resto, el límite de siempre.
+            tope = 4096 if (modelo or GROQ_MODELO) == "allam-2-7b" else 12000
             cuerpo = {
                 "model": modelo or GROQ_MODELO,
                 "temperature": 0.1,
-                "max_tokens": 12000,
+                "max_tokens": tope,
             }
         elif proveedor == "vireonix":
             url = VIREONIX_URL
