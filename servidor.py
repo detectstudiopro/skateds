@@ -12308,6 +12308,16 @@ class Manejador(SimpleHTTPRequestHandler):
                         mid = str(x)
                     if not mid:
                         continue
+                    # Si este modelo ya está VERIFICADO con generación real
+                    # («operativa»), el catálogo no lo toca: antes el
+                    # refresco lo rebajaba a «pruebas» sin mirar y los
+                    # verdes desaparecían en cada actualización de 5 min
+                    # (Albert, 18/12/2026: «todo verde dura ≤5 min»).
+                    if (
+                        modelos.get(fuente + "::" + mid, {}).get("estado")
+                        == "operativa"
+                    ):
+                        continue
                     self.ia_tiempo_registrar(
                         modelos,
                         fuente,
@@ -15859,7 +15869,8 @@ class Manejador(SimpleHTTPRequestHandler):
                 or (fuente == "runcomputer" and _clave_runcomputer_hay())
                 or (fuente == "freeinference" and _clave_freeinference_hay())
                 else "ausente"
-                if fuente in (
+                if fuente
+                in (
                     "groq",
                     "freellmapi",
                     "nvidia",
