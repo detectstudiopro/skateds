@@ -8,6 +8,48 @@ Registro de cambios. El número va en tres partes y cada parte significa una cos
 | **1.x.1** | cambio mediano: algo dentro de una pestaña, o datos de reglamento | `v1.2.1` |
 | **1.1.x** | cambio pequeño: un texto, un nombre, una traducción suelta | `v1.1.26` |
 
+## 2026-12-19
+
+### Migración a la VPS: IA en verde estable, correos con patín propio y vista previa clara (v15.20.41)
+
+**El contexto.** SkateDS se movió de OuiHeberg a la VPS (Time4VPS). Al migrar
+quedaron sueltos varios flecos: la gestión de IA, las credenciales del router
+compartido y las rutas de datos. Esta versión los cierra todos.
+
+**IA en tiempo real, verde estable.**
+- El refresco de catálogo (cada 5 min) rebajaba los modelos verificados con
+  generación real («operativa») a «pruebas» sin mirar: los verdes desaparecían
+  en cada actualización. Ahora los respeta.
+- `allam-2-7b` de Groq rechaza `max_tokens` > 4096: la prueba del panel se
+  caía. Tope especial para ese modelo.
+- FreeLLMAPI: token real instalado (`freellmapi.token`), credenciales de
+  administración conectadas (71 proveedores, 452 modelos) y el router con
+  claves de proveedor (FreeInference, Runcomputer, Groq).
+- La clave de FreeLLMAPI de SoundDS corregida (estaba una antigua).
+
+**Correos.**
+- Patín de RUEDAS propio (`img/patin-ruedas-128.png`, foto de Albert) en las
+  23 plantillas: fuera el emoji ⛸️ de patín de hielo. Inline, 22 px, URL
+  pública (Gmail bloquea `data:`), fondo transparente y recortado.
+- Vista previa de correos: banner destacado «VISTA PREVIA — …» y el enlace de
+  baja de ejemplo marcado como no funcional. Botón «Cerrar» visible sin scroll.
+- SMTP en producción con la clave de aplicación nueva de Gmail.
+
+**OAuth (Google/Microsoft).**
+- `oidc.json` restaurado en `datos/` (quedaba en la raíz tras la migración).
+- `url_base` corregida (apuntaba a `localhost:8642` de OuiHeberg).
+- Credenciales de administración del router guardadas en `datos/`.
+
+**Casa.**
+- `datos/` creado con `MDS_DATOS` en el servicio (el servidor no podía
+  escribir su estado).
+- Git alineado con `origin/main` tras la divergencia de la migración.
+
+**Comprobado.** Prueba de generación real con 3 modelos en verde (persiste
+tras «Actualizar ahora»); envío real de correo con el patín visto en Gmail;
+vista previa regenerada con la nota; `py_compile` en verde.
+
+
 ## 2026-12-11
 
 ### FreeInference: GLM-5.3 Flash como proveedor (v15.20.40)
