@@ -8,6 +8,90 @@ Registro de cambios. El número va en tres partes y cada parte significa una cos
 | **1.x.1** | cambio mediano: algo dentro de una pestaña, o datos de reglamento | `v1.2.1` |
 | **1.1.x** | cambio pequeño: un texto, un nombre, una traducción suelta | `v1.1.26` |
 
+## 2026-12-22
+
+### Auditoría completa y arreglos de seguridad/rendimiento (v15.20.42)
+
+**El contexto.** Auditoría completa del 22/12 (código, cabeceras y rutas
+públicas de producción, y prueba física en móvil y ordenador con datos de
+prueba). La v15.20.42 está en producción; esta entrada y el README se
+alinean con esa versión en la documentación del repositorio (el repo
+quedaba en 15.20.41 y el README decía 15.20.40). SkateDS es de **prueba
+gratuita por tiempo limitado**: 🛼 «Tu patinaje, bajo control», con el
+patín de ruedas blanco como icono.
+
+**Lo que fallaba y quedó arreglado.**
+
+- **Guardar proyectos grandes fallaba siempre**: los proyectos de más de
+  512 KB no se guardaban («proyecto no válido») aunque el límite declarado
+  era 4 MB; el cuerpo de la petición se cortaba a 512 KB. Probado con un
+  proyecto de 600 KB, que ahora guarda.
+- **Cookie sin `Secure` y sin HSTS tras el proxy**: solo se ponían con TLS
+  directo, pero en producción nginx termina el TLS y habla HTTP con la
+  app. Ahora se detecta el proxy (`X-Forwarded-Proto`) y se envían cookie
+  `Secure` y HSTS (con `Permissions-Policy`).
+- **Entrar sin «Recordar sesión» rompía la sesión**: ponía `Max-Age=0`,
+  que borra la cookie al instante (login correcto y acto seguido 401).
+  Ahora es una cookie de sesión, sin `Max-Age`.
+- **Límites de intentos**: las claves Pro no tenían límite de intentos y
+  el bloqueo de login era global (10 fallos de cualquiera bloqueaban a
+  todo el mundo). Ahora hay límite por IP en claves Pro (429) y bloqueo
+  de login por IP+usuario; la IP se toma de `X-Real-IP` (de
+  `X-Forwarded-For` solo el último valor, el primero lo pone el cliente).
+- **Secretos cubiertos por `.gitignore`**: los ficheros de secretos/datos
+  de la raíz quedaban sin ignorar y un `git add -A` los habría
+  commiteado. Ningún secreto estaba commiteado, ni en el árbol ni en el
+  historial.
+- **Ficheros de datos nunca servidos**: la lista de ficheros que nunca se
+  sirven por HTTP no incluía `mis_proyectos.json` ni otros 10 ficheros de
+  datos; ahora sí.
+- **Gzip y caché**: todo salía sin comprimir y con `no-store` (cada
+  entrada redescargaba ~6,7 MB de JS/CSS). Ahora los estáticos de texto
+  salen con gzip y caché inmutable de un año para las URL con `?v=`
+  (ojo: cada versión futura debe subir el `?v=` o el navegador servirá
+  JS viejo).
+- **XSS por comillas**: el escapado de HTML no escapaba comillas y se usa
+  dentro de atributos; un nombre con comillas rompía el atributo. Ahora
+  escapa comillas simples y dobles.
+- **Error en Admin→IA**: al cambiar de subpestaña antes de que respondiera
+  la petición saltaba un error JS (`onclick` sobre nulo). Guardas de nulo
+  añadidas.
+- **El 404 de la API listaba todas las rutas**: ya no las lista.
+- **Enumeración en el login**: un usuario inexistente respondía sin el
+  coste de la contraseña y el administrador tenía un mensaje distinto.
+  Ahora mensaje genérico y coste equivalente.
+- **Icono**: el botón de acceso de los correos llevaba el patín de hielo
+  en los 4 diccionarios; ahora lleva el patín de ruedas blanco aprobado.
+
+**Comprobado en la auditoría** (local, datos de prueba): login con y sin
+recordar sesión, proyecto de 600 KB guardado, bloqueo Pro 429 sin
+bloquear el login, gzip + caché inmutable, HSTS y cookie
+`Secure; HttpOnly; SameSite=Lax` con proxy simulado, las 15 secciones en
+móvil y ordenador sin errores JS.
+
+**Pendiente real (sin cerrar, no dar por hecho).**
+
+- Proyecto grande (>512 KB) guardado en producción **sin probar todavía
+  por Albert** con un proyecto real suyo.
+- Login sin «Recordar sesión» y comportamiento en iPhone/Safari real
+  **sin veredicto** de Albert.
+- Secretos duplicados en la VPS (copias viejas en la raíz y en `datos/`)
+  y poner `rclone.conf` a permisos 600 **sin decidir/tocar**.
+- `sw.js` sigue siendo el *kill-switch* de depuración: **no hay PWA
+  offline**; decidir si se quiere offline de verdad o se deja así.
+- Sesiones y claves Pro guardadas **en claro en disco** (permisos 600):
+  hashearlas sería un cambio mayor con migración; sin decidir.
+- CSRF: sin comprobación de `Origin` (mitigado por `SameSite=Lax` y
+  JSON); añadirla podría romper accesos vía proxy. Sin decidir.
+- Rendimiento mayor: cargar solo el diccionario del idioma activo
+  ahorraría ~730 KB; queda pendiente.
+- 97 `catch {}` silenciosos en el JS propio (y errores JS sin reporte al
+  servidor) por revisar.
+- 87 textos largos en gallego idénticos al castellano por revisar (parte
+  puede ser gallego válido).
+- Instalación del icono del patín de ruedas blanco **sin confirmar** en
+  el dispositivo de Albert.
+
 ## 2026-12-19
 
 ### Migración a la VPS: IA en verde estable, correos con patín propio y vista previa clara (v15.20.41)
