@@ -10,6 +10,27 @@ Registro de cambios. El número va en tres partes y cada parte significa una cos
 
 ## 2026-12-26
 
+### Seguridad: sesiones y claves Pro con hash, CSRF Origin (v15.20.43)
+
+Autorizado por Albert («Endavant»). Detalle completo en
+`docs/2026-12-26-SEGURETAT-HASH-CSRF.md`.
+
+- **Sesiones**: `sesiones.json` guardaba el token en claro. Ahora formato
+  v2 con SHA-256 del token; migración automática al leer, las sesiones
+  abiertas siguen valiendo.
+- **Claves Pro**: `claves_pro.json` y `pro_solicitudes.json` guardaban la
+  clave en claro. Ahora solo `clave_hash` + pista (`MDS-…XXXX`);
+  migración automática, las claves de los clientes siguen funcionando.
+  La clave entera solo se ve una vez al crearla/confirmar el pago.
+- **Error/límite asumido**: reenviar una clave Pro ya no es posible (solo
+  queda la huella); si un cliente la pierde, se revoca y se crea otra. El
+  panel ya no copia claves viejas, solo muestra la pista.
+- **CSRF**: POST con `Origin` distinto de `Host`/`X-Forwarded-Host` → 403.
+- Probado en local con datos de prueba: sesión legacy, clave antigua,
+  crear/listar/revocar por pista, CSRF malo/bueno/sin Origin.
+- Pendientes sin cambio: proyecto grande sin probar, `sw.js`, secretos
+  duplicados, icono sin confirmar.
+
 ### Sincronización del código 15.20.42 a GitHub
 
 La v15.20.42 se desplegó en producción el 22/12/2026 por scp y el código

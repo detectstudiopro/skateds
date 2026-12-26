@@ -2756,13 +2756,79 @@ def biblioteca_config_guardar(parcial):
     return datos
 
 
+def _hash_secreto(valor):
+    """Empremta SHA-256 d'un secret (token de sessió o clau Pro).
+
+    A disc només hi va l'empremta: qui llegeixi el fitxer no pot fer-la
+    servir per entrar. El secret de veritat només el té el navegador
+    (cookie) o la persona que va rebre la clau Pro.
+    """
+    return hashlib.sha256(str(valor or "").encode("utf-8")).hexdigest()
+
+
+def _pista_clave(clave):
+    clave = str(clave or "").strip()
+    return ("MDS-\u2026" + clave[-4:]) if len(clave) >= 4 else "MDS-\u2026"
+
+
+def _migrar_registro_clave(reg):
+    """Passa un registre amb clau en clar a hash+pista. True si ha canviat."""
+    if not isinstance(reg, dict):
+        return False
+    clave = str(reg.get("clave") or "").strip()
+    if not clave:
+        return False
+    reg["clave_hash"] = _hash_secreto(clave)
+    reg["clave_pista"] = _pista_clave(clave)
+    reg["clave"] = None
+    return True
+
+
+def _registro_clave_coincide(reg, clave):
+    clave = str(clave or "").strip()
+    if not clave or not isinstance(reg, dict):
+        return False
+    h = str(reg.get("clave_hash") or "")
+    if h:
+        return hmac.compare_digest(h, _hash_secreto(clave))
+    # Registre antic encara sense migrar (la migració en llegir el cobreix,
+    # però la comprovació no depèn d'ella).
+    return hmac.compare_digest(str(reg.get("clave") or "").strip(), clave)
+
+
+def _registro_clave_es_pista(reg, valor):
+    valor = str(valor or "").strip()
+    return bool(valor) and isinstance(reg, dict) and valor == str(
+        reg.get("clave_pista") or ""
+    )
+
+
+def _clave_para_mostrar(reg):
+    if not isinstance(reg, dict):
+        return None
+    if reg.get("clave_pista"):
+        return reg["clave_pista"]
+    if reg.get("clave"):
+        return _pista_clave(reg["clave"])
+    return None
+
+
 def claves_pro_leer():
     try:
         with open(ARCHIVO_CLAVES_PRO, "r", encoding="utf-8") as f:
             d = json.load(f)
-        return d.get("claves", []) if isinstance(d, dict) else []
+        lista = d.get("claves", []) if isinstance(d, dict) else []
     except Exception:
         return []
+    # Migració compatible: claus antigues en clar -> hash, en el mateix
+    # moment de llegir-les. La clau de la persona continua funcionant.
+    # OJO: any() s'aturaria a la primera; cal migrar-les TOTES.
+    if [_migrar_registro_clave(c) for c in lista if isinstance(c, dict)].count(True):
+        try:
+            claves_pro_guardar(lista)
+        except Exception:
+            pass
+    return lista
 
 
 def claves_pro_guardar(lista):
@@ -2803,7 +2869,7 @@ def clave_pro_buscar(clave):
         return None
     solicitudes = pro_leer()
     for i, s in enumerate(solicitudes):
-        if str(s.get("clave") or "").strip() == clave:
+        if _registro_clave_coincide(s, clave):
             return {
                 "origen": "solicitud",
                 "indice": i,
@@ -2819,7 +2885,7 @@ def clave_pro_buscar(clave):
             }
     claves = claves_pro_leer()
     for i, c in enumerate(claves):
-        if str(c.get("clave") or "").strip() == clave:
+        if _registro_clave_coincide(c, clave):
             return {
                 "origen": "admin",
                 "indice": i,
@@ -2879,7 +2945,8 @@ def clave_pro_valida(clave):
     if not clave:
         return False
     return any(
-        c.get("clave") == clave and c.get("activa", True) for c in claves_pro_leer()
+        _registro_clave_coincide(c, clave) and c.get("activa", True)
+        for c in claves_pro_leer()
     )
 
 
@@ -4953,9 +5020,15 @@ def pro_leer():
     try:
         with open(ARCHIVO_PRO, "r", encoding="utf-8") as f:
             d = json.load(f)
-        return d.get("solicitudes", []) if isinstance(d, dict) else []
+        lista = d.get("solicitudes", []) if isinstance(d, dict) else []
     except Exception:
         return []
+    if [_migrar_registro_clave(s) for s in lista if isinstance(s, dict)].count(True):
+        try:
+            pro_guardar(lista)
+        except Exception:
+            pass
+    return lista
 
 
 def pro_guardar(lista):
@@ -6839,12 +6912,20 @@ def _cargar_sesiones():
     except Exception:
         return
     ahora = time.time()
+    # Formato v2: {"v": 2, "sesiones": {hash_del_token: sesión}}. El formato
+    # antiguo era el dict directo con el TOKEN EN CLARO como clave; al
+    # leerlo se pasa a hash y se reescribe: las sesiones abiertas siguen
+    # valiendo y el fichero deja de contener tokens utilizables.
+    es_v2 = isinstance(datos, dict) and datos.get("v") == 2
+    crudas = datos.get("sesiones") if es_v2 else datos
+    if not isinstance(crudas, dict):
+        crudas = {}
     # Migración de sesiones legacy con usuario vacío. Se guarda en el acto:
     # si no, en el próximo reinicio se generaría OTRO anon_ distinto y los
     # proyectos de esa sesión quedarían huérfanos (mis_proyectos_de filtra
     # por el nombre exacto).
-    migradas = 0
-    for token, ses in list((datos or {}).items()):
+    migradas = 0 if es_v2 else 1
+    for token, ses in list(crudas.items()):
         if (
             isinstance(ses, dict)
             and ses.get("usuario") == ""
@@ -6854,9 +6935,9 @@ def _cargar_sesiones():
             ses["migrado"] = True
             migradas += 1
     with _SESION_LOCK:
-        for token, ses in (datos or {}).items():
+        for token, ses in crudas.items():
             if isinstance(ses, dict) and ses.get("caduca", 0) > ahora:
-                SESIONES[token] = ses
+                SESIONES[token if es_v2 else _hash_secreto(token)] = ses
     if migradas:
         _guardar_sesiones()  # persiste la migración (y purga caducadas)
 
@@ -6868,7 +6949,7 @@ def _guardar_sesiones():
             copia = dict(SESIONES)
         tmp = RUTA_SESIONES + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(copia, f)
+            json.dump({"v": 2, "sesiones": copia}, f)
         os.replace(tmp, RUTA_SESIONES)
         try:
             os.chmod(RUTA_SESIONES, 0o600)
@@ -6887,7 +6968,7 @@ def _nueva_sesion(rol, usuario="", usuario_id=None):
         usuario = "anon_" + secrets.token_hex(8)
     token = secrets.token_hex(32)
     with _SESION_LOCK:
-        SESIONES[token] = {
+        SESIONES[_hash_secreto(token)] = {
             "caduca": time.time() + SES_DIAS * 86400,
             "rol": rol,
             "usuario": usuario,
@@ -6899,7 +6980,7 @@ def _nueva_sesion(rol, usuario="", usuario_id=None):
 
 def _borrar_sesion(token):
     with _SESION_LOCK:
-        SESIONES.pop(token, None)
+        SESIONES.pop(_hash_secreto(token), None)
     _guardar_sesiones()
 
 
@@ -9974,11 +10055,11 @@ class Manejador(SimpleHTTPRequestHandler):
         except Exception:
             return None
         with _SESION_LOCK:
-            ses = SESIONES.get(token)
+            ses = SESIONES.get(_hash_secreto(token))
             if ses is None:
                 return None
             if ses["caduca"] < time.time():
-                del SESIONES[token]
+                del SESIONES[_hash_secreto(token)]
                 return None
             return ses
 
@@ -16140,7 +16221,14 @@ class Manejador(SimpleHTTPRequestHandler):
         if not self._requiere_admin():
             self._json({"ok": False, "error": _msg("solo_admin", self.headers)}, 403)
             return
-        self._json({"ok": True, "claves": claves_pro_leer()})
+        # Solo la pista (últimos 4): la clave ya no existe en el servidor.
+        lista = []
+        for c in claves_pro_leer():
+            copia = dict(c)
+            copia.pop("clave_hash", None)
+            copia["clave"] = _clave_para_mostrar(c)
+            lista.append(copia)
+        self._json({"ok": True, "claves": lista})
 
     def _api_admin_claves_crear(self):
         if not self._requiere_admin():
@@ -16152,7 +16240,9 @@ class Manejador(SimpleHTTPRequestHandler):
         lista = claves_pro_leer()
         lista.append(
             {
-                "clave": clave,
+                "clave": None,
+                "clave_hash": _hash_secreto(clave),
+                "clave_pista": _pista_clave(clave),
                 "nota": nota,
                 "creada": time.strftime("%Y-%m-%d %H:%M:%S"),
                 "activa": True,
@@ -16177,14 +16267,14 @@ class Manejador(SimpleHTTPRequestHandler):
         """
         lista = claves_pro_leer()
         for c in lista:
-            if c.get("clave") == clave:
+            if _registro_clave_coincide(c, clave) or _registro_clave_es_pista(c, clave):
                 c["activa"] = False
                 c["revocada"] = time.strftime("%Y-%m-%d %H:%M:%S")
         claves_pro_guardar(lista)
         # Y en la vía en línea, que antes no se tocaba.
         s_list = pro_leer()
         for s in s_list:
-            if s.get("clave") == clave:
+            if _registro_clave_coincide(s, clave) or _registro_clave_es_pista(s, clave):
                 s["revocada"] = time.strftime("%Y-%m-%d %H:%M:%S")
                 s["estado"] = "revocada"
         pro_guardar(s_list)
@@ -16205,10 +16295,20 @@ class Manejador(SimpleHTTPRequestHandler):
             )
             return
         notas = ""
+        encontrada = False
         for c in claves_pro_leer():
-            if c.get("clave") == clave:
+            if _registro_clave_coincide(c, clave):
                 notas = str(c.get("nota") or "")
+                encontrada = True
                 break
+        if not encontrada:
+            # Con solo la pista no hay clave que enviar: ya no se guarda.
+            self._json(
+                {"ok": False, "error": "esa clave ya no se puede reenviar: "
+                 "solo se guarda su huella. Revócala y crea otra."},
+                400,
+            )
+            return
         precio = config_leer().get("pro_precio") or ""
         cuerpo = (
             "Hola,\n\nAquí tienes tu clave Pro para SkateDS:\n\n"
@@ -18885,7 +18985,13 @@ class Manejador(SimpleHTTPRequestHandler):
         if not self._requiere_admin():
             self._json({"ok": False, "error": _msg("solo_admin", self.headers)}, 403)
             return
-        self._json({"ok": True, "solicitudes": pro_leer()})
+        lista = []
+        for s in pro_leer():
+            copia = dict(s)
+            copia.pop("clave_hash", None)
+            copia["clave"] = _clave_para_mostrar(s)
+            lista.append(copia)
+        self._json({"ok": True, "solicitudes": lista})
 
     def _api_admin_pro_confirmar(self):
         if not self._requiere_admin():
@@ -18900,12 +19006,16 @@ class Manejador(SimpleHTTPRequestHandler):
                 {"ok": False, "error": _msg("ad_solicitud_no", self.headers)}, 404
             )
             return
-        if sol.get("estado") == "pagada" and sol.get("clave"):
-            self._json({"ok": True, "clave": sol["clave"], "ya_existente": True})
+        if sol.get("estado") == "pagada" and (sol.get("clave_hash") or sol.get("clave")):
+            # La clave ya no se guarda: no se puede volver a mostrar.
+            self._json({"ok": True, "clave": None, "ya_existente": True,
+                        "clave_pista": _clave_para_mostrar(sol)})
             return
         clave = "MDS-" + secrets.token_hex(8).upper()
         sol["estado"] = "pagada"
-        sol["clave"] = clave
+        sol["clave"] = None
+        sol["clave_hash"] = _hash_secreto(clave)
+        sol["clave_pista"] = _pista_clave(clave)
         sol["pagada"] = time.strftime("%Y-%m-%d %H:%M:%S")
         pro_guardar(lista)
         cfg = config_leer()
@@ -18931,19 +19041,19 @@ class Manejador(SimpleHTTPRequestHandler):
         email = str(p.get("email", "")).strip().lower()
         lista = pro_leer()
         sol = next((s for s in lista if s.get("email") == email), None)
-        if not sol or not sol.get("clave"):
+        if not sol or not (sol.get("clave_hash") or sol.get("clave")):
             self._json(
                 {"ok": False, "error": _msg("ad_sin_clave_email", self.headers)}, 404
             )
             return
-        ok_mail, det = correo_enviar(
-            email,
-            "[SkateDS] Tu clave Pro (reenviada)",
-            "Tu clave Pro es:\n\n"
-            + sol["clave"]
-            + "\n\nLa clave es de un solo uso y dispositivo, y dura 365 días.",
+        # Solo se guarda la huella: la clave no se puede reenviar. Si el
+        # cliente la perdió, se revoca y se le crea otra.
+        self._json(
+            {"ok": False, "email_enviado": False,
+             "error": "la clave ya no se guarda y no se puede reenviar: "
+                      "revócala y crea otra para este cliente"},
+            400,
         )
-        self._json({"ok": True, "email_enviado": ok_mail, "detalle_email": det})
 
     def _api_clave_pro_activar(self):
         clave_bloqueo = "pro:" + self._ip_cliente()
@@ -19279,8 +19389,32 @@ class Manejador(SimpleHTTPRequestHandler):
         self.wfile.write(datos)
         return True
 
+    def _origen_ok(self):
+        """CSRF: si el navegador manda Origin, tiene que ser el nuestro.
+
+        SameSite=Lax ya frena el CSRF clásico, pero esto lo cierra también
+        para subdominios y navegadores viejos. Sin Origin (curl, Home
+        Assistant, clientes no navegador) se deja pasar: ahí no hay cookie
+        que un tercero pueda aprovechar. El host esperado sale de Host /
+        X-Forwarded-Host (nginx), nunca del propio Origin.
+        """
+        origen = str(self.headers.get("Origin") or "").strip()
+        if not origen:
+            return True
+        try:
+            host_origen = urllib.parse.urlparse(origen).netloc.lower()
+        except Exception:
+            return False
+        esperado = str(
+            self.headers.get("X-Forwarded-Host") or self.headers.get("Host") or ""
+        ).split(",")[0].strip().lower()
+        return bool(host_origen) and host_origen == esperado
+
     def do_POST(self):
         ruta = self.path.split("?")[0]
+        if not self._origen_ok():
+            self._json({"ok": False, "error": "origen no permitido"}, 403)
+            return
         if ruta == "/api/crear_acceso":
             self._api_crear_acceso()
             return

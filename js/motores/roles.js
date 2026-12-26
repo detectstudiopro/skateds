@@ -3531,8 +3531,7 @@
           (c.usada_por ? ' <span class="ayuda">' +
             T("admin.claves.usadaPor", { q: esc(c.usada_por) },
               " · usada por {q}") + "</span>" : "") +
-          ' <button class="mini" data-copiar-lista="' + esc(c.clave) +
-          '">' + T("admin.claves.btnCopiar2", "Copiar") + '</button> ' +
+'' +
           ' <button class="mini" data-revocar="' + esc(c.clave) +
           '">' + T("admin.claves.btnRevocar", "Revocar") + '</button></li>';
       });
@@ -3644,19 +3643,6 @@
         refrescarAdmin();
       };
 
-      Array.prototype.forEach.call(el.querySelectorAll("[data-copiar-lista]"),
-        function (b) {
-          b.onclick = function () {
-            var c = b.getAttribute("data-copiar-lista");
-            if (navigator.clipboard) {
-              navigator.clipboard.writeText(c).then(function () {
-                avisoAdmin("clave-aviso", T("admin.claves.copiadaClave", {k: c}, "Clave copiada: {k}"), false);
-              });
-            } else {
-              avisoAdmin("clave-aviso", T("admin.claves.copiaMano", {k: c}, "Cópiala a mano: {k}"), false);
-            }
-          };
-        });
 
       Array.prototype.forEach.call(el.querySelectorAll("[data-revocar]"),
         function (b) {
@@ -3781,9 +3767,9 @@
             avisoAdmin("pro-aviso", j.email_enviado
               ? T("admin.pro.reenviada",
                   "Clave reenviada por correo.")
-              : T("admin.pro.noEnviarSmtp",
+              : (j.error || T("admin.pro.noEnviarSmtp",
                   "No se pudo enviar: el correo (SMTP) no está " +
-                  "configurado."),
+                  "configurado.")),
               !j.email_enviado);
             refrescarAdmin();
           });
