@@ -3612,7 +3612,7 @@ window.MDS.i18n.dicES = {
   "admin.correoPreparandoPrevia": "Preparando la vista previa…",
   "common.cerrar": "Cerrar",
 
-  "admin.correoBotonAcceder": "⛸️ ACCEDER A SKATEDS",
+  "admin.correoBotonAcceder": "🛼 ACCEDER A SKATEDS",
   "admin.correoPreviaPie": "Recibes este correo porque tienes una cuenta en SkateDS. Si no quieres recibir más avisos, puedes darte de baja aquí:",
   "admin.correoPreviaFallo": "No se pudo mostrar la vista previa: {e}",
 

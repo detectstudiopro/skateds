@@ -1414,11 +1414,14 @@
           html += '<div id="ffmpeg-salida"></div></div>';
 
           caja.innerHTML = html;
-          document.getElementById("btn-ia-control-guardar").onclick =
-            iaControlGuardar;
-          document.getElementById("btn-ia-hist").onclick = iaHistorialVer;
-          document.getElementById("btn-ia-alertas").onclick = iaAlertasVer;
-          document.getElementById("btn-ffmpeg-prueba").onclick = ffmpegPruebaVer;
+          // Auditoría 2026-12-21: si el admin cambia de subpestaña antes de
+          // que responda el fetch, estos botones ya no existen y asignar
+          // onclick sobre null lanzaba un error JS en consola.
+          var _b;
+          if ((_b = document.getElementById("btn-ia-control-guardar"))) _b.onclick = iaControlGuardar;
+          if ((_b = document.getElementById("btn-ia-hist"))) _b.onclick = iaHistorialVer;
+          if ((_b = document.getElementById("btn-ia-alertas"))) _b.onclick = iaAlertasVer;
+          if ((_b = document.getElementById("btn-ffmpeg-prueba"))) _b.onclick = ffmpegPruebaVer;
           iaUsuariosPintar();
           iaAlertasVer();
         })

@@ -3630,7 +3630,7 @@ window.MDS.i18n.dicCA = {
   "admin.correoPreparandoPrevia": "Preparant la vista prèvia…",
   "common.cerrar": "Tancar",
 
-  "admin.correoBotonAcceder": "⛸️ ACCEDIR A SKATEDS",
+  "admin.correoBotonAcceder": "🛼 ACCEDIR A SKATEDS",
   "admin.correoPreviaPie": "Rebs aquest correu perquè tens un compte a SkateDS. Si no vols rebre més avisos, pots donar-te de baixa aquí:",
   "admin.correoPreviaFallo": "No s'ha pogut mostrar la vista prèvia: {e}",
 

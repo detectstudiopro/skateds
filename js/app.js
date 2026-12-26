@@ -435,8 +435,13 @@ window.MDS = window.MDS || {};
   var $ = function (id) { return document.getElementById(id); };
 
   function esc(s) {
+    // Auditoría 2026-12-21: también comillas — esc() se usa dentro de
+    // atributos (value="…", data-id="…") y sin escaparlas un nombre con
+    // comillas rompía el atributo (XSS almacenado vía nombres de fuente/
+    // fichero). roles.js ya escapaba las comillas; aquí faltaban.
     return String(s === null || s === undefined ? "" : s)
-      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
 
   function txt(s) { return MDS.motores.adaptacion.segundosATexto(s); }

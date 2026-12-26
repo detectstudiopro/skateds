@@ -2246,6 +2246,21 @@ NUNCA_SERVIR = {
     ".encryption-key",
     "flm_arranque.py",
     "flm_admin.py",
+    # Auditoría 2026-12-21: faltaban estos ficheros de datos. Con
+    # MDS_DATOS=datos/ ya los tapaba la regla de directorio, pero en una
+    # instalación con DATOS=BASE (Mac/local) cualquier sesión podía leer
+    # p. ej. mis_proyectos.json (proyectos de TODOS) por HTTP.
+    "mis_proyectos.json",
+    "biblioteca_fuentes.json",
+    "fuentes_estado.json",
+    "descubrimiento_estado.json",
+    "introspeccion.json",
+    "novedades_vistas.json",
+    "novedades.json",
+    "latido.json",
+    "backup_aviso_estado.json",
+    "diagnostico_arranque.json",
+    "diagnostico_opencode.json",
 }
 
 CONFIG_POR_DEFECTO = {
@@ -2349,7 +2364,7 @@ CONFIG_POR_DEFECTO = {
 
 SESIONES = {}  # token -> {"caduca": epoch, "rol": str, "usuario": str}
 _SESION_LOCK = threading.Lock()
-_FALLOS = {"n": 0, "hasta": 0.0}
+_FALLOS = {}  # clave -> {"n": int, "hasta": epoch} (auditoría 2026-12-21)
 _FALLOS_LOCK = threading.Lock()
 
 
@@ -6784,23 +6799,33 @@ def correo_enviar(destino, asunto, cuerpo, html=None):
 # ---------------- sesiones ----------------
 
 
-def _bloqueado():
+def _bloqueado(clave="login"):
+    # Auditoría 2026-12-21: antes el contador era GLOBAL — 10 fallos de
+    # cualquiera bloqueaban el acceso a todo el mundo (incluido el admin)
+    # durante 2 minutos. Ahora se cuenta por clave (IP+usuario en login,
+    # IP en claves Pro), así un ataque solo se bloquea a sí mismo.
     with _FALLOS_LOCK:
-        return time.time() < _FALLOS["hasta"]
+        reg = _FALLOS.get(clave) or {}
+        return time.time() < reg.get("hasta", 0.0)
 
 
-def _anotar_fallo():
+def _anotar_fallo(clave="login"):
     with _FALLOS_LOCK:
-        _FALLOS["n"] += 1
-        if _FALLOS["n"] >= BLOQUEO_FALLOS:
-            _FALLOS["hasta"] = time.time() + BLOQUEO_SEGUNDOS
-            _FALLOS["n"] = 0
+        # Poda ocasional para que el dict no crezca sin fin con IPs nuevas.
+        if len(_FALLOS) > 500:
+            ahora = time.time()
+            for k in [k for k, v in _FALLOS.items() if v.get("hasta", 0) < ahora]:
+                del _FALLOS[k]
+        reg = _FALLOS.setdefault(clave, {"n": 0, "hasta": 0.0})
+        reg["n"] += 1
+        if reg["n"] >= BLOQUEO_FALLOS:
+            reg["hasta"] = time.time() + BLOQUEO_SEGUNDOS
+            reg["n"] = 0
 
 
-def _limpiar_fallos():
+def _limpiar_fallos(clave="login"):
     with _FALLOS_LOCK:
-        _FALLOS["n"] = 0
-        _FALLOS["hasta"] = 0.0
+        _FALLOS.pop(clave, None)
 
 
 RUTA_SESIONES = os.path.join(DATOS, "sesiones.json")
@@ -9957,7 +9982,22 @@ class Manejador(SimpleHTTPRequestHandler):
                 return None
             return ses
 
-    def _pon_cookie_sesion(self, token, expirar=False):
+    def _es_https(self):
+        """¿La conexión del navegador es HTTPS, aunque aquí sea HTTP?
+
+        Auditoría 2026-12-21: en la VPS nginx termina el TLS y habla HTTP
+        con este proceso (con_tls=False), así que la cookie de sesión salía
+        SIN `Secure` y sin HSTS en producción. nginx escribe
+        X-Forwarded-Proto con el esquema real; el puerto 8206 no está
+        expuesto fuera (ufw: solo SSH y nginx), así que fiarse de esa
+        cabecera es seguro aquí. En local sin proxy no viene y no cambia
+        nada."""
+        if getattr(self.server, "con_tls", False):
+            return True
+        proto = str(self.headers.get("X-Forwarded-Proto") or "").strip().lower()
+        return proto.split(",")[0].strip() == "https"
+
+    def _pon_cookie_sesion(self, token, expirar=False, de_sesion=False):
         # guarda la cookie pendiente; la emite _json DESPUÉS de send_response
         #
         # `Secure` solo cuando la conexión es de verdad HTTPS. Se decide con
@@ -9972,8 +10012,15 @@ class Manejador(SimpleHTTPRequestHandler):
         # bloqueo de Origin que, con la app detrás de los proxies de Home
         # Assistant, rechazaría llamadas legítimas de otro origen.
         flags = "Path=/; HttpOnly; SameSite=Lax"
-        if getattr(self.server, "con_tls", False):
+        if self._es_https():
             flags += "; Secure"
+        if de_sesion and not expirar:
+            # Cookie de SESIÓN (sin Max-Age): el navegador la borra al
+            # cerrarse. Auditoría 2026-12-21: antes «no recordar» ponía
+            # Max-Age=0, que borra la cookie al instante — entrar sin
+            # recordar dejaba la sesión inutilizable (401 a la primera).
+            self._cookie_pendiente = "%s=%s; %s" % (COOKIE, token, flags)
+            return
         self._cookie_pendiente = "%s=%s; %s; Max-Age=%d" % (
             COOKIE,
             token,
@@ -10330,7 +10377,7 @@ class Manejador(SimpleHTTPRequestHandler):
             largo = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             largo = 0
-        if largo <= 0 or largo > 512 * 1024:
+        if largo <= 0 or largo > MAX_PROYECTO + 1024 * 1024:  # auditoría: 512 KB hacía imposible guardar proyectos >512 KB (MAX_PROYECTO=4 MB)
             self._cuerpo_cache = {}
             return self._cuerpo_cache
         crudo = self.rfile.read(largo).decode("utf-8", "replace")
@@ -10637,7 +10684,12 @@ class Manejador(SimpleHTTPRequestHandler):
         self._json({"ok": True, "rol": "admin", "usuario": usuario})
 
     def _api_login(self):
-        if _bloqueado():
+        p0 = self._cuerpo()
+        clave_bloqueo = "login:%s:%s" % (
+            self._ip_cliente(),
+            str(p0.get("usuario", "")).strip().lower()[:60],
+        )
+        if _bloqueado(clave_bloqueo):
             self._json(
                 {"ok": False, "error": _msg("login_intentos", self.headers)}, 429
             )
@@ -10660,24 +10712,28 @@ class Manejador(SimpleHTTPRequestHandler):
             # compatibilidad: el admin original (acceso.json)
             viejo = leer_acceso()
             if viejo and viejo["usuario"] == usuario:
-                _anotar_fallo()
+                _anotar_fallo(clave_bloqueo)
                 self._json(
-                    {"ok": False, "error": _msg("login_clave_admin", self.headers)}, 401
+                    {"ok": False, "error": _msg("login_clave_mal", self.headers)}, 401
                 )
                 return
-            _anotar_fallo()
+            # Hash de relleno: sin él, un usuario inexistente respondía al
+            # instante y uno real tardaba lo que tarda PBKDF2 — se podía
+            # enumerar qué usuarios existen midiendo el tiempo.
+            hash_clave(clave, "00" * 16)
+            _anotar_fallo(clave_bloqueo)
             self._json(
                 {"ok": False, "error": _msg("login_clave_mal", self.headers)}, 401
             )
             return
         ok = verificar_clave(clave, u["sal"], u["hash"])
         if not ok or u.get("estado") == "bloqueado":
-            _anotar_fallo()
+            _anotar_fallo(clave_bloqueo)
             self._json(
                 {"ok": False, "error": _msg("login_clave_mal", self.headers)}, 401
             )
             return
-        _limpiar_fallos()
+        _limpiar_fallos(clave_bloqueo)
         rol = u.get("rol", "free")
         if rol == "pro" and pro_vencido(
             {"pro_hasta": u.get("pro_hasta", u.get("pro_hasta_ts"))}
@@ -10699,7 +10755,7 @@ class Manejador(SimpleHTTPRequestHandler):
         # Si el usuario no pide recordarla, la cookie se borra al cerrar el
         # navegador (Max-Age 0): la próxima vez habrá que entrar otra vez.
         recordar = p.get("recordar", True)
-        self._pon_cookie_sesion(token, expirar=not recordar)
+        self._pon_cookie_sesion(token, de_sesion=not recordar)
         self._json(
             {
                 "ok": True,
@@ -10712,9 +10768,16 @@ class Manejador(SimpleHTTPRequestHandler):
 
     def _ip_cliente(self):
         """IP observada por el servidor. Si hay proxy, la primera de XFF."""
+        # Auditoría 2026-12-21: el primer valor de X-Forwarded-For lo puede
+        # inventar el cliente (nginx AÑADE la IP real al final), así que
+        # usarlo permitía falsificar la IP para saltarse límites por IP.
+        # X-Real-IP lo escribe nginx con la IP real de la conexión.
+        real = str(self.headers.get("X-Real-IP") or "").strip()
+        if real:
+            return real
         xff = self.headers.get("X-Forwarded-For")
         if xff:
-            return xff.split(",")[0].strip()
+            return xff.split(",")[-1].strip()
         try:
             return self.client_address[0]
         except Exception:
@@ -11118,8 +11181,17 @@ class Manejador(SimpleHTTPRequestHandler):
         self._json({"ok": True, "rol": rol_cuenta, "free": res.get("free")})
 
     def _api_entrar_pro(self):
+        # Auditoría 2026-12-21: sin límite de intentos se podían probar
+        # claves Pro sin fin. Mismo bloqueo que el login, por IP.
+        clave_bloqueo = "pro:" + self._ip_cliente()
+        if _bloqueado(clave_bloqueo):
+            self._json(
+                {"ok": False, "error": _msg("login_intentos", self.headers)}, 429
+            )
+            return
         p = self._cuerpo()
         if not clave_pro_valida(p.get("clave", "")):
+            _anotar_fallo(clave_bloqueo)
             self._json({"ok": False, "error": _msg("login_pro_mal", self.headers)}, 401)
             return
         token = _nueva_sesion("pro")
@@ -18874,6 +18946,12 @@ class Manejador(SimpleHTTPRequestHandler):
         self._json({"ok": True, "email_enviado": ok_mail, "detalle_email": det})
 
     def _api_clave_pro_activar(self):
+        clave_bloqueo = "pro:" + self._ip_cliente()
+        if _bloqueado(clave_bloqueo):
+            self._json(
+                {"ok": False, "error": _msg("login_intentos", self.headers)}, 429
+            )
+            return
         p = self._cuerpo()
         clave = str(p.get("clave", "")).strip()
         dispositivo = str(p.get("dispositivo", "")).strip()
@@ -18882,6 +18960,7 @@ class Manejador(SimpleHTTPRequestHandler):
             return
         info = clave_pro_buscar(clave)
         if not info or not info.get("pagada"):
+            _anotar_fallo(clave_bloqueo)
             self._json(
                 {"ok": False, "error": _msg("clave_no_valida", self.headers)}, 401
             )
@@ -18904,11 +18983,18 @@ class Manejador(SimpleHTTPRequestHandler):
         )
 
     def _api_clave_pro_estado(self):
+        clave_bloqueo = "pro:" + self._ip_cliente()
+        if _bloqueado(clave_bloqueo):
+            self._json(
+                {"ok": False, "error": _msg("login_intentos", self.headers)}, 429
+            )
+            return
         p = self._cuerpo()
         clave = str(p.get("clave", "")).strip()
         dispositivo = str(p.get("dispositivo", "")).strip()
         info = clave_pro_buscar(clave)
         if not info or not info.get("pagada") or info.get("revocada"):
+            _anotar_fallo(clave_bloqueo)
             self._json(
                 {"ok": False, "error": _msg("clave_no_valida2", self.headers)}, 401
             )
@@ -19143,7 +19229,55 @@ class Manejador(SimpleHTTPRequestHandler):
                 {"ok": False, "error": _msg("clave_no_encontrado", self.headers)}, 404
             )
             return
+        # Auditoría 2026-12-21 (rendimiento): los estáticos versionados
+        # (?v=…) se cachean un año y el texto viaja comprimido. Antes todo
+        # salía no-store y sin gzip (el gzip de nginx solo cubre HTML por
+        # defecto): cada entrada redescargaba ~6,7 MB de JS/CSS.
+        ext = os.path.splitext(nombre)[1].lower()
+        if "v=" in urllib.parse.urlparse(self.path).query and ext in (
+            ".js", ".mjs", ".css", ".png", ".jpg", ".jpeg", ".svg",
+            ".woff", ".woff2", ".ico", ".json",
+        ):
+            self._cache_larga = True
+        if (
+            ext in (".js", ".mjs", ".css", ".html", ".json", ".txt", ".svg", ".md")
+            and "gzip" in (self.headers.get("Accept-Encoding") or "")
+            and not self.headers.get("Range")
+            and self._servir_gzip()
+        ):
+            return
         super().do_GET()
+
+    def _servir_gzip(self):
+        """Sirve el fichero estático comprimido. False si no se pudo."""
+        import gzip as _gzip
+        import mimetypes
+
+        ruta = self.translate_path(self.path)
+        try:
+            if not os.path.isfile(ruta) or os.path.getsize(ruta) > 4 * 1024 * 1024:
+                return False
+            with open(ruta, "rb") as f:
+                crudo = f.read()
+        except OSError:
+            return False
+        datos = _gzip.compress(crudo, compresslevel=6)
+        if len(datos) >= len(crudo):
+            return False
+        tipo = mimetypes.guess_type(ruta)[0] or "application/octet-stream"
+        if tipo.startswith("text/") or tipo in (
+            "application/javascript",
+            "application/json",
+        ):
+            tipo += "; charset=utf-8"
+        self.send_response(200)
+        self.send_header("Content-Type", tipo)
+        self.send_header("Content-Encoding", "gzip")
+        self.send_header("Vary", "Accept-Encoding")
+        self.send_header("Content-Length", str(len(datos)))
+        self.end_headers()
+        self.wfile.write(datos)
+        return True
 
     def do_POST(self):
         ruta = self.path.split("?")[0]
@@ -19483,7 +19617,6 @@ class Manejador(SimpleHTTPRequestHandler):
                 {
                     "ok": False,
                     "error": _msg("clave_ruta", self.headers),
-                    "available_routes": list(rutas.keys()),
                 },
                 404,
             )
@@ -19766,7 +19899,16 @@ class Manejador(SimpleHTTPRequestHandler):
         return ruta
 
     def end_headers(self):
-        self.send_header("Cache-Control", "no-store")
+        # Estáticos con ?v=<versión>: la URL cambia con cada versión, así
+        # que se pueden cachear un año (auditoría 2026-12-21: todo salía
+        # no-store y el navegador redescargaba ~6,7 MB de JS/CSS en cada
+        # entrada). El resto (HTML, API, datos) sigue no-store.
+        if getattr(self, "_cache_larga", False):
+            self.send_header(
+                "Cache-Control", "public, max-age=31536000, immutable"
+            )
+        else:
+            self.send_header("Cache-Control", "no-store")
         # Cabeceras de seguridad. Se añaden aquí, en un solo sitio, para que
         # valgan igual para la página, las APIs, los ficheros estáticos y el
         # HTML de acceso, sin tener que acordarse en cada respuesta.
@@ -19792,9 +19934,13 @@ class Manejador(SimpleHTTPRequestHandler):
             "Content-Security-Policy",
             "frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
         )
-        if getattr(self.server, "con_tls", False):
-            # Solo con HTTPS de verdad. Ponerlo en HTTP no protege nada y
-            # además el navegador guarda la regla para siempre.
+        self.send_header(
+            "Permissions-Policy", "camera=(), geolocation=(), payment=()"
+        )
+        if self._es_https():
+            # Solo con HTTPS de verdad (directo o tras el proxy de nginx,
+            # que lo dice en X-Forwarded-Proto). Ponerlo en HTTP no protege
+            # nada y además el navegador guarda la regla para siempre.
             self.send_header("Strict-Transport-Security", "max-age=31536000")
         super().end_headers()
 

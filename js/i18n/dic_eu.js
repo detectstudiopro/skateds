@@ -3630,7 +3630,7 @@ window.MDS.i18n.dicEU = {
   "admin.correoPreparandoPrevia": "Aurrebista prestatzen…",
   "common.cerrar": "Itxi",
 
-  "admin.correoBotonAcceder": "⛸️ SARTU SKATEDS-EN",
+  "admin.correoBotonAcceder": "🛼 SARTU SKATEDS-EN",
   "admin.correoPreviaPie": "SkateDS-en kontu bat duzulako jaso duzu mezu elektroniko hau. Abisu gehiagorik jaso nahi ez baduzu, baja eman dezakezu hemen:",
   "admin.correoPreviaFallo": "Ezin izan da aurrebista erakutsi: {e}",
 

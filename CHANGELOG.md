@@ -8,6 +8,18 @@ Registro de cambios. El número va en tres partes y cada parte significa una cos
 | **1.x.1** | cambio mediano: algo dentro de una pestaña, o datos de reglamento | `v1.2.1` |
 | **1.1.x** | cambio pequeño: un texto, un nombre, una traducción suelta | `v1.1.26` |
 
+## 2026-12-26
+
+### Sincronización del código 15.20.42 a GitHub
+
+La v15.20.42 se desplegó en producción el 22/12/2026 por scp y el código
+solo vivía en la VPS (11 ficheros modificados sin commitejar + 3 docs).
+Hoy se sincroniza al repositorio en un solo commit: código, diccionarios,
+`.gitignore`, `version.txt` y los docs de auditoría/despliegue. Sin
+secretos ni datos (escaneado antes de subir). Producción no se ha tocado.
+Pendientes sin cambio: proyecto grande sin probar, sesiones/claves Pro en
+claro, CSRF, `sw.js` kill-switch, icono sin confirmar.
+
 ## 2026-12-22
 
 ### Auditoría completa y arreglos de seguridad/rendimiento (v15.20.42)

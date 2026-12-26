@@ -3612,7 +3612,7 @@ window.MDS.i18n.dicGL = {
   "admin.correoPreparandoPrevia": "Preparando a vista previa…",
   "common.cerrar": "Pechar",
 
-  "admin.correoBotonAcceder": "⛸️ ACCEDER A SKATEDS",
+  "admin.correoBotonAcceder": "🛼 ACCEDER A SKATEDS",
   "admin.correoPreviaPie": "Recibes este correo porque tes unha conta en SkateDS. Se non queres recibir máis avisos, podes darte de baixa aquí:",
   "admin.correoPreviaFallo": "Non se puido mostrar a vista previa: {e}",
 

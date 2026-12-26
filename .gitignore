@@ -34,3 +34,34 @@ latido.json
 renovar-cert.sh
 visor_agentes.py
 venv/
+
+# Auditoría 2026-12-21: estos secretos/datos vivían sin ignorar en la raíz
+# (untracked) — un `git add -A` los habría commiteado. Nunca al repo.
+acceso.json
+claves_pro.json
+config.json
+drive_token.json
+drive_cliente.json
+oidc.json
+sesiones.json
+mis_proyectos.json
+proyectos_usuarios.json
+ia_usuarios.json
+free_prueba.json
+recuperaciones.json
+audio_nube.json
+audio_nube/
+pro_solicitudes.json
+uso_ia.jsonl
+ia_admin_log.jsonl
+flm_admin.json
+freellmapi.token
+biblioteca_fuentes.json
+fuentes_estado.json
+descubrimiento_estado.json
+introspeccion.json
+novedades_vistas.json
+novedades.json
+backup_aviso_estado.json
+backup_log.json
+diagnostico_*.json
