@@ -10,6 +10,18 @@ Registro de cambios. El número va en tres partes y cada parte significa una cos
 
 ## 2026-12-27
 
+### Auditoria: checkout netejat, Drive amb via mòbil preparada
+
+Albert va autoritzar «Neteja skateds». Còpia prèvia de l'estat a
+`/srv/copias/skateds-checkout-brut-20261227/` i checkout de la VPS
+deixat net = origin/main, 15.20.43, servei actiu i HTTP 200, sense
+tocar dades ni secrets. Drive: el primer script de reconnexió no
+servia des del mòbil (retorn OAuth a 127.0.0.1 de la VPS);
+preparada l'alternativa real en 2 passos a
+`/srv/backups/reconnectar-drive-mobil.sh`, pendent de fer-la en
+directe amb Albert. Detall a
+`docs/2026-12-27-AUDITORIA-ARREGLOS.md`.
+
 ### Auditoria: checkout brut verificat, Drive pendent de reautorització
 
 Verificada l'auditoria externa: el checkout de la VPS va 3 commits
