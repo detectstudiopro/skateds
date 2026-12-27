@@ -8,6 +8,19 @@ Registro de cambios. El número va en tres partes y cada parte significa una cos
 | **1.x.1** | cambio mediano: algo dentro de una pestaña, o datos de reglamento | `v1.2.1` |
 | **1.1.x** | cambio pequeño: un texto, un nombre, una traducción suelta | `v1.1.26` |
 
+## 2026-12-27
+
+### Auditoria: checkout brut verificat, Drive pendent de reautorització
+
+Verificada l'auditoria externa: el checkout de la VPS va 3 commits
+darrere d'origin/main amb 11 fitxers modificats + 4 docs sense
+trackejar, però el codi en producció és el de GitHub 15.20.43
+(només difereix README). Neteja preparada, pendent d'executar amb
+confirmació expressa sobre el checkout viu. Backups Drive: token
+rclone caducat des del 26/12 (còpies locals OK), rclone.conf a
+600, script de reconnexió preparat a /srv/backups per a Albert.
+Detall a `docs/2026-12-27-AUDITORIA-ARREGLOS.md`.
+
 ## 2026-12-26
 
 ### Seguridad: sesiones y claves Pro con hash, CSRF Origin (v15.20.43)
