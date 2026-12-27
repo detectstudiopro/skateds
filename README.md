@@ -11,7 +11,7 @@ de salir a la pista. Funciona en el navegador, en tu propio servidor y en
 cinco idiomas. Incluye panel de administración, manual de usuario y copias de
 seguridad cifradas.
 
-Versión actual: **15.20.42**
+Versión actual: **15.20.43** en producción (15.20.44 «Pagar»/«Ordaindu» preparada, sin subir: ver `docs/PAGAMENTS.md`)
 
 🛼 «Tu patinaje, bajo control» — patín de ruedas blanco. SkateDS se ofrece
 con **prueba gratuita por tiempo limitado** (no es gratuita para siempre).

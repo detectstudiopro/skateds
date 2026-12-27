@@ -2302,6 +2302,12 @@ CONFIG_POR_DEFECTO = {
     "free_envios_hora": 5,
     "pro_precio": "15 €/año",
     "bizum_telefono": "",  # solo se muestra en el flujo Pro
+    # PAYMENT_LINK pendent d'omplir pel coordinador (27/12/2026): Payment
+    # Link del compte DETECTSTUDIO per a «SkateDS Pro» (15 €/any, 365 dies).
+    # Es pot omplir des d'Administració → Configuració sense tocar codi.
+    # Mentre sigui buit, el botó «Pagar»/«Ordaindu» NO es mostra i queda el
+    # flux de sempre (sol·licitud + Bizum + clau Pro manual).
+    "payment_link_pro": "https://buy.stripe.com/aFa9AUdl85s83M92d9a3u0b",
     # Importador de audio desde URL (YouTube y compañía, vía yt-dlp).
     #
     # `importar_url_solo_admin` está APAGADO a propósito: mientras esté en
@@ -11390,6 +11396,7 @@ class Manejador(SimpleHTTPRequestHandler):
                 "rol": rol,
                 "admin": rol == "admin",
                 "usuario": ses.get("usuario", ""),
+                "email": (u.get("email") if u else "") or ses.get("email", ""),
                 "registrado": bool(u),
                 "pro_hasta": (u.get("pro_hasta") if u else None),
                 "free": free,
@@ -11399,6 +11406,8 @@ class Manejador(SimpleHTTPRequestHandler):
                     "dias_prueba": dias,
                     "texto_prueba_caducada": cfg.get("texto_prueba_caducada"),
                     "texto_ia_fallo": cfg.get("texto_ia_fallo"),
+                    "pro_precio": cfg.get("pro_precio", ""),
+                    "payment_link_pro": cfg.get("payment_link_pro", ""),
                 },
                 # Estado de la IA para ESTA sesión: lo usa la interfaz para
                 # pintar el selector y los avisos. No es la comprobación de
@@ -16909,6 +16918,7 @@ class Manejador(SimpleHTTPRequestHandler):
             "texto_ia_fallo",
             "pro_precio",
             "bizum_telefono",
+            "payment_link_pro",
             "politica_privacidad",
             # Ajustes del código de acceso Free y de la URL pública.
             # Sin ellos aquí no hay forma de cambiarlos desde la app:

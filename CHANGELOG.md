@@ -8,6 +8,16 @@ Registro de cambios. El número va en tres partes y cada parte significa una cos
 | **1.x.1** | cambio mediano: algo dentro de una pestaña, o datos de reglamento | `v1.2.1` |
 | **1.1.x** | cambio pequeño: un texto, un nombre, una traducción suelta | `v1.1.26` |
 
+## 2026-12-27 — «Pagar»/«Ordaindu» preparat (15.20.44, sense pujar encara)
+
+Enllaç «Pagar» (es/ca/gl) / «Ordaindu» (eu) al banner Free, també amb
+la prova caducada, cap a `payment_link_pro` (config, buit = amagat;
+s'omple des d'Administració sense codi). Producte pendent del
+coordinador: «SkateDS Pro» 15 €/any. Flux Bizum/clau intacte.
+Problemes documentats a `docs/PAGAMENTS.md`: «Fes-te Pro» només enfocava
+el camp de clau i l'endpoint de sol·licitud no el crida el frontend;
+README amb versió vella (15.20.42) corregit.
+
 ## 2026-12-27
 
 ### Auditoria: checkout netejat, Drive amb via mòbil preparada

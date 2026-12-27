@@ -252,6 +252,23 @@
         '<button id="btn-ir-pro" class="mini">' +
         T("free.haztePro", "Hazte Pro") + '</button></div>';
     }
+    /* Botó «Pagar»/«Ordaindu» (targeta/PayPal a la pàgina de pagament):
+       només si Administració porta un Payment Link https vàlid. Es mostra
+       també amb la prova caducada, que és quan més falta fa. La referència
+       (usuari o correu) permet al webhook activar el Pro sense intervenció. */
+    var linkPagar = String(cfg.payment_link_pro || "");
+    if (linkPagar.indexOf("https://") === 0) {
+      var refPagar = estado.email || estado.usuario || "";
+      var hrefPagar = linkPagar +
+        (linkPagar.indexOf("?") >= 0 ? "&" : "?") +
+        "client_reference_id=" + encodeURIComponent(refPagar) +
+        (estado.email
+          ? "&prefilled_email=" + encodeURIComponent(estado.email) : "");
+      b.innerHTML += '<div class="fila-rol">' +
+        '<a id="btn-pagar-pro" class="mini primario" target="_blank" ' +
+        'rel="noopener" href="' + esc(hrefPagar) + '">' +
+        esc(T("free.pagar", "Pagar")) + '</a></div>';
+    }
     b.innerHTML += '<div class="fila-rol">' +
       '<input type="text" id="inp-clave-pro" placeholder="' +
         T("free.phClavePro", "Clave Pro") + '">' +
@@ -3808,6 +3825,10 @@
           "Teléfono / alias Bizum (solo se muestra en el flujo Pro)") +
         ' <input type="text" id="cfg-bizum" value="' +
         esc(c.bizum_telefono || "") + '"></label>' +
+        '<label>' + T("comun.paymentLink",
+          "Enlace de pago Pro (botón «Pagar»; vacío = no se muestra)") +
+        ' <input type="url" id="cfg-payment-link" value="' +
+        esc(c.payment_link_pro || "") + '"></label>' +
         '<label>' + T("comun.politica", "Política de privacidad") +
         ' <textarea id="cfg-politica" rows="6">' +
         esc(c.politica_privacidad || "") + '</textarea></label>' +
@@ -3866,6 +3887,8 @@
             novedades_segundos: document.getElementById("cfg-novedades-seg").value,
             pro_precio: document.getElementById("cfg-precio").value,
             bizum_telefono: document.getElementById("cfg-bizum").value,
+            payment_link_pro:
+              document.getElementById("cfg-payment-link").value,
             politica_privacidad: document.getElementById("cfg-politica").value
           })
         }).then(function (r) { return r.json(); }).then(function (j) {
