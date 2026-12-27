@@ -55,3 +55,19 @@ Errors de l'informe: la VPS és Time4VPS (no OuiHeberg).
 - Pendent: que Albert digui quan ho fem (ha de ser en directe,
   el codi caduca en minuts). Fins llavors les còpies locals
   diàries continuen funcionant; només falta la pujada a Drive.
+
+## Tancament Drive — FET I VERIFICAT (27/12/2026, ~07:30 CET)
+
+- Albert va afegir `http://127.0.0.1:53682/` als URI de
+  redireccionament del client OAuth propi i va publicar l'app
+  (de «Proves» a «Producció»: era la causa de la caducitat als
+  7 dies; el client per defecte de rclone donava
+  `rate_limit_exceeded` i es va descartar).
+- Reautoritzat amb `reconnectar-drive-mobil.sh` (enllaç a Safari
+  + adreça d'error enganxada al xat; callback HTTP 200). Token
+  nou desat i sincronitzat a les dues `rclone.conf` (600).
+- Pujades i verificades a Drive (`drive:mds/`) les còpies del
+  26 i 27/12 de SoundDS, SkateDS i LibraryDS (6 fitxers,
+  llistat rclone confirmat amb mides).
+- Cron 03:30/03:45 reprèn la pujada diària automàtica.
+  Pendent: confirmar la primera pujada automàtica (28/12).
